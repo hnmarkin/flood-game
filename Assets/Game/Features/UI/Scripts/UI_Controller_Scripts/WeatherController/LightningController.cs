@@ -39,6 +39,7 @@ public class LightningController : MonoBehaviour
     [SerializeField] private float destroyAfterSeconds = 3f;
 
     private Coroutine lightningSequenceCoroutine;
+    private readonly List<GameObject> spawnedStrikes = new List<GameObject>();
 
     public bool IsSequenceRunning { get; private set; }
 
@@ -192,6 +193,8 @@ public class LightningController : MonoBehaviour
         );
 
         spawnedStrike.transform.localScale = entry.spawnScale;
+        spawnedStrikes.RemoveAll(strike => strike == null);
+        spawnedStrikes.Add(spawnedStrike);
 
         Debug.Log(
             $"LightningController: Spawned '{GetEntryName(entry)}' at {entry.spawnPosition} with scale {entry.spawnScale}."
@@ -212,6 +215,11 @@ public class LightningController : MonoBehaviour
         }
 
         IsSequenceRunning = false;
+
+        foreach (GameObject strike in spawnedStrikes)
+            if (strike != null)
+                Destroy(strike);
+        spawnedStrikes.Clear();
 
         if (!logMessage)
             return;

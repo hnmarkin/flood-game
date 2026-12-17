@@ -69,11 +69,7 @@ public class NpcToastController : MonoBehaviour
 
     private void OnDisable()
     {
-        if (routine != null)
-        {
-            StopCoroutine(routine);
-            routine = null;
-        }
+        HideNow();
     }
 
     private void OnDestroy()

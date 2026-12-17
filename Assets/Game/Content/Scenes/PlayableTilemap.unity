@@ -1470,7 +1470,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   waterController: {fileID: 1876854016}
   terrainTilemap: {fileID: 1822120955}
-  debugLogs: 1
 --- !u!4 &521349346
 Transform:
   m_ObjectHideFlags: 0
@@ -4628,6 +4627,40 @@ MonoBehaviour:
   maxTooltipWidth: 240
   screenEdgePadding: 8
   debugLogs: 0
+--- !u!1 &822565217
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 822565218}
+  m_Layer: 0
+  m_Name: Weather
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &822565218
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 822565217}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1467027983}
+  - {fileID: 1837393908}
+  - {fileID: 938194713}
+  m_Father: {fileID: 1434462330}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &829650269
 GameObject:
   m_ObjectHideFlags: 0
@@ -5375,14 +5408,14 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 938194712}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1764038177}
   - {fileID: 298309929}
-  m_Father: {fileID: 1434462330}
+  m_Father: {fileID: 822565218}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1067446490
 GameObject:
@@ -26310,7 +26343,6 @@ MonoBehaviour:
   shelterController: {fileID: 1420635165}
   evacuationController: {fileID: 315251714}
   communicationTowerController: {fileID: 810699005}
-  preparationCardsController: {fileID: 0}
   uiManager: {fileID: 571244098}
   debugLogs: 1
 --- !u!1 &1411769531
@@ -26552,12 +26584,11 @@ Transform:
   - {fileID: 240475034}
   - {fileID: 810699004}
   - {fileID: 1688803249}
-  - {fileID: 938194713}
   - {fileID: 1067446491}
   - {fileID: 829650270}
-  - {fileID: 1837393908}
   - {fileID: 2019949260}
   - {fileID: 1872198976}
+  - {fileID: 822565218}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1434780121
@@ -26769,6 +26800,59 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!1 &1467027982
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1467027983}
+  - component: {fileID: 1467027984}
+  m_Layer: 0
+  m_Name: WeatherSequenceController
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1467027983
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1467027982}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 822565218}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1467027984
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1467027982}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a80ac47885ae4fdba352019a28bcc34, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  rainfallParticleSystem: {fileID: 1837393910}
+  lightningController: {fileID: 1764038178}
+  lightRainEmissionMultiplier: 0.25
+  lightRainSpeedMultiplier: 0.55
+  heavyRainEmissionMultiplier: 1
+  heavyRainSpeedMultiplier: 1
+  rainTransitionDuration: 2
+  lightningDelayAfterHeavyRainBegins: 1
+  debugLogs: 1
 --- !u!1 &1482495042
 GameObject:
   m_ObjectHideFlags: 0
@@ -26883,6 +26967,7 @@ MonoBehaviour:
   visibilityController: {fileID: 1516714440}
   typewriterController: {fileID: 1516714439}
   fadeTransition: {fileID: 0}
+  highRiskManager: {fileID: 0}
   waterSimulator: {fileID: 1818902683}
   showIntroOnStart: 1
   autoFindMissingReferences: 1
@@ -74491,7 +74576,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1434462330}
+  m_Father: {fileID: 822565218}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -20}
 --- !u!199 &1837393909
 ParticleSystemRenderer:
@@ -79484,6 +79569,10 @@ MonoBehaviour:
   stepMode: 1
   autoStepInterval: 0.5
   spaceKeyStepsWhenManual: 1
+  startingStormPercent: 70
+  stormCanOnlyIncrease: 1
+  maxWaterHeightForFullStorm: 1
+  floodedTileWaterThreshold: 0.01
 --- !u!114 &1876854017
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -80236,11 +80325,6 @@ MonoBehaviour:
     fullPanelName: mission_checklist_full
     minimizeButtonName: mission_checklist_minimize_btn
     collapsedButtonName: mission_checklist_collapse_btn
-  - panelLabel: Communication Panel
-    panelUIDocument: {fileID: 2100000003}
-    fullPanelName: com_full_panel_container
-    minimizeButtonName: com_panel_minimize_btn
-    collapsedButtonName: com_panel_collapsed_btn
   debugLogs: 1
 --- !u!1 &2019949259
 GameObject:

@@ -31,6 +31,7 @@ public class WeatherSequenceController : MonoBehaviour
     private float _authoredRateOverTimeMultiplier;
     private float _authoredRateOverDistanceMultiplier;
     private float _authoredStartSpeedMultiplier;
+    private bool _ownsLightning;
 
     public WeatherSequenceState CurrentState { get; private set; } = WeatherSequenceState.Clear;
 
@@ -44,6 +45,14 @@ public class WeatherSequenceController : MonoBehaviour
     {
         StopRainTransition();
         StopLightningDelay();
+        StopLightning();
+        if (rainfallParticleSystem != null && _capturedRainDefaults)
+        {
+            rainfallParticleSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            ApplyRainSettings(_authoredRateOverTimeMultiplier, _authoredRateOverDistanceMultiplier, _authoredStartSpeedMultiplier);
+            rainfallParticleSystem.gameObject.SetActive(false);
+        }
+        CurrentState = WeatherSequenceState.Clear;
     }
 
     private void OnValidate()
@@ -60,9 +69,6 @@ public class WeatherSequenceController : MonoBehaviour
     {
         if (rainfallParticleSystem == null)
             rainfallParticleSystem = FindRainfallParticleSystem();
-
-        if (lightningController == null)
-            lightningController = FindLightningController();
     }
 
     public void ClearWeather()
@@ -73,7 +79,7 @@ public class WeatherSequenceController : MonoBehaviour
         StopLightningDelay();
         StopLightning();
 
-        if (rainfallParticleSystem != null)
+        if (rainfallParticleSystem != null && _capturedRainDefaults && rainfallParticleSystem.name == "Rainfall")
         {
             if (!rainfallParticleSystem.gameObject.activeSelf)
                 rainfallParticleSystem.gameObject.SetActive(true);
@@ -94,6 +100,7 @@ public class WeatherSequenceController : MonoBehaviour
         ResolveSceneReferences();
         StopLightningDelay();
         StopLightning();
+        CaptureRainDefaults();
         BeginRainState(
             WeatherSequenceState.LightRain,
             _authoredRateOverTimeMultiplier * lightRainEmissionMultiplier,
@@ -104,24 +111,26 @@ public class WeatherSequenceController : MonoBehaviour
     public void BeginHeavyStorm()
     {
         ResolveSceneReferences();
-        BeginRainState(
+        CaptureRainDefaults();
+        StopLightningDelay();
+        if (!BeginRainState(
             WeatherSequenceState.HeavyStorm,
             _authoredRateOverTimeMultiplier * heavyRainEmissionMultiplier,
             _authoredRateOverDistanceMultiplier * heavyRainEmissionMultiplier,
-            _authoredStartSpeedMultiplier * heavyRainSpeedMultiplier);
+            _authoredStartSpeedMultiplier * heavyRainSpeedMultiplier))
+            return;
 
-        StopLightningDelay();
         _lightningDelayRoutine = StartCoroutine(StartLightningAfterDelayRoutine());
     }
 
-    private void BeginRainState(WeatherSequenceState state, float targetRateOverTime, float targetRateOverDistance, float targetStartSpeed)
+    private bool BeginRainState(WeatherSequenceState state, float targetRateOverTime, float targetRateOverDistance, float targetStartSpeed)
     {
         CaptureRainDefaults();
 
-        if (rainfallParticleSystem == null)
+        if (!isActiveAndEnabled || rainfallParticleSystem == null || rainfallParticleSystem.name != "Rainfall")
         {
-            Debug.LogWarning($"[WeatherSequenceController] Cannot enter {state} because Rainfall ParticleSystem was not found.");
-            return;
+            Debug.LogWarning($"[WeatherSequenceController] Cannot enter {state}: controller must be enabled and the Rainfall ParticleSystem must be configured.", this);
+            return false;
         }
 
         if (!rainfallParticleSystem.gameObject.activeSelf)
@@ -139,6 +148,7 @@ public class WeatherSequenceController : MonoBehaviour
 
         if (debugLogs)
             Debug.Log($"[WeatherSequenceController] Weather state set to {state}.");
+        return true;
     }
 
     private IEnumerator TransitionRainRoutine(float targetRateOverTime, float targetRateOverDistance, float targetStartSpeed)
@@ -190,7 +200,7 @@ public class WeatherSequenceController : MonoBehaviour
 
     private void ApplyRainSettings(float rateOverTimeMultiplier, float rateOverDistanceMultiplier, float startSpeedMultiplier)
     {
-        if (rainfallParticleSystem == null)
+        if (rainfallParticleSystem == null || rainfallParticleSystem.name != "Rainfall")
             return;
 
         ParticleSystem.EmissionModule emission = rainfallParticleSystem.emission;
@@ -208,7 +218,7 @@ public class WeatherSequenceController : MonoBehaviour
 
         ResolveSceneReferences();
 
-        if (rainfallParticleSystem == null)
+        if (rainfallParticleSystem == null || rainfallParticleSystem.name != "Rainfall")
             return;
 
         ParticleSystem.EmissionModule emission = rainfallParticleSystem.emission;
@@ -222,13 +232,12 @@ public class WeatherSequenceController : MonoBehaviour
 
     private void StopLightning()
     {
-        if (lightningController == null)
+        if (lightningController == null || !_ownsLightning)
             return;
 
-        if (lightningController.IsSequenceRunning)
-            lightningController.StopLightningSequence();
-
+        lightningController.StopLightningSequence();
         lightningController.enabled = false;
+        _ownsLightning = false;
     }
 
     private void StartLightning()
@@ -245,7 +254,10 @@ public class WeatherSequenceController : MonoBehaviour
         lightningController.enabled = true;
 
         if (!lightningController.IsSequenceRunning)
+        {
             lightningController.StartLightningSequence();
+            _ownsLightning = lightningController.IsSequenceRunning;
+        }
     }
 
     private void StopRainTransition()
@@ -276,7 +288,7 @@ public class WeatherSequenceController : MonoBehaviour
 #pragma warning restore CS0618
 #endif
 
-        ParticleSystem fallback = null;
+        ParticleSystem match = null;
 
         for (int i = 0; i < particleSystems.Length; i++)
         {
@@ -285,26 +297,19 @@ public class WeatherSequenceController : MonoBehaviour
             if (candidate == null)
                 continue;
 
-            if (fallback == null)
-                fallback = candidate;
-
             if (candidate.name == "Rainfall")
-                return candidate;
+            {
+                if (match != null)
+                {
+                    Debug.LogError("[WeatherSequenceController] Multiple Rainfall particle systems found; assign the intended one explicitly.");
+                    return null;
+                }
+                match = candidate;
+            }
         }
 
-        return fallback;
-    }
-
-    private static LightningController FindLightningController()
-    {
-#if UNITY_2023_1_OR_NEWER
-        LightningController[] controllers = UnityEngine.Object.FindObjectsByType<LightningController>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-#else
-#pragma warning disable CS0618
-        LightningController[] controllers = UnityEngine.Object.FindObjectsOfType<LightningController>(true);
-#pragma warning restore CS0618
-#endif
-
-        return controllers.Length > 0 ? controllers[0] : null;
+        if (match == null)
+            Debug.LogError("[WeatherSequenceController] No Rainfall particle system found; assign it explicitly.");
+        return match;
     }
 }

@@ -16,11 +16,11 @@ MonoBehaviour:
   dryTint: {r: 1, g: 1, b: 1, a: 1}
   waterBands:
   - minimumDepth: 0
-    maximumDepth: 0
+    maximumDepth: 1
     tile: {fileID: 11400000, guid: 60a7b99b8fc3a4299b3f098af5985733, type: 2}
     tint: {r: 1, g: 1, b: 1, a: 1}
   - minimumDepth: 1
-    maximumDepth: 2
+    maximumDepth: 3
     tile: {fileID: 11400000, guid: 5bc7eb4f5d0414088ba759e6ba7b85b0, type: 2}
     tint: {r: 1, g: 1, b: 1, a: 1}
   - minimumDepth: 3
