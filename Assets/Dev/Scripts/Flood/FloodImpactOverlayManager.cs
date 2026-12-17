@@ -39,6 +39,8 @@ public class FloodImpactOverlayManager : MonoBehaviour
     private Coroutine _bindButtonRoutine;
     private bool _isBound;
     private bool _isOverlayVisible;
+    private bool _wantsOverlayVisible;
+    private bool _isShowingOverlay;
     private TMP_Text _labelTemplate;
 
     public bool IsLiveFloodOverlayVisible => _isOverlayVisible;
@@ -102,13 +104,19 @@ public class FloodImpactOverlayManager : MonoBehaviour
             _bindButtonRoutine = StartCoroutine(BindButtonWhenReady());
 
         if (floodImpactController != null)
+        {
             floodImpactController.FloodImpactRefreshed += OnFloodImpactRefreshed;
+            floodImpactController.FloodImpactInvalidated += OnFloodImpactInvalidated;
+        }
     }
 
     private void OnDisable()
     {
         if (floodImpactController != null)
+        {
             floodImpactController.FloodImpactRefreshed -= OnFloodImpactRefreshed;
+            floodImpactController.FloodImpactInvalidated -= OnFloodImpactInvalidated;
+        }
 
         if (_bindButtonRoutine != null)
         {
@@ -128,7 +136,7 @@ public class FloodImpactOverlayManager : MonoBehaviour
 
     public void ToggleLiveFloodOverlay()
     {
-        if (_isOverlayVisible)
+        if (_wantsOverlayVisible)
         {
             HideLiveFloodOverlay();
             return;
@@ -147,15 +155,26 @@ public class FloodImpactOverlayManager : MonoBehaviour
         if (!ValidateReferences())
             return;
 
+        _wantsOverlayVisible = true;
+
         if (highRiskManager != null && highRiskManager.IsBaselineRiskOverlayVisible)
             highRiskManager.HideBaselineRiskOverlay();
 
-        floodImpactController.RefreshFloodImpact();
+        _isShowingOverlay = true;
+        try
+        {
+            floodImpactController.RefreshFloodImpact();
+        }
+        finally
+        {
+            _isShowingOverlay = false;
+        }
         RenderLiveFloodOverlay(floodImpactController.GetAllFloodImpactResults());
     }
 
     public void HideLiveFloodOverlay()
     {
+        _wantsOverlayVisible = false;
         ClearLiveFloodLabels();
         _isOverlayVisible = false;
 
@@ -219,9 +238,19 @@ public class FloodImpactOverlayManager : MonoBehaviour
 
     private void OnFloodImpactRefreshed()
     {
-        if (!_isOverlayVisible || !refreshVisibleOverlayOnImpactRefresh)
+        if (_isShowingOverlay || !_wantsOverlayVisible || !refreshVisibleOverlayOnImpactRefresh)
             return;
 
+        RenderLiveFloodOverlay(floodImpactController.GetAllFloodImpactResults());
+    }
+
+    private void OnFloodImpactInvalidated()
+    {
+        if (_isShowingOverlay || !_wantsOverlayVisible)
+            return;
+
+        // Clear stale presentation while retaining the user's visibility intent so
+        // the next successful refresh can restore it through the normal redraw path.
         RenderLiveFloodOverlay(floodImpactController.GetAllFloodImpactResults());
     }
 
@@ -271,7 +300,7 @@ public class FloodImpactOverlayManager : MonoBehaviour
             Debug.LogWarning("[FloodImpactOverlayManager] Live flood outlines could not be shown because ZoneController's renderer or zone map is not ready. Labels and overlay behavior remain available.", this);
         }
 
-        _isOverlayVisible = outlineRequests.Count > 0;
+        _isOverlayVisible = _wantsOverlayVisible && outlineRequests.Count > 0;
 
         if (debugLogs)
             Debug.Log($"[FloodImpactOverlayManager] Rendered live flood overlay for {outlineRequests.Count} zones.");

@@ -43,6 +43,8 @@ public class GameStateSummaryBuilder : MonoBehaviour
     private bool _subscribedToCommunicationTowerController;
     private bool _subscribedToHighRiskManager;
     private bool _subscribedToBarrierEvents;
+    private bool _summaryRefreshQueued;
+    private string _queuedSummaryAction;
 
     public GameStateSummary LatestSummary => _latestSummary;
     public string LatestSummaryJson => _latestSummaryJson;
@@ -67,11 +69,37 @@ public class GameStateSummaryBuilder : MonoBehaviour
         ResolveReferences();
         BindDebugJsonLabel();
         SubscribeToControllerEvents();
+
+        if (_latestSummary != null)
+            RefreshSummary("Reenabled");
     }
 
     private void OnDisable()
     {
         UnsubscribeFromControllerEvents();
+        _summaryRefreshQueued = false;
+    }
+
+    private void LateUpdate()
+    {
+        if (!_summaryRefreshQueued)
+            return;
+
+        if (floodImpactController != null && floodImpactController.HasPendingShelterImpactRefresh)
+            return;
+
+        string action = _queuedSummaryAction;
+        _summaryRefreshQueued = false;
+        _queuedSummaryAction = null;
+        GameStateSummary nextSummary = BuildSummary(action);
+        if (_latestSummary == null ||
+            JsonUtility.ToJson(_latestSummary.shelters) != JsonUtility.ToJson(nextSummary.shelters) ||
+            JsonUtility.ToJson(_latestSummary.risk) != JsonUtility.ToJson(nextSummary.risk) ||
+            JsonUtility.ToJson(_latestSummary.evacuation) != JsonUtility.ToJson(nextSummary.evacuation) ||
+            JsonUtility.ToJson(_latestSummary.floodImpact) != JsonUtility.ToJson(nextSummary.floodImpact))
+        {
+            PublishSummary(nextSummary, action);
+        }
     }
 
     private void OnValidate()
@@ -95,13 +123,7 @@ public class GameStateSummaryBuilder : MonoBehaviour
 
     public void RefreshSummary(string lastPlayerAction)
     {
-        _latestSummaryJson = BuildSummaryJson(lastPlayerAction);
-
-        if (logJsonToConsole)
-            Debug.Log(_latestSummaryJson);
-
-        DisplayLatestJson();
-        Debug.Log($"[GameStateSummaryBuilder] Summary refreshed. Last action: {GetSafeAction(lastPlayerAction)}.");
+        PublishSummary(BuildSummary(lastPlayerAction), lastPlayerAction);
     }
 
     public string BuildSummaryJson(string lastPlayerAction)
@@ -170,6 +192,7 @@ public class GameStateSummaryBuilder : MonoBehaviour
         if (floodImpactController != null && !_subscribedToFloodImpactController)
         {
             floodImpactController.FloodImpactRefreshed += OnFloodImpactRefreshed;
+            floodImpactController.FloodImpactInvalidated += OnFloodImpactInvalidated;
             _subscribedToFloodImpactController = true;
         }
 
@@ -224,6 +247,7 @@ public class GameStateSummaryBuilder : MonoBehaviour
         if (floodImpactController != null && _subscribedToFloodImpactController)
         {
             floodImpactController.FloodImpactRefreshed -= OnFloodImpactRefreshed;
+            floodImpactController.FloodImpactInvalidated -= OnFloodImpactInvalidated;
             _subscribedToFloodImpactController = false;
         }
 
@@ -450,6 +474,8 @@ public class GameStateSummaryBuilder : MonoBehaviour
                 destinationShelter = GetShelterDisplayId(route.destinationShelterId),
                 destinationShelterId = NormalizeId(route.destinationShelterId),
                 destinationShelterCapacity = Mathf.Max(0, route.destinationShelterCapacity),
+                estimatedRemainingShelterCapacity = Mathf.Max(0, route.estimatedRemainingShelterCapacity),
+                estimatedProspectiveEvacuees = Mathf.Max(0, route.estimatedProspectiveEvacuees),
                 isSelected = isSelected,
                 distanceTiles = Mathf.RoundToInt(Mathf.Max(0f, route.distanceTiles)),
                 evacuatedPopulation = evacuationController.GetEvacuatedPopulationForZone(sourceZoneGeoid),
@@ -591,17 +617,17 @@ public class GameStateSummaryBuilder : MonoBehaviour
 
     private void OnSheltersChanged()
     {
-        RefreshSummary("ShelterChanged");
+        QueueSummaryRefresh("ShelterChanged");
     }
 
     private void OnBaselineRiskCalculated()
     {
-        RefreshSummary("RiskCalculated");
+        QueueSummaryRefresh("RiskCalculated");
     }
 
     private void OnRiskRefreshed()
     {
-        RefreshSummary("RiskRefreshed");
+        QueueSummaryRefresh("RiskRefreshed");
     }
 
     private void OnBaselineRiskInspectionShown()
@@ -614,24 +640,64 @@ public class GameStateSummaryBuilder : MonoBehaviour
         RefreshSummary("FloodImpactUpdated");
     }
 
+    private void OnFloodImpactInvalidated()
+    {
+        RefreshSummary("FloodImpactUnavailable");
+    }
+
     private void OnEvacuationRoutesBuilt()
     {
-        RefreshSummary("EvacuationRoutesBuilt");
+        RefreshEvacuationRouteSummaryIfChanged("EvacuationRoutesBuilt");
     }
 
     private void OnEvacuationRoutesHidden()
     {
-        RefreshSummary("EvacuationRoutesHidden");
+        RefreshEvacuationRouteSummaryIfChanged("EvacuationRoutesHidden");
     }
 
     private void OnEvacuationRouteSelected(SimpleEvacuationRoute route)
     {
-        RefreshSummary("EvacuationRouteSelected");
+        RefreshEvacuationRouteSummaryIfChanged("EvacuationRouteSelected");
     }
 
     private void OnEvacuationRouteDeselected(SimpleEvacuationRoute route)
     {
-        RefreshSummary("EvacuationRouteDeselected");
+        RefreshEvacuationRouteSummaryIfChanged("EvacuationRouteDeselected");
+    }
+
+    private void RefreshEvacuationRouteSummaryIfChanged(string lastPlayerAction)
+    {
+        EvacuationSummary nextEvacuationSummary = BuildEvacuationSummary();
+        if (_latestSummary != null &&
+            JsonUtility.ToJson(_latestSummary.evacuation) == JsonUtility.ToJson(nextEvacuationSummary))
+        {
+            return;
+        }
+
+        if (floodImpactController != null && floodImpactController.HasPendingShelterImpactRefresh)
+        {
+            QueueSummaryRefresh(lastPlayerAction);
+            return;
+        }
+
+        GameStateSummary nextSummary = BuildSummary(lastPlayerAction);
+        PublishSummary(nextSummary, lastPlayerAction);
+    }
+
+    private void QueueSummaryRefresh(string lastPlayerAction)
+    {
+        _summaryRefreshQueued = true;
+        _queuedSummaryAction = lastPlayerAction;
+    }
+
+    private void PublishSummary(GameStateSummary summary, string lastPlayerAction)
+    {
+        _latestSummary = summary;
+        _latestSummaryJson = JsonUtility.ToJson(_latestSummary, prettyPrintJson);
+        if (logJsonToConsole)
+            Debug.Log(_latestSummaryJson);
+        DisplayLatestJson();
+        Debug.Log($"[GameStateSummaryBuilder] Summary refreshed. Last action: {GetSafeAction(lastPlayerAction)}.");
     }
 
     private void OnCommunicationModeChanged(bool isActive)
@@ -850,6 +916,8 @@ public class EvacuationRouteSummary
     public string destinationShelter;
     public string destinationShelterId;
     public int destinationShelterCapacity;
+    public int estimatedRemainingShelterCapacity;
+    public int estimatedProspectiveEvacuees;
     public bool isSelected;
     public int distanceTiles;
     public int evacuatedPopulation;

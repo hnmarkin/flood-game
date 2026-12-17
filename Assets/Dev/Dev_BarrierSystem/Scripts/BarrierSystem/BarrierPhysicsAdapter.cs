@@ -5,8 +5,7 @@ using UnityEngine.Tilemaps;
 public enum BarrierPhysicsRegistrationStatus
 {
     Success,
-    Rejected,
-    PartialCommit
+    Rejected
 }
 
 public readonly struct BarrierPhysicsRegistrationResult
@@ -38,7 +37,6 @@ public sealed class BarrierPhysicsAdapter : MonoBehaviour
 {
     [SerializeField] private WaterController waterController;
     [SerializeField] private Tilemap terrainTilemap;
-    [SerializeField] private bool debugLogs = true;
 
     private readonly List<BarrierWriteRequest> _requests = new List<BarrierWriteRequest>();
     private int _protectedExteriorEdges;
@@ -52,12 +50,10 @@ public sealed class BarrierPhysicsAdapter : MonoBehaviour
 
     public void Configure(
         WaterController controller,
-        Tilemap terrain,
-        bool enableDebugLogs)
+        Tilemap terrain)
     {
         waterController = controller != null ? controller : waterController;
         terrainTilemap = terrain != null ? terrain : terrainTilemap;
-        debugLogs = enableDebugLogs;
         ResolveWaterController();
     }
 
@@ -84,40 +80,17 @@ public sealed class BarrierPhysicsAdapter : MonoBehaviour
                 validationError);
         }
 
-        int registered = 0;
-
+        var batch = new List<WaterBarrierEdge>(_requests.Count);
         foreach (BarrierWriteRequest request in _requests)
-        {
-            bool ok = request.Orientation == ZoneBoundaryEdgeOrientation.X
-                ? waterController.TrySetBarrierX(request.WaterTileCell, barrierHeight, seepage)
-                : waterController.TrySetBarrierY(request.WaterTileCell, barrierHeight, seepage);
+            batch.Add(new WaterBarrierEdge(request.Orientation == ZoneBoundaryEdgeOrientation.X,
+                request.WaterTileCell, barrierHeight, seepage));
 
-            if (!ok)
-            {
-                BarrierPhysicsRegistrationStatus status = registered > 0
-                    ? BarrierPhysicsRegistrationStatus.PartialCommit
-                    : BarrierPhysicsRegistrationStatus.Rejected;
+        if (batch.Count > 0 && !waterController.TryCommitBarrierBatch(batch))
+            return new BarrierPhysicsRegistrationResult(
+                BarrierPhysicsRegistrationStatus.Rejected, 0, _protectedExteriorEdges,
+                boundaryEdges.Count, $"WaterController rejected barrier batch for zone {geoid}; no edge was committed.");
 
-                string message = registered > 0
-                    ? $"WaterController rejected edge {registered + 1}/{_requests.Count} after {registered} edge(s) were already registered. WaterController has no rollback API."
-                    : $"WaterController rejected the first barrier edge for zone {geoid}.";
-
-                return new BarrierPhysicsRegistrationResult(
-                    status,
-                    registered,
-                    _protectedExteriorEdges,
-                    boundaryEdges.Count,
-                    message);
-            }
-
-            registered++;
-        }
-
-        if (debugLogs)
-        {
-            Debug.Log($"[BarrierPhysicsAdapter] Zone={geoid}. Registered {registered} interior WaterController barrier edge(s); " +
-                      $"treated {_protectedExteriorEdges} exterior map edge(s) as protected by the simulation boundary.");
-        }
+        int registered = batch.Count;
 
         return new BarrierPhysicsRegistrationResult(
             BarrierPhysicsRegistrationStatus.Success,

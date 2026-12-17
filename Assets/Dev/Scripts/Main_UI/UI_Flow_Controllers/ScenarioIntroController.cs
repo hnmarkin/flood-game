@@ -12,12 +12,11 @@ public class ScenarioIntroController : MonoBehaviour
     [SerializeField] private bool runOnStart = true;
 
     [Header("Timeline")]
-    [SerializeField, Min(0f)] private float advisorDelaySeconds = 3f;
     [SerializeField, Min(0f)] private float lightRainDelayAfterInspectSeconds = 5f;
     [SerializeField, Min(0f)] private float heavyStormDelayAfterLightRainSeconds = 5f;
 
     [Header("References")]
-    [SerializeField] private AdvisorMainController advisorMainController;
+    [SerializeField] private GameIntroOutroSequenceController introOutroSequenceController;
     [SerializeField] private WeatherSequenceController weatherSequenceController;
     [SerializeField] private HighRiskManager highRiskManager;
     [SerializeField] private ZoneBaselineRiskController baselineRiskController;
@@ -25,9 +24,8 @@ public class ScenarioIntroController : MonoBehaviour
     [Header("Debug")]
     [SerializeField] private bool debugLogs = true;
 
-    private Coroutine _openingRoutine;
     private Coroutine _weatherTimelineRoutine;
-    private bool _subscribedToAdvisor;
+    private bool _subscribedToIntroSequence;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
     private static void RegisterSceneLoadedCallback()
@@ -79,22 +77,20 @@ public class ScenarioIntroController : MonoBehaviour
     private void OnEnable()
     {
         ResolveReferences();
-        SubscribeToAdvisor();
+        SubscribeToIntroSequence();
 
         if (runOnStart && IsPlayableSceneActive())
-            StartOpeningSequence();
+            PrepareOpeningSequence();
     }
 
     private void OnDisable()
     {
-        UnsubscribeFromAdvisor();
-        StopRoutine(ref _openingRoutine);
+        UnsubscribeFromIntroSequence();
         StopRoutine(ref _weatherTimelineRoutine);
     }
 
     private void OnValidate()
     {
-        advisorDelaySeconds = Mathf.Max(0f, advisorDelaySeconds);
         lightRainDelayAfterInspectSeconds = Mathf.Max(0f, lightRainDelayAfterInspectSeconds);
         heavyStormDelayAfterLightRainSeconds = Mathf.Max(0f, heavyStormDelayAfterLightRainSeconds);
     }
@@ -102,30 +98,22 @@ public class ScenarioIntroController : MonoBehaviour
     public void StartOpeningSequence()
     {
         ResolveReferences();
-        SubscribeToAdvisor();
+        SubscribeToIntroSequence();
+        PrepareOpeningSequence();
+        introOutroSequenceController?.BeginIntroSequence();
+    }
 
+    private void PrepareOpeningSequence()
+    {
         weatherSequenceController?.ClearWeather();
         HideBaselineRiskOverlay();
-        advisorMainController?.HideOpeningBriefing();
-
-        StopRoutine(ref _openingRoutine);
         StopRoutine(ref _weatherTimelineRoutine);
-        _openingRoutine = StartCoroutine(OpeningRoutine());
 
         if (debugLogs)
-            Debug.Log("[ScenarioIntroController] Opening sequence started.");
+            Debug.Log("[ScenarioIntroController] Opening scenario state prepared.");
     }
 
-    private IEnumerator OpeningRoutine()
-    {
-        if (advisorDelaySeconds > 0f)
-            yield return new WaitForSeconds(advisorDelaySeconds);
-
-        advisorMainController?.ShowOpeningBriefing();
-        _openingRoutine = null;
-    }
-
-    private void OnInspectRiskRequested()
+    private void OnInspectRiskAccepted()
     {
         StopRoutine(ref _weatherTimelineRoutine);
         _weatherTimelineRoutine = StartCoroutine(WeatherTimelineRoutine());
@@ -161,31 +149,48 @@ public class ScenarioIntroController : MonoBehaviour
 
         weatherSequenceController.ResolveSceneReferences();
 
-        if (advisorMainController == null)
-            advisorMainController = UnityEngine.Object.FindFirstObjectByType<AdvisorMainController>();
+        if (introOutroSequenceController == null)
+            introOutroSequenceController = FindIntroSequenceInScene();
 
-        if (advisorMainController == null)
-            advisorMainController = gameObject.AddComponent<AdvisorMainController>();
-
-        advisorMainController.Configure(highRiskManager, baselineRiskController);
+        if (introOutroSequenceController == null)
+            introOutroSequenceController = gameObject.AddComponent<GameIntroOutroSequenceController>();
     }
 
-    private void SubscribeToAdvisor()
+    private GameIntroOutroSequenceController FindIntroSequenceInScene()
     {
-        if (advisorMainController == null || _subscribedToAdvisor)
-            return;
+#if UNITY_2023_1_OR_NEWER
+        GameIntroOutroSequenceController[] controllers = UnityEngine.Object.FindObjectsByType<GameIntroOutroSequenceController>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+#else
+#pragma warning disable CS0618
+        GameIntroOutroSequenceController[] controllers = UnityEngine.Object.FindObjectsOfType<GameIntroOutroSequenceController>(true);
+#pragma warning restore CS0618
+#endif
 
-        advisorMainController.InspectRiskRequested += OnInspectRiskRequested;
-        _subscribedToAdvisor = true;
+        for (int i = 0; i < controllers.Length; i++)
+        {
+            if (controllers[i] != null && controllers[i].gameObject.scene == gameObject.scene)
+                return controllers[i];
+        }
+
+        return null;
     }
 
-    private void UnsubscribeFromAdvisor()
+    private void SubscribeToIntroSequence()
     {
-        if (advisorMainController == null || !_subscribedToAdvisor)
+        if (introOutroSequenceController == null || _subscribedToIntroSequence)
             return;
 
-        advisorMainController.InspectRiskRequested -= OnInspectRiskRequested;
-        _subscribedToAdvisor = false;
+        introOutroSequenceController.InspectRiskAccepted += OnInspectRiskAccepted;
+        _subscribedToIntroSequence = true;
+    }
+
+    private void UnsubscribeFromIntroSequence()
+    {
+        if (introOutroSequenceController == null || !_subscribedToIntroSequence)
+            return;
+
+        introOutroSequenceController.InspectRiskAccepted -= OnInspectRiskAccepted;
+        _subscribedToIntroSequence = false;
     }
 
     private void HideBaselineRiskOverlay()

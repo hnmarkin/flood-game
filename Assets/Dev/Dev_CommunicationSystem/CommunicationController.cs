@@ -36,6 +36,46 @@ public enum ZoneCommunicationStatus
     Warned,
 }
 
+public enum CommunicationTowerOverallStatus
+{
+    Unreached,
+    Pending,
+    Warned,
+}
+
+public readonly struct CommunicationTowerTooltipSummary
+{
+    public string TowerId { get; }
+    public IReadOnlyList<string> ServedGeoids { get; }
+    public int ServedCount { get; }
+    public CommunicationTowerOverallStatus OverallStatus { get; }
+    public int WarnedCount { get; }
+    public int PendingCount { get; }
+    public int UnreachedCount { get; }
+
+    internal CommunicationTowerTooltipSummary(
+        string towerId,
+        IReadOnlyList<string> servedGeoids,
+        CommunicationTowerOverallStatus overallStatus,
+        int warnedCount,
+        int pendingCount,
+        int unreachedCount)
+    {
+        TowerId = towerId;
+        int servedCount = servedGeoids != null ? servedGeoids.Count : 0;
+        string[] servedSnapshot = new string[servedCount];
+        for (int i = 0; i < servedCount; i++)
+            servedSnapshot[i] = servedGeoids[i];
+
+        ServedGeoids = Array.AsReadOnly(servedSnapshot);
+        ServedCount = servedCount;
+        OverallStatus = overallStatus;
+        WarnedCount = warnedCount;
+        PendingCount = pendingCount;
+        UnreachedCount = unreachedCount;
+    }
+}
+
 [Serializable]
 public class CommunicationTowerData
 {
@@ -90,9 +130,10 @@ public class CommunicationController : MonoBehaviour
     private Coroutine _generateWhenReadyRoutine;
     private MapHoverTooltipController _tooltipBindingsTarget;
     private CommunicationPresentation.TooltipBindings _tooltipBindings;
+    private Vector2 _hoveredTowerScreenPosition;
 
     public bool IsCommunicationModeActive => _state.IsCommunicationModeActive;
-    public IReadOnlyList<CommunicationTowerData> CommunicationTowers => _state.Towers;
+    public IReadOnlyList<CommunicationTowerData> CommunicationTowers => _state.GetAllTowers();
 
     public event Action<bool> CommunicationModeChanged;
     public event Action<CommunicationTowerData> OnTowerActivated;
@@ -184,7 +225,7 @@ public class CommunicationController : MonoBehaviour
 
     public IReadOnlyList<CommunicationTowerData> GetAllTowers()
     {
-        return _state.Towers;
+        return _state.GetAllTowers();
     }
 
     public IReadOnlyList<CommunicationTowerData> GetActiveTowers()
@@ -215,6 +256,7 @@ public class CommunicationController : MonoBehaviour
         }
 
         OnZoneWarned?.Invoke(normalizedGeoid);
+        RefreshHoveredTowerTooltip();
     }
 
     public void NotifyActionButtonConnected()
@@ -262,9 +304,10 @@ public class CommunicationController : MonoBehaviour
         if (_state.HasGeneratedTowers)
             return;
 
+        ClearGenerationOutput();
         ResolveReferences();
         ClearTowerVisuals();
-        _state.ClearTowers();
+        _state.ClearGenerationData();
 
         if (!ValidateGenerationReferences(logWarnings))
         {
@@ -274,12 +317,40 @@ public class CommunicationController : MonoBehaviour
             return;
         }
 
-        IReadOnlyDictionary<string, HashSet<Vector2Int>> allZoneTiles = zoneController.GetAllZoneTiles();
+        bool canAttemptZoneReadiness =
+            zoneController.IsInitialized || zoneController.IsZoneLoaderReady();
 
-        if (allZoneTiles == null || allZoneTiles.Count == 0)
+        bool zoneIndexReady = canAttemptZoneReadiness && zoneController.EnsureZoneIndexReadyForExternalUse();
+        bool completedEmptyZoneIndex =
+            canAttemptZoneReadiness && zoneController.IsInitialized && zoneController.ZoneCount == 0;
+
+        if (!zoneIndexReady && !completedEmptyZoneIndex)
         {
             if (logWarnings)
-                Debug.LogWarning("[CommunicationTowerController] Communication towers generated: 0.");
+            {
+                Debug.LogWarning(
+                    "[CommunicationTowerController] Tower generation is unavailable because the ZoneController index is not ready. " +
+                    "Check TileMapData, terrain Tilemap, and JsonMapLoader readiness, then retry tower generation.", this);
+            }
+
+            return;
+        }
+
+        IReadOnlyDictionary<string, HashSet<Vector2Int>> allZoneTiles = zoneController.GetAllZoneTiles();
+
+        // ZoneController's passive getter returns null for both unavailable and
+        // successfully initialized empty indexes. The readiness state above
+        // distinguishes those cases without assigning statuses prematurely.
+        if (allZoneTiles == null && completedEmptyZoneIndex)
+        {
+            CompleteGeneration();
+            return;
+        }
+
+        if (allZoneTiles == null)
+        {
+            if (logWarnings)
+                Debug.LogWarning("[CommunicationTowerController] ZoneController returned no zone-tile data; tower generation will retry.", this);
 
             return;
         }
@@ -302,10 +373,33 @@ public class CommunicationController : MonoBehaviour
                 Debug.Log($"[CommunicationTowerController] Tower {tower.towerId} serves zones: {string.Join(", ", tower.associatedZoneGeoids)}.");
         }
 
+        CompleteGeneration();
+    }
+
+    private void CompleteGeneration()
+    {
         _state.HasGeneratedTowers = true;
 
         if (debugLogs)
             Debug.Log($"[CommunicationTowerController] Communication towers generated: {_state.Towers.Count}.");
+    }
+
+    private void ClearGenerationOutput()
+    {
+        bool hasStalePresentation =
+            _state.Towers.Count > 0 ||
+            _presentation.HoveredTower != null;
+
+        if (!hasStalePresentation)
+            return;
+
+        ClearHoveredTower();
+
+        if (communicationPanelController == null)
+            communicationPanelController = FindFirstObjectByType<CommunicationPanelController>();
+
+        if (communicationPanelController != null)
+            communicationPanelController.HidePanel();
     }
 
     private void ResolveReferences()
@@ -447,8 +541,70 @@ public class CommunicationController : MonoBehaviour
     private void UpdateHoveredTower()
     {
         CommunicationInputController.PointerSample pointer = _input.SamplePointer(mainCamera, communicationTilemap, _state);
+        _hoveredTowerScreenPosition = pointer.screenPosition;
+        CommunicationTowerTooltipSummary summary = pointer.tower != null
+            ? BuildTowerTooltipSummary(pointer.tower)
+            : default;
         _presentation.UpdateHoveredTower(
-            pointer.tower, pointer.screenPosition, _visuals, GetVisualSettings(),
+            pointer.tower, summary, pointer.screenPosition, _visuals, GetVisualSettings(),
+            GetPresentationContext(), ref tooltipUIDocument);
+    }
+
+    private CommunicationTowerTooltipSummary BuildTowerTooltipSummary(CommunicationTowerData tower)
+    {
+        if (tower == null)
+            return default;
+
+        List<string> servedGeoids = tower.associatedZoneGeoids != null
+            ? new List<string>(tower.associatedZoneGeoids.Count)
+            : new List<string>();
+        int warnedCount = 0;
+        int pendingCount = 0;
+        int unreachedCount = 0;
+
+        if (tower.associatedZoneGeoids != null)
+        {
+            for (int i = 0; i < tower.associatedZoneGeoids.Count; i++)
+            {
+                string geoid = string.IsNullOrWhiteSpace(tower.associatedZoneGeoids[i])
+                    ? null
+                    : tower.associatedZoneGeoids[i].Trim();
+                servedGeoids.Add(geoid);
+
+                switch (_state.GetZoneCommunicationStatus(geoid))
+                {
+                    case ZoneCommunicationStatus.Warned:
+                        warnedCount++;
+                        break;
+                    case ZoneCommunicationStatus.Pending:
+                        pendingCount++;
+                        break;
+                    default:
+                        unreachedCount++;
+                        break;
+                }
+            }
+        }
+
+        CommunicationTowerOverallStatus overallStatus = !tower.isActive
+            ? CommunicationTowerOverallStatus.Unreached
+            : servedGeoids.Count > 0 && warnedCount == servedGeoids.Count
+                ? CommunicationTowerOverallStatus.Warned
+                : CommunicationTowerOverallStatus.Pending;
+
+        return new CommunicationTowerTooltipSummary(
+            tower.towerId, servedGeoids, overallStatus,
+            warnedCount, pendingCount, unreachedCount);
+    }
+
+    private void RefreshHoveredTowerTooltip()
+    {
+        if (!isActiveAndEnabled || _presentation.HoveredTower == null)
+            return;
+
+        CommunicationTowerData tower = _presentation.HoveredTower;
+        _presentation.RefreshHoveredTowerTooltip(
+            BuildTowerTooltipSummary(tower), _hoveredTowerScreenPosition,
             GetPresentationContext(), ref tooltipUIDocument);
     }
 
@@ -488,7 +644,12 @@ public class CommunicationController : MonoBehaviour
         }
 
         OnTowerActivated?.Invoke(tower);
-        OpenCommunicationPanel(tower);
+
+        if (_state.TryGetTowerAtCell(tower.tileCell, out CommunicationTowerData committedTower) &&
+            ReferenceEquals(committedTower, tower))
+        {
+            OpenCommunicationPanel(tower);
+        }
     }
 
     private void OpenCommunicationPanel(CommunicationTowerData tower)
@@ -531,7 +692,6 @@ public class CommunicationController : MonoBehaviour
             _tooltipBindingsTarget = tooltip;
             _tooltipBindings = new CommunicationPresentation.TooltipBindings(
                 tooltip.SetTooltipUIDocument,
-                () => tooltip.SetCommunicationTowerController(this),
                 tooltip.SetDebugLogs,
                 tooltip.ShowCommunicationTowerTooltip,
                 tooltip.HideCommunicationTowerTooltip,

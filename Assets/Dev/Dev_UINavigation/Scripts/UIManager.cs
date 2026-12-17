@@ -64,7 +64,7 @@ namespace FloodGame.UI.Navigation
                 bool initialized = TryInitialize();
                 RefreshVisibility();
                 if (initialized && _popupStack.Count > 0)
-                    GetDefaultFocusElement(_popupStack[_popupStack.Count - 1])?.Focus();
+                    FocusPopupIfVisibleTop(_popupStack[_popupStack.Count - 1]);
             }
         }
 
@@ -137,8 +137,21 @@ namespace FloodGame.UI.Navigation
                 }
 
                 if (!GetPanelOpen(UIPanelId.PreparationCards))
-                    OpenPanel(UIPanelId.PreparationCards);
+                {
+                    if (!OpenPanel(UIPanelId.PreparationCards))
+                        return false;
+                }
+
+                // Opening Preparation can synchronously notify listeners that
+                // close it, navigate elsewhere, or disable this manager.
+                if (!IsPopupOpenAndMounted(UIPanelId.PreparationCards))
+                    return false;
             }
+
+            // The nested Preparation open can synchronously trigger callbacks
+            // that unmount this manager or detach the requested popup host.
+            if (!IsPopupMounted(panelId))
+                return false;
 
             if (_popupStack.Contains(panelId))
                 return true;
@@ -146,8 +159,17 @@ namespace FloodGame.UI.Navigation
             _returnFocus[panelId] = _document.rootVisualElement.focusController?.focusedElement as VisualElement;
             _popupStack.Add(panelId);
             RefreshVisibility();
-            GetDefaultFocusElement(panelId)?.Focus();
-            return true;
+
+            // RefreshVisibility publishes C# callbacks, and those callbacks
+            // may synchronously close this popup or unmount its document. A
+            // mounted popup can remain open beneath a popup opened by a callback.
+            if (!IsPopupOpenAndMounted(panelId))
+                return false;
+
+            FocusPopupIfVisibleTop(panelId);
+
+            // Focus callbacks can also change navigation or lifecycle state.
+            return IsPopupOpenAndMounted(panelId);
         }
 
         public bool ClosePanel(UIPanelId panelId)
@@ -313,6 +335,34 @@ namespace FloodGame.UI.Navigation
         private VisualElement GetDefaultFocusElement(UIPanelId panelId)
         {
             return panelId == UIPanelId.ExtraInfo ? _informationController.DefaultFocusElement : _preparationController.DefaultFocusElement;
+        }
+
+        private bool IsPopupMounted(UIPanelId panelId)
+        {
+            if (!IsInitialized || !_panels.TryGetValue(panelId, out Panel panel))
+                return false;
+
+            return (panelId == UIPanelId.PreparationCards || panelId == UIPanelId.ExtraInfo) &&
+                   ReferenceEquals(panel.Host.parent, _popupLayer) &&
+                   panel.Host.panel == _document.rootVisualElement.panel &&
+                   panel.Root.panel == _document.rootVisualElement.panel;
+        }
+
+        private bool IsPopupOpenAndMounted(UIPanelId panelId)
+        {
+            return IsPopupMounted(panelId) && _popupStack.Contains(panelId);
+        }
+
+        private void FocusPopupIfVisibleTop(UIPanelId panelId)
+        {
+            if (!IsPopupMounted(panelId) || _popupStack.Count == 0 ||
+                _popupStack[_popupStack.Count - 1] != panelId || !_panels[panelId].Visible)
+                return;
+
+            VisualElement focusTarget = GetDefaultFocusElement(panelId);
+            if (focusTarget != null && focusTarget.panel == _document.rootVisualElement.panel &&
+                focusTarget.enabledInHierarchy)
+                focusTarget.Focus();
         }
 
         private void DisposePopupControllers()

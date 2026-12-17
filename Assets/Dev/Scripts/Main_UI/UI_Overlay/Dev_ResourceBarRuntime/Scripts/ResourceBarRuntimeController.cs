@@ -6,6 +6,8 @@ using UnityEngine.UIElements;
 
 public class ResourceBarRuntimeController : MonoBehaviour
 {
+    private const float MissingPublisherLookupInterval = 0.5f;
+    private const string DefaultTopResourceBarName = "TopResourceBar";
     private const string DefaultTurnValueName = "TurnValue";
     private const string DefaultPopulationLabelName = "pop_label";
     private const string DefaultStormValueName = "StormValue";
@@ -16,12 +18,13 @@ public class ResourceBarRuntimeController : MonoBehaviour
     [Header("References")]
     [SerializeField] private UIDocument resourceBarDocument;
     [SerializeField] private TileMapData tileMapData;
-    [SerializeField] private WaterSimulator waterSimulator;
+    [SerializeField] private WaterController waterController;
     [SerializeField] private ShelterController shelterController;
     [SerializeField] private CommunicationController communicationTowerController;
     [SerializeField] private EvacuationController evacuationController;
 
     [Header("UI Element Names")]
+    [SerializeField] private string topResourceBarName = DefaultTopResourceBarName;
     [SerializeField] private string turnValueName = DefaultTurnValueName;
     [SerializeField] private string populationLabelName = DefaultPopulationLabelName;
     [SerializeField] private string stormValueName = DefaultStormValueName;
@@ -42,13 +45,7 @@ public class ResourceBarRuntimeController : MonoBehaviour
     [SerializeField] private bool autoCalculateTotalPopulationFromTileMapData = true;
 
     [Header("Storm")]
-    [SerializeField, Range(0f, 100f)] private float startingStormPercent = 70f;
-    [SerializeField] private bool stormCanOnlyIncrease = true;
     [SerializeField, Min(1)] private int stormGaugeSegmentCount = 7;
-    [SerializeField] private bool autoUpdateStormFromFlooding = true;
-    [SerializeField, Min(0.05f)] private float stormUpdateInterval = 0.25f;
-    [SerializeField, Min(0.01f)] private float maxWaterHeightForFullStorm = 1.0f;
-    [SerializeField, Min(0f)] private float floodedTileWaterThreshold = 0.01f;
 
     [Header("Events")]
     [SerializeField] private UnityEvent<int> onTurnChanged;
@@ -66,31 +63,35 @@ public class ResourceBarRuntimeController : MonoBehaviour
     private Label _stormValueLabel;
     private VisualElement _stormGauge;
     private ProgressBar _stormProgressBar;
+    private VisualElement _resourceBarRoot;
+    private Coroutine _bindingRoutine;
 
-    private Coroutine _stormUpdateRoutine;
     private bool _hasHoveredZonePopulation;
     private int _hoveredZonePopulation;
     private float _displayedStormPercent;
     private float _lastMitigationActionRealtime = -999f;
+    private float _nextGameplayControllerLookupTime;
     private string _lastMitigationActionName;
     private ShelterController _subscribedShelterController;
+    private WaterController _subscribedWaterController;
+    private CommunicationController _subscribedCommunicationController;
+    private EvacuationController _subscribedEvacuationController;
     private bool _shelterControllerLookupAttempted;
-    private bool _subscribedToCommunication;
-    private bool _subscribedToEvacuation;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void BootstrapActiveResourceBar()
     {
-        if (FindExistingRuntimeController() != null)
-            return;
-
         UIDocument document = FindResourceBarDocumentByNames(
+            DefaultTopResourceBarName,
             DefaultTurnValueName,
             DefaultPopulationLabelName,
             DefaultStormValueName,
             DefaultStormGaugeName);
 
         if (document == null)
+            return;
+
+        if (FindRuntimeControllerForDocument(document) != null)
             return;
 
         document.gameObject.AddComponent<ResourceBarRuntimeController>();
@@ -105,7 +106,6 @@ public class ResourceBarRuntimeController : MonoBehaviour
     private void Awake()
     {
         ResolveReferences();
-        _displayedStormPercent = Mathf.Clamp(startingStormPercent, 0f, 100f);
     }
 
     private void OnEnable()
@@ -116,27 +116,34 @@ public class ResourceBarRuntimeController : MonoBehaviour
         Instance = this;
 
         ResolveReferences();
-        BindUI();
+        if (!isActiveAndEnabled)
+            return;
 
         if (autoCalculateTotalPopulationFromTileMapData)
             RefreshTotalPopulationFromTileMapData();
 
-        SetTurn(currentTurn);
-        SetStormPercent(startingStormPercent, forceRefresh: true);
-        UpdatePopulationLabel();
+        if (!BindUI())
+            StartBindingRetry();
+
         SubscribeToGameplayEvents();
-        StartStormUpdates();
+        if (!isActiveAndEnabled)
+            return;
+
+        SetTurn(currentTurn);
+        if (!isActiveAndEnabled)
+            return;
+
+        RenderStormPercent(waterController != null ? waterController.StormIntensityPercent : _displayedStormPercent, forceRefresh: true);
+        if (!isActiveAndEnabled)
+            return;
+
+        UpdatePopulationLabel();
     }
 
     private void OnDisable()
     {
+        StopBindingRetry();
         UnsubscribeFromGameplayEvents();
-
-        if (_stormUpdateRoutine != null)
-        {
-            StopCoroutine(_stormUpdateRoutine);
-            _stormUpdateRoutine = null;
-        }
 
         if (Instance == this)
             Instance = null;
@@ -144,8 +151,15 @@ public class ResourceBarRuntimeController : MonoBehaviour
 
     private void Update()
     {
-        // Reconcile assigned/destroyed instances without repeating scene discovery.
-        RefreshShelterSubscription();
+        if (!isActiveAndEnabled)
+            return;
+
+        if (Time.unscaledTime >= _nextGameplayControllerLookupTime)
+        {
+            _nextGameplayControllerLookupTime = Time.unscaledTime + MissingPublisherLookupInterval;
+            ResolveGameplayControllerReferences();
+        }
+        RefreshGameplaySubscriptions();
     }
 
     private void OnValidate()
@@ -153,25 +167,39 @@ public class ResourceBarRuntimeController : MonoBehaviour
         maxTurns = Mathf.Max(1, maxTurns);
         currentTurn = Mathf.Clamp(currentTurn, 1, maxTurns);
         totalPopulation = Mathf.Max(0, totalPopulation);
-        startingStormPercent = Mathf.Clamp(startingStormPercent, 0f, 100f);
         stormGaugeSegmentCount = Mathf.Max(1, stormGaugeSegmentCount);
-        stormUpdateInterval = Mathf.Max(0.05f, stormUpdateInterval);
-        maxWaterHeightForFullStorm = Mathf.Max(0.01f, maxWaterHeightForFullStorm);
-        floodedTileWaterThreshold = Mathf.Max(0f, floodedTileWaterThreshold);
         mitigationActionCooldownSeconds = Mathf.Max(0f, mitigationActionCooldownSeconds);
     }
 
     public void RefreshNow()
     {
+        if (!isActiveAndEnabled)
+            return;
+
         ResolveReferences();
-        RefreshShelterSubscription();
-        BindUI();
+        if (!isActiveAndEnabled)
+            return;
+
+        RefreshGameplaySubscriptions();
+        if (!isActiveAndEnabled)
+            return;
+
+        if (!BindUI())
+            StartBindingRetry();
+        else
+            StopBindingRetry();
 
         if (autoCalculateTotalPopulationFromTileMapData)
             RefreshTotalPopulationFromTileMapData();
 
         SetTurn(currentTurn);
-        SetStormPercent(CalculateStormPercentFromFlooding(), forceRefresh: true);
+        if (!isActiveAndEnabled)
+            return;
+
+        RenderStormPercent(waterController != null ? waterController.StormIntensityPercent : _displayedStormPercent, forceRefresh: true);
+        if (!isActiveAndEnabled)
+            return;
+
         UpdatePopulationLabel();
     }
 
@@ -184,7 +212,11 @@ public class ResourceBarRuntimeController : MonoBehaviour
         UpdateTurnLabel();
 
         if (changed)
+        {
             onTurnChanged?.Invoke(currentTurn);
+            if (!isActiveAndEnabled)
+                return;
+        }
     }
 
     public void AdvanceTurn()
@@ -194,6 +226,9 @@ public class ResourceBarRuntimeController : MonoBehaviour
 
     public void RegisterMitigationAction(string actionName)
     {
+        if (!isActiveAndEnabled)
+            return;
+
         string safeActionName = string.IsNullOrWhiteSpace(actionName)
             ? "MitigationAction"
             : actionName.Trim();
@@ -217,6 +252,8 @@ public class ResourceBarRuntimeController : MonoBehaviour
 
         int previousTurn = currentTurn;
         AdvanceTurn();
+        if (!isActiveAndEnabled)
+            return;
 
         if (debugLogs)
             Debug.Log($"[ResourceBarRuntimeController] Registered mitigation action '{safeActionName}'. Turn {previousTurn} -> {currentTurn}.");
@@ -249,24 +286,20 @@ public class ResourceBarRuntimeController : MonoBehaviour
             UpdatePopulationLabel();
     }
 
-    public void SetStormPercent(float stormPercent)
-    {
-        SetStormPercent(stormPercent, forceRefresh: false);
-    }
-
-    private void SetStormPercent(float stormPercent, bool forceRefresh)
+    private void RenderStormPercent(float stormPercent, bool forceRefresh)
     {
         float clampedStormPercent = Mathf.Clamp(stormPercent, 0f, 100f);
-
-        if (stormCanOnlyIncrease)
-            clampedStormPercent = Mathf.Max(_displayedStormPercent, clampedStormPercent);
 
         bool changed = !Mathf.Approximately(_displayedStormPercent, clampedStormPercent);
         _displayedStormPercent = clampedStormPercent;
         UpdateStormUI();
 
         if (changed || forceRefresh)
+        {
             onStormChanged?.Invoke(_displayedStormPercent);
+            if (!isActiveAndEnabled)
+                return;
+        }
     }
 
     private void ResolveReferences()
@@ -280,16 +313,8 @@ public class ResourceBarRuntimeController : MonoBehaviour
         if (resourceBarDocument == null)
             resourceBarDocument = FindResourceBarDocument();
 
-        if (waterSimulator == null)
-            waterSimulator = FindFirstObjectByType<WaterSimulator>();
-
         ResolveShelterController();
-
-        if (communicationTowerController == null)
-            communicationTowerController = FindFirstObjectByType<CommunicationController>();
-
-        if (evacuationController == null)
-            evacuationController = FindFirstObjectByType<EvacuationController>();
+        ResolveGameplayControllerReferences();
 
         if (tileMapData == null)
             tileMapData = FindTileMapDataAsset();
@@ -333,33 +358,183 @@ public class ResourceBarRuntimeController : MonoBehaviour
         shelterController = match;
     }
 
-    private void BindUI()
+    private bool BindUI()
     {
+        _resourceBarRoot = null;
+        _turnValueLabel = null;
+        _populationLabel = null;
+        _stormValueLabel = null;
+        _stormGauge = null;
+        _stormProgressBar = null;
+        _stormGaugeSegments.Clear();
+
         if (resourceBarDocument == null)
         {
             WarnOnce("resource-document", "[ResourceBarRuntimeController] ResourceBar UIDocument is not assigned.");
-            return;
+            return false;
         }
 
-        VisualElement root = resourceBarDocument.rootVisualElement;
-
-        if (root == null)
+        if (!TryFindCompleteResourceBar(
+                resourceBarDocument,
+                topResourceBarName,
+                turnValueName,
+                populationLabelName,
+                stormValueName,
+                stormGaugeName,
+                out VisualElement topResourceBar,
+                out Label turnLabel,
+                out Label populationLabel,
+                out Label stormLabel,
+                out VisualElement stormGauge,
+                out string error))
         {
-            WarnOnce("resource-root", "[ResourceBarRuntimeController] ResourceBar UIDocument rootVisualElement is null.");
-            return;
+            WarnOnce(
+                $"resource-bar-incomplete-{resourceBarDocument.GetInstanceID()}-{error}",
+                $"[ResourceBarRuntimeController] Could not bind the assigned ResourceBar UIDocument: {error}");
+            return false;
         }
 
-        _turnValueLabel = root.Q<Label>(turnValueName);
-        _populationLabel = root.Q<Label>(populationLabelName);
-        _stormValueLabel = root.Q<Label>(stormValueName);
-        _stormGauge = root.Q<VisualElement>(stormGaugeName);
-        _stormProgressBar = root.Q<ProgressBar>(stormGaugeName);
+        _resourceBarRoot = topResourceBar;
+        _turnValueLabel = turnLabel;
+        _populationLabel = populationLabel;
+        _stormValueLabel = stormLabel;
+        _stormGauge = stormGauge;
+
+        List<ProgressBar> progressBars = FindNamedElements<ProgressBar>(_resourceBarRoot, stormGaugeName);
+        if (progressBars.Count == 1)
+            _stormProgressBar = progressBars[0];
 
         CacheStormGaugeSegments();
-        LogMissingElement(_turnValueLabel, turnValueName);
-        LogMissingElement(_populationLabel, populationLabelName);
-        LogMissingElement(_stormValueLabel, stormValueName);
-        LogMissingElement(_stormGauge, stormGaugeName);
+        return true;
+    }
+
+    private void StartBindingRetry()
+    {
+        if (!isActiveAndEnabled || _bindingRoutine != null)
+            return;
+
+        _bindingRoutine = StartCoroutine(BindingRetryRoutine());
+    }
+
+    private IEnumerator BindingRetryRoutine()
+    {
+        WaitForSecondsRealtime wait = new(0.1f);
+        while (isActiveAndEnabled)
+        {
+            if (resourceBarDocument == null && autoFindMissingReferences)
+            {
+                resourceBarDocument = GetComponent<UIDocument>();
+                if (resourceBarDocument == null)
+                    resourceBarDocument = FindResourceBarDocument(logDiagnostics: false);
+            }
+
+            if (BindUI())
+            {
+                _bindingRoutine = null;
+                yield break;
+            }
+
+            yield return wait;
+        }
+
+        _bindingRoutine = null;
+    }
+
+    private void StopBindingRetry()
+    {
+        if (_bindingRoutine == null)
+            return;
+
+        StopCoroutine(_bindingRoutine);
+        _bindingRoutine = null;
+    }
+
+    private static bool TryFindCompleteResourceBar(
+        UIDocument document,
+        string topName,
+        string turnName,
+        string populationName,
+        string stormName,
+        string gaugeName,
+        out VisualElement topResourceBar,
+        out Label turnLabel,
+        out Label populationLabel,
+        out Label stormLabel,
+        out VisualElement stormGauge,
+        out string error)
+    {
+        topResourceBar = null;
+        turnLabel = null;
+        populationLabel = null;
+        stormLabel = null;
+        stormGauge = null;
+
+        if (document == null || document.rootVisualElement == null)
+        {
+            error = "the document root is unavailable";
+            return false;
+        }
+
+        List<VisualElement> topMatches = FindNamedElements<VisualElement>(document.rootVisualElement, topName);
+        if (topMatches.Count != 1)
+        {
+            error = topMatches.Count == 0
+                ? $"TopResourceBar '{topName}' is missing"
+                : $"TopResourceBar '{topName}' is ambiguous ({topMatches.Count} matches)";
+            return false;
+        }
+
+        topResourceBar = topMatches[0];
+        if (!TryFindOneNamedElement(topResourceBar, turnName, out turnLabel, out error) ||
+            !TryFindOneNamedElement(topResourceBar, populationName, out populationLabel, out error) ||
+            !TryFindOneNamedElement(topResourceBar, stormName, out stormLabel, out error) ||
+            !TryFindOneNamedElement(topResourceBar, gaugeName, out stormGauge, out error))
+        {
+            return false;
+        }
+
+        error = null;
+        return true;
+    }
+
+    private static bool TryFindOneNamedElement<T>(
+        VisualElement root,
+        string name,
+        out T element,
+        out string error) where T : VisualElement
+    {
+        List<T> matches = FindNamedElements<T>(root, name);
+        element = matches.Count == 1 ? matches[0] : null;
+        if (element != null)
+        {
+            error = null;
+            return true;
+        }
+
+        string elementType = typeof(T).Name;
+        error = matches.Count == 0
+            ? $"{elementType} '{name}' is missing from TopResourceBar"
+            : $"{elementType} '{name}' is ambiguous in TopResourceBar ({matches.Count} matches)";
+        return false;
+    }
+
+    private static List<T> FindNamedElements<T>(VisualElement root, string name) where T : VisualElement
+    {
+        List<T> matches = new();
+        CollectNamedElements(root, name, matches);
+        return matches;
+    }
+
+    private static void CollectNamedElements<T>(VisualElement root, string name, List<T> matches) where T : VisualElement
+    {
+        if (root == null || string.IsNullOrWhiteSpace(name))
+            return;
+
+        if (root is T typedElement && root.name == name)
+            matches.Add(typedElement);
+
+        foreach (VisualElement child in root.Children())
+            CollectNamedElements(child, name, matches);
     }
 
     private void CacheStormGaugeSegments()
@@ -432,67 +607,6 @@ public class ResourceBarRuntimeController : MonoBehaviour
         }
     }
 
-    private void StartStormUpdates()
-    {
-        if (!autoUpdateStormFromFlooding)
-            return;
-
-        if (_stormUpdateRoutine != null)
-            StopCoroutine(_stormUpdateRoutine);
-
-        _stormUpdateRoutine = StartCoroutine(StormUpdateRoutine());
-    }
-
-    private IEnumerator StormUpdateRoutine()
-    {
-        WaitForSecondsRealtime wait = new WaitForSecondsRealtime(stormUpdateInterval);
-
-        while (enabled)
-        {
-            SetStormPercent(CalculateStormPercentFromFlooding());
-            yield return wait;
-        }
-    }
-
-    private float CalculateStormPercentFromFlooding()
-    {
-        if (!autoUpdateStormFromFlooding || tileMapData == null)
-            return _displayedStormPercent;
-
-        int totalTiles = 0;
-        int floodedTiles = 0;
-        float maxObservedWaterHeight = 0f;
-
-        int width = ResolveTileMapWidth();
-        int height = ResolveTileMapHeight();
-
-        for (int x = 0; x < width; x++)
-        {
-            for (int y = 0; y < height; y++)
-            {
-                if (!TryGetTileInstance(x, y, out TileInstance tile) || tile == null)
-                    continue;
-
-                totalTiles++;
-
-                float waterHeight = GetWaterHeightAt(x, y, tile);
-                maxObservedWaterHeight = Mathf.Max(maxObservedWaterHeight, waterHeight);
-
-                if (waterHeight > floodedTileWaterThreshold)
-                    floodedTiles++;
-            }
-        }
-
-        if (totalTiles == 0)
-            return _displayedStormPercent;
-
-        float floodedFraction = Mathf.Clamp01((float)floodedTiles / totalTiles);
-        float maxWaterFraction = Mathf.Clamp01(maxObservedWaterHeight / maxWaterHeightForFullStorm);
-        float floodSeverity = Mathf.Max(floodedFraction, maxWaterFraction);
-
-        return Mathf.Clamp(startingStormPercent + floodSeverity * (100f - startingStormPercent), 0f, 100f);
-    }
-
     private void RefreshTotalPopulationFromTileMapData()
     {
         if (tileMapData == null)
@@ -533,27 +647,6 @@ public class ResourceBarRuntimeController : MonoBehaviour
 
         if (calculatedTotalPopulation > 0)
             SetTotalPopulation(calculatedTotalPopulation);
-    }
-
-    private float GetWaterHeightAt(int x, int y, TileInstance tile)
-    {
-        float waterHeight = tile != null ? Mathf.Max(0f, tile.waterHeight) : 0f;
-
-        if (tileMapData.water == null)
-            return waterHeight;
-
-        int simX = x + 1;
-        int simY = y + 1;
-
-        if (simX < 0 ||
-            simY < 0 ||
-            simX >= tileMapData.water.GetLength(0) ||
-            simY >= tileMapData.water.GetLength(1))
-        {
-            return waterHeight;
-        }
-
-        return Mathf.Max(waterHeight, tileMapData.water[simX, simY]);
     }
 
     private bool TryGetTileInstance(int x, int y, out TileInstance tile)
@@ -597,47 +690,159 @@ public class ResourceBarRuntimeController : MonoBehaviour
 
     private void SubscribeToGameplayEvents()
     {
-        RefreshShelterSubscription();
-
-        if (!_subscribedToCommunication && communicationTowerController != null)
-        {
-            communicationTowerController.OnTowerActivated += OnTowerActivated;
-            communicationTowerController.OnZoneWarned += OnZoneWarned;
-            _subscribedToCommunication = true;
-
-            if (debugLogs)
-                Debug.Log("[ResourceBarRuntimeController] Hooked communication tower events.");
-        }
-
-        if (!_subscribedToEvacuation && evacuationController != null)
-        {
-            evacuationController.OnEvacuationRouteSelected += OnEvacuationRouteSelected;
-            _subscribedToEvacuation = true;
-
-            if (debugLogs)
-                Debug.Log("[ResourceBarRuntimeController] Hooked EvacuationController.OnEvacuationRouteSelected.");
-        }
+        RefreshGameplaySubscriptions();
     }
 
     private void UnsubscribeFromGameplayEvents()
     {
         UnsubscribeFromShelterEvents();
+        UnsubscribeFromWaterEvents();
+        UnsubscribeFromCommunicationEvents();
+        UnsubscribeFromEvacuationEvents();
+    }
 
-        if (_subscribedToCommunication && communicationTowerController != null)
+    private void RefreshGameplaySubscriptions()
+    {
+        if (!isActiveAndEnabled)
         {
-            communicationTowerController.OnTowerActivated -= OnTowerActivated;
-            communicationTowerController.OnZoneWarned -= OnZoneWarned;
+            UnsubscribeFromGameplayEvents();
+            return;
         }
 
-        if (_subscribedToEvacuation && evacuationController != null)
-            evacuationController.OnEvacuationRouteSelected -= OnEvacuationRouteSelected;
+        RefreshShelterSubscription();
+        RefreshWaterSubscription();
+        RefreshCommunicationSubscription();
+        RefreshEvacuationSubscription();
+    }
 
-        _subscribedToCommunication = false;
-        _subscribedToEvacuation = false;
+    private void ResolveGameplayControllerReferences()
+    {
+        if (!autoFindMissingReferences)
+            return;
+
+        if (waterController == null)
+            waterController = FindFirstObjectByType<WaterController>();
+
+        if (communicationTowerController == null)
+            communicationTowerController = FindFirstObjectByType<CommunicationController>();
+
+        if (evacuationController == null)
+            evacuationController = FindFirstObjectByType<EvacuationController>();
+    }
+
+    private void RefreshWaterSubscription()
+    {
+        if (!isActiveAndEnabled)
+        {
+            UnsubscribeFromWaterEvents();
+            return;
+        }
+
+        WaterController controller = isActiveAndEnabled && waterController != null
+            ? waterController
+            : null;
+
+        if (ReferenceEquals(_subscribedWaterController, controller))
+            return;
+
+        UnsubscribeFromWaterEvents();
+        if (controller == null)
+            return;
+
+        controller.OnStormIntensityChanged += OnStormIntensityChanged;
+        _subscribedWaterController = controller;
+    }
+
+    private void UnsubscribeFromWaterEvents()
+    {
+        if (!ReferenceEquals(_subscribedWaterController, null))
+            _subscribedWaterController.OnStormIntensityChanged -= OnStormIntensityChanged;
+
+        _subscribedWaterController = null;
+    }
+
+    private void RefreshCommunicationSubscription()
+    {
+        if (!isActiveAndEnabled)
+        {
+            UnsubscribeFromCommunicationEvents();
+            return;
+        }
+
+        CommunicationController controller = communicationTowerController;
+        if (ReferenceEquals(_subscribedCommunicationController, controller))
+            return;
+
+        UnsubscribeFromCommunicationEvents();
+        if (controller == null)
+            return;
+
+        controller.OnTowerActivated += OnTowerActivated;
+        controller.OnZoneWarned += OnZoneWarned;
+        _subscribedCommunicationController = controller;
+
+        if (debugLogs)
+            Debug.Log("[ResourceBarRuntimeController] Hooked communication tower events.");
+    }
+
+    private void UnsubscribeFromCommunicationEvents()
+    {
+        if (!ReferenceEquals(_subscribedCommunicationController, null))
+        {
+            _subscribedCommunicationController.OnTowerActivated -= OnTowerActivated;
+            _subscribedCommunicationController.OnZoneWarned -= OnZoneWarned;
+        }
+
+        _subscribedCommunicationController = null;
+    }
+
+    private void RefreshEvacuationSubscription()
+    {
+        if (!isActiveAndEnabled)
+        {
+            UnsubscribeFromEvacuationEvents();
+            return;
+        }
+
+        EvacuationController controller = evacuationController;
+        if (ReferenceEquals(_subscribedEvacuationController, controller))
+            return;
+
+        UnsubscribeFromEvacuationEvents();
+        if (controller == null)
+            return;
+
+        controller.OnEvacuationRouteSelected += OnEvacuationRouteSelected;
+        _subscribedEvacuationController = controller;
+
+        if (debugLogs)
+            Debug.Log("[ResourceBarRuntimeController] Hooked EvacuationController.OnEvacuationRouteSelected.");
+    }
+
+    private void UnsubscribeFromEvacuationEvents()
+    {
+        if (!ReferenceEquals(_subscribedEvacuationController, null))
+            _subscribedEvacuationController.OnEvacuationRouteSelected -= OnEvacuationRouteSelected;
+
+        _subscribedEvacuationController = null;
+    }
+
+    private void OnStormIntensityChanged(float stormPercent)
+    {
+        if (!isActiveAndEnabled)
+            return;
+
+        RenderStormPercent(stormPercent, forceRefresh: false);
     }
 
     private void RefreshShelterSubscription()
     {
+        if (!isActiveAndEnabled)
+        {
+            UnsubscribeFromShelterEvents();
+            return;
+        }
+
         ShelterController controller = isActiveAndEnabled && shelterController != null
             ? shelterController
             : null;
@@ -673,39 +878,44 @@ public class ResourceBarRuntimeController : MonoBehaviour
 
     private void OnShelterPlaced(PlacedShelterData shelter)
     {
-        if (advanceTurnOnShelterPlaced)
+        if (isActiveAndEnabled && advanceTurnOnShelterPlaced)
             RegisterMitigationAction("ShelterPlaced");
     }
 
     private void OnTowerActivated(CommunicationTowerData tower)
     {
-        if (advanceTurnOnCommunicationTowerActivated)
+        if (isActiveAndEnabled && advanceTurnOnCommunicationTowerActivated)
             RegisterMitigationAction("CommunicationActivated");
     }
 
     private void OnZoneWarned(string geoid)
     {
-        if (advanceTurnOnWarningSent)
+        if (isActiveAndEnabled && advanceTurnOnWarningSent)
             RegisterMitigationAction("CommunicationWarningSent");
     }
 
     private void OnEvacuationRouteSelected(SimpleEvacuationRoute route)
     {
-        if (advanceTurnOnEvacuationRouteSelected)
+        if (isActiveAndEnabled && advanceTurnOnEvacuationRouteSelected)
             RegisterMitigationAction("EvacuationRouteSelected");
     }
 
-    private UIDocument FindResourceBarDocument()
+    private UIDocument FindResourceBarDocument(bool logDiagnostics = true)
     {
         return FindResourceBarDocumentByNames(
+            topResourceBarName,
             turnValueName,
             populationLabelName,
             stormValueName,
-            stormGaugeName);
+            stormGaugeName,
+            logDiagnostics);
     }
 
-    private static ResourceBarRuntimeController FindExistingRuntimeController()
+    private static ResourceBarRuntimeController FindRuntimeControllerForDocument(UIDocument document)
     {
+        if (document == null)
+            return null;
+
 #if UNITY_2023_1_OR_NEWER
         ResourceBarRuntimeController[] controllers = Object.FindObjectsByType<ResourceBarRuntimeController>(FindObjectsInactive.Include, FindObjectsSortMode.None);
 #else
@@ -716,44 +926,67 @@ public class ResourceBarRuntimeController : MonoBehaviour
 
         for (int i = 0; i < controllers.Length; i++)
         {
-            if (controllers[i] != null)
-                return controllers[i];
+            ResourceBarRuntimeController controller = controllers[i];
+            if (controller == null)
+                continue;
+
+            UIDocument controllerDocument = controller.resourceBarDocument != null
+                ? controller.resourceBarDocument
+                : controller.GetComponent<UIDocument>();
+            if (controllerDocument == document)
+                return controller;
         }
 
         return null;
     }
 
     private static UIDocument FindResourceBarDocumentByNames(
+        string topName,
         string turnName,
         string populationName,
         string stormName,
-        string gaugeName)
+        string gaugeName,
+        bool logDiagnostics = true)
     {
 #if UNITY_2023_1_OR_NEWER
-        UIDocument[] documents = Object.FindObjectsByType<UIDocument>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        UIDocument[] documents = Object.FindObjectsByType<UIDocument>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
 #else
 #pragma warning disable CS0618
-        UIDocument[] documents = Object.FindObjectsOfType<UIDocument>(true);
+        UIDocument[] documents = Object.FindObjectsOfType<UIDocument>(false);
 #pragma warning restore CS0618
 #endif
 
+        UIDocument match = null;
+        int completeDocumentCount = 0;
+        string firstIncompleteReason = null;
         for (int i = 0; i < documents.Length; i++)
         {
             UIDocument document = documents[i];
-
-            if (document == null || document.rootVisualElement == null)
+            if (document == null || !document.isActiveAndEnabled || !document.gameObject.activeInHierarchy)
                 continue;
 
-            VisualElement root = document.rootVisualElement;
-
-            if (root.Q<Label>(turnName) != null ||
-                root.Q<Label>(populationName) != null ||
-                root.Q<Label>(stormName) != null ||
-                root.Q<VisualElement>(gaugeName) != null)
+            if (TryFindCompleteResourceBar(
+                    document, topName, turnName, populationName, stormName, gaugeName,
+                    out _, out _, out _, out _, out _, out string error))
             {
-                return document;
+                completeDocumentCount++;
+                match = document;
+            }
+            else if (firstIncompleteReason == null && error != null &&
+                     document.rootVisualElement != null &&
+                     FindNamedElements<VisualElement>(document.rootVisualElement, topName).Count > 0)
+            {
+                firstIncompleteReason = error;
             }
         }
+
+        if (completeDocumentCount == 1)
+            return match;
+
+        if (logDiagnostics && completeDocumentCount > 1)
+            Debug.LogWarning($"[ResourceBarRuntimeController] ResourceBar discovery is ambiguous: {completeDocumentCount} active documents contain a complete '{topName}' subtree. Assign resourceBarDocument explicitly.");
+        else if (logDiagnostics && firstIncompleteReason != null)
+            Debug.LogWarning($"[ResourceBarRuntimeController] No active ResourceBar document is complete: {firstIncompleteReason}.");
 
         return null;
     }
@@ -769,16 +1002,6 @@ public class ResourceBarRuntimeController : MonoBehaviour
         }
 
         return null;
-    }
-
-    private void LogMissingElement(VisualElement element, string elementName)
-    {
-        if (element != null || string.IsNullOrEmpty(elementName))
-            return;
-
-        WarnOnce(
-            "missing-element-" + elementName,
-            $"[ResourceBarRuntimeController] Could not find UI element named '{elementName}'.");
     }
 
     private void WarnOnce(string key, string message)

@@ -1,0 +1,23 @@
+# C2 Spec review
+
+[Review plan](review-plan.md) | [Wave 3 checkpoint](wave3-checkpoint.md) | [Standards](C2-standards.md)
+
+Reviewed owned paths: [Assets/Dev/Dev_CommunicationSystem.meta](../../../Dev_CommunicationSystem.meta), [Assets/Dev/Dev_CommunicationSystem/CommunicationController.cs](../../../Dev_CommunicationSystem/CommunicationController.cs), [Assets/Dev/Dev_CommunicationSystem/CommunicationController.cs.meta](../../../Dev_CommunicationSystem/CommunicationController.cs.meta).
+
+**No confirmed Spec findings.** No independent acceptance spec was supplied. Claims assessed are the [current behavior header:16–22](../../../Dev_CommunicationSystem/CommunicationController.cs#L16), [C4 preserved API/order:109–133](../../Records/CommunicationSystem_StageC4_PublicControllerMigration.md#L109), and [C5 query/event contracts:88–119](../../Records/CommunicationSystem_StageC5_FinalArchitectureAndRetirement.md#L88). Historical replay totals are not fresh evidence.
+
+Contract: the facade owns one [CommunicationState:84](../../../Dev_CommunicationSystem/CommunicationController.cs#L84); queries delegate without generation. State owns live towers/lookup/statuses; active queries filter the same objects and status queries copy the dictionary ([State:60–95](../../../Dev_CommunicationSystem/CommunicationState.cs#L60)). Activation commits active state, visuals and all eligible Pending transitions before synchronously publishing; repeat activation only reopens the panel ([controller:461–500](../../../Dev_CommunicationSystem/CommunicationController.cs#L461)). Warning writes precede notification; blank/repeated warnings suppress events, unknown nonblank IDs remain permitted ([controller:205–217](../../../Dev_CommunicationSystem/CommunicationController.cs#L205), [State:118–132](../../../Dev_CommunicationSystem/CommunicationState.cs#L118)).
+
+Readiness uses 120 polling frames plus a final attempt; disable cancels without restarting on enable ([controller:107–130](../../../Dev_CommunicationSystem/CommunicationController.cs#L107), [237–308](../../../Dev_CommunicationSystem/CommunicationController.cs#L237)). Failed generation clears towers but retains statuses/mode; mode can enable without towers. Successful initialization resets statuses. These and stale/mutable presentation references are [explicitly preserved limitations, C5:250](../../Records/CommunicationSystem_StageC5_FinalArchitectureAndRetirement.md#L250), not new acceptance failures. Repeated mode setters still publish; no once-only mode claim exists.
+
+Verification: HEAD equals `b4cebc30f4bae389a7086cbe8161d0a0ced05e9b`; scoped pinned diff is nonempty (three added files, 577 lines). Read owned diff, metadata, controller, State and targeted direct caller branches. Summary counts read committed tower/status data ([summary:471–516](../../../Scripts/GameStateSummary/GameStateSummaryBuilder.cs#L471)). No compile, tests or Unity runtime run; gameplay unchanged.
+
+Advisory: exercise public warning/query seams for normalization, repetition and callback snapshots; Unity integration for delayed readiness, disable/re-enable and repeated selection. Activation is private/input-driven, requiring a Unity scene or approved harness seam. No tests added or required.
+
+Pending integration owners: C3 panel/tooltip and hover; U2 Actions discovery/mode; U3 resource cooldown/turn counts; A1 advisor notifications; A2 summary refresh/counts. Direct branches inspected only; full consumer lifecycle and synchronous re-entry remain their responsibility.
+
+### Call path behind the lifecycle claims
+
+At startup, `OnEnable` starts the readiness coroutine. It polls for zone dependencies for up to 120 frames, then makes one final initialization attempt. The coroutine is stopped by `OnDisable`; there is no matching restart in `OnEnable` after that cancellation. During generation, the controller validates the zone input before resetting statuses, clears tower records, and consumes the generator's yielded records. Therefore an early failure can leave status data from the prior generation while the tower list is empty. On success, statuses are rebuilt from the current GEOIDs.
+
+When a tower is activated, the controller first changes the tower's `isActive` state and visuals, then applies eligible Pending status transitions. It publishes activation/status notifications only after those writes, and opens the associated panel afterward. If the tower was already active, it reopens the panel without publishing a second activation event. Warning calls similarly write Warned before publishing; blank and repeated warnings do not notify. The report's caveat about synchronous re-entry remains: subscribers execute during event publication and can call back into the controller.

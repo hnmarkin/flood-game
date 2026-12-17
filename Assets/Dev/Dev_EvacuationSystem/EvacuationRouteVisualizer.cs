@@ -27,6 +27,18 @@ selected overlays, danger segments, flooded segments, missing-road/dashed segmen
 
 public class EvacuationRouteVisualizer : MonoBehaviour
 {
+    private readonly struct DrawnCellRoute
+    {
+        internal readonly string routeId;
+        internal readonly LineRenderer line;
+
+        internal DrawnCellRoute(string routeId, LineRenderer line)
+        {
+            this.routeId = routeId;
+            this.line = line;
+        }
+    }
+
     [Header("References")]
     [SerializeField] private Tilemap routeTilemap;
     [SerializeField] private LineRenderer linePrefab;
@@ -53,13 +65,32 @@ public class EvacuationRouteVisualizer : MonoBehaviour
     private readonly List<GameObject> _routeObjects = new();
     private readonly List<SimpleEvacuationRoute> _cachedRoutes = new();
     private readonly HashSet<string> _cachedSelectedRouteIds = new();
+    private readonly Dictionary<Vector3Int, List<DrawnCellRoute>> _drawnRouteIdsByCell = new();
 
     private Material _runtimeLineMaterial;
     private int _activeRouteLineCount;
     private string _cachedHoveredRouteId;
     private string _visibleOnlyRouteId;
+    private string _explicitVisibleOnlyRouteId;
+    private bool? _cachedHideUnselectedSetting;
 
     public bool HideUnselectedRoutesWhenSelected => hideUnselectedRoutesWhenSelected;
+    internal bool HasDrawnRoutes
+    {
+        get
+        {
+            foreach (List<DrawnCellRoute> cellRoutes in _drawnRouteIdsByCell.Values)
+            {
+                for (int i = 0; i < cellRoutes.Count; i++)
+                {
+                    if (IsLineVisible(cellRoutes[i].line))
+                        return true;
+                }
+            }
+
+            return false;
+        }
+    }
 
     private void OnValidate()
     {
@@ -76,7 +107,7 @@ public class EvacuationRouteVisualizer : MonoBehaviour
 
     public void Configure(Tilemap tilemap, float lineWidth, int sortingOrder, float zOffset, bool enableDebugLogs)
     {
-        routeTilemap = tilemap;
+        SetTilemap(tilemap);
         routeLineWidth = Mathf.Max(0.005f, lineWidth);
         routeSortingOrder = sortingOrder;
         routeZOffset = zOffset;
@@ -85,7 +116,11 @@ public class EvacuationRouteVisualizer : MonoBehaviour
 
     public void SetTilemap(Tilemap tilemap)
     {
+        if (routeTilemap == tilemap)
+            return;
+
         routeTilemap = tilemap;
+        ClearRoute();
     }
 
     public void SetDebugLogs(bool enableDebugLogs)
@@ -127,8 +162,7 @@ public class EvacuationRouteVisualizer : MonoBehaviour
         }
 
         _visibleOnlyRouteId = routeId;
-        _cachedSelectedRouteIds.Clear();
-        _cachedSelectedRouteIds.Add(routeId);
+        _explicitVisibleOnlyRouteId = routeId;
         RedrawCachedRoutes();
 
         if (debugLogs)
@@ -157,6 +191,7 @@ public class EvacuationRouteVisualizer : MonoBehaviour
     public void ClearRouteSelectionAndShowAll()
     {
         _visibleOnlyRouteId = null;
+        _explicitVisibleOnlyRouteId = null;
         _cachedSelectedRouteIds.Clear();
         RedrawCachedRoutes();
 
@@ -199,18 +234,18 @@ public class EvacuationRouteVisualizer : MonoBehaviour
         HashSet<string> selectedRouteIds,
         bool cacheRouteData)
     {
-        ClearRoute();
+        ClearRouteGeometry();
 
         int routeCount = routes != null ? routes.Count : 0;
 
         if (debugLogs)
             Debug.Log($"[EvacuationRouteVisualizer] Drawing tile-border evacuation routes. Route count={routeCount}.");
 
-        if (routes == null || routes.Count == 0)
-            return;
-
         if (cacheRouteData)
             CacheRouteData(routes, hoveredRouteId, selectedRouteIds);
+
+        if (routes == null || routes.Count == 0)
+            return;
 
         for (int i = 0; i < routes.Count; i++)
         {
@@ -222,8 +257,12 @@ public class EvacuationRouteVisualizer : MonoBehaviour
             if (!ShouldDrawRoute(route.routeId, selectedRouteIds))
                 continue;
 
+            if (route.pathCells == null || route.pathCells.Count == 0 || routeTilemap == null)
+                continue;
+
             string state = GetRouteState(route.routeId, hoveredRouteId, selectedRouteIds, out Color stateColor, out float stateLineWidth);
-            DrawRouteTileBorders(route.pathCells, stateColor, stateLineWidth);
+            if (!DrawRouteTileBorders(route.pathCells, stateColor, stateLineWidth, route.routeId))
+                continue;
 
             if (debugLogs)
             {
@@ -235,6 +274,18 @@ public class EvacuationRouteVisualizer : MonoBehaviour
 
     public void ClearRoute()
     {
+        _cachedRoutes.Clear();
+        _cachedHoveredRouteId = null;
+        _cachedSelectedRouteIds.Clear();
+        _visibleOnlyRouteId = null;
+        _explicitVisibleOnlyRouteId = null;
+        _cachedHideUnselectedSetting = null;
+        ClearRouteGeometry();
+    }
+
+    private void ClearRouteGeometry()
+    {
+        _drawnRouteIdsByCell.Clear();
         for (int i = 0; i < _routeLines.Count; i++)
         {
             LineRenderer line = _routeLines[i];
@@ -255,6 +306,79 @@ public class EvacuationRouteVisualizer : MonoBehaviour
             Debug.Log("[EvacuationRouteVisualizer] Evacuation route visuals cleared.");
     }
 
+    internal bool TryGetDrawnRouteIdForCell(Vector3Int cell, out string routeId)
+    {
+        routeId = null;
+
+        if (!_drawnRouteIdsByCell.TryGetValue(cell, out List<DrawnCellRoute> routeIds) || routeIds == null)
+            return false;
+
+        for (int i = 0; i < routeIds.Count; i++)
+        {
+            DrawnCellRoute drawnRoute = routeIds[i];
+            string candidate = drawnRoute.routeId;
+
+            if (IsLineVisible(drawnRoute.line) && !string.IsNullOrEmpty(candidate) && _cachedSelectedRouteIds.Contains(candidate))
+            {
+                routeId = candidate;
+                return true;
+            }
+        }
+
+        if (routeIds.Count == 0)
+            return false;
+
+        for (int i = 0; i < routeIds.Count; i++)
+        {
+            if (!IsLineVisible(routeIds[i].line) || string.IsNullOrEmpty(routeIds[i].routeId))
+                continue;
+
+            routeId = routeIds[i].routeId;
+            return true;
+        }
+
+        return false;
+    }
+
+    internal bool IsRouteDrawn(string routeId)
+    {
+        routeId = NormalizeRouteId(routeId);
+
+        if (string.IsNullOrEmpty(routeId))
+            return false;
+
+        foreach (List<DrawnCellRoute> cellRoutes in _drawnRouteIdsByCell.Values)
+        {
+            for (int i = 0; i < cellRoutes.Count; i++)
+            {
+                if (cellRoutes[i].routeId == routeId && IsLineVisible(cellRoutes[i].line))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void RecordDrawnCellRoute(Vector3Int cell, string routeId, LineRenderer line)
+    {
+        if (string.IsNullOrEmpty(routeId) || line == null)
+            return;
+
+        if (!_drawnRouteIdsByCell.TryGetValue(cell, out List<DrawnCellRoute> routeIds))
+        {
+            routeIds = new List<DrawnCellRoute>();
+            _drawnRouteIdsByCell[cell] = routeIds;
+        }
+
+        routeIds.Add(new DrawnCellRoute(routeId, line));
+
+    }
+
+    private static bool IsLineVisible(LineRenderer line)
+    {
+        return line != null && line.enabled && line.gameObject != null && line.gameObject.activeInHierarchy;
+    }
+
     public void ClearRouteVisuals()
     {
         ClearRoute();
@@ -272,10 +396,7 @@ public class EvacuationRouteVisualizer : MonoBehaviour
 
     public void DrawRoute(List<Vector3Int> pathCells, Color color)
     {
-        _cachedRoutes.Clear();
-        _cachedHoveredRouteId = null;
-        _cachedSelectedRouteIds.Clear();
-        _visibleOnlyRouteId = null;
+        ClearRoute();
         DrawRouteTileBorders(pathCells, color, routeLineWidth);
     }
 
@@ -284,7 +405,7 @@ public class EvacuationRouteVisualizer : MonoBehaviour
         ShowRoute(pathCells, color);
     }
 
-    private bool DrawRouteTileBorders(List<Vector3Int> pathCells, Color color, float lineWidth)
+    private bool DrawRouteTileBorders(List<Vector3Int> pathCells, Color color, float lineWidth, string routeId = null)
     {
         if (routeTilemap == null)
         {
@@ -305,7 +426,12 @@ public class EvacuationRouteVisualizer : MonoBehaviour
 
         for (int i = 0; i < pathCells.Count; i++)
         {
-            DrawTileBorder(pathCells[i], lineColor, safeLineWidth);
+            LineRenderer line = DrawTileBorder(pathCells[i], lineColor, safeLineWidth);
+
+            if (line == null)
+                continue;
+
+            RecordDrawnCellRoute(pathCells[i], routeId, line);
             drawnCellCount++;
         }
 
@@ -315,10 +441,13 @@ public class EvacuationRouteVisualizer : MonoBehaviour
         return drawnCellCount > 0;
     }
 
-    private void DrawTileBorder(Vector3Int cell, Color lineColor, float lineWidth)
+    private LineRenderer DrawTileBorder(Vector3Int cell, Color lineColor, float lineWidth)
     {
         LineRenderer routeLine = GetRouteLineRenderer(_activeRouteLineCount);
         _activeRouteLineCount++;
+
+        if (routeLine == null)
+            return null;
 
         Vector3 center = routeTilemap.GetCellCenterWorld(cell);
         Vector3 rightStep = routeTilemap.GetCellCenterWorld(cell + Vector3Int.right) - center;
@@ -343,6 +472,7 @@ public class EvacuationRouteVisualizer : MonoBehaviour
         routeLine.SetPosition(3, corner3);
 
         ApplyLineAppearance(routeLine, lineColor, lineWidth, true);
+        return routeLine;
     }
 
     private string GetRouteState(
@@ -376,9 +506,28 @@ public class EvacuationRouteVisualizer : MonoBehaviour
         string hoveredRouteId,
         HashSet<string> selectedRouteIds)
     {
+        HashSet<string> normalizedSelectedRouteIds = new();
+
+        if (selectedRouteIds != null)
+        {
+            foreach (string selectedRouteId in selectedRouteIds)
+            {
+                string normalizedRouteId = NormalizeRouteId(selectedRouteId);
+
+                if (!string.IsNullOrEmpty(normalizedRouteId))
+                    normalizedSelectedRouteIds.Add(normalizedRouteId);
+            }
+        }
+
+        bool selectedRoutesChanged = !_cachedSelectedRouteIds.SetEquals(normalizedSelectedRouteIds);
+        bool filterSettingChanged = _cachedHideUnselectedSetting.HasValue &&
+                                    _cachedHideUnselectedSetting.Value != hideUnselectedRoutesWhenSelected;
+
         _cachedRoutes.Clear();
         _cachedHoveredRouteId = NormalizeRouteId(hoveredRouteId);
         _cachedSelectedRouteIds.Clear();
+        _cachedSelectedRouteIds.UnionWith(normalizedSelectedRouteIds);
+        _cachedHideUnselectedSetting = hideUnselectedRoutesWhenSelected;
 
         if (routes != null)
         {
@@ -389,19 +538,42 @@ public class EvacuationRouteVisualizer : MonoBehaviour
             }
         }
 
-        if (selectedRouteIds != null)
+        if (!string.IsNullOrEmpty(_explicitVisibleOnlyRouteId) && (selectedRoutesChanged || filterSettingChanged))
         {
-            foreach (string selectedRouteId in selectedRouteIds)
-            {
-                string normalizedRouteId = NormalizeRouteId(selectedRouteId);
+            _explicitVisibleOnlyRouteId = null;
+            _visibleOnlyRouteId = null;
+        }
 
-                if (!string.IsNullOrEmpty(normalizedRouteId))
-                    _cachedSelectedRouteIds.Add(normalizedRouteId);
+        if (!string.IsNullOrEmpty(_explicitVisibleOnlyRouteId))
+        {
+            bool visibleOnlyRouteStillAvailable = false;
+
+            for (int i = 0; i < _cachedRoutes.Count; i++)
+            {
+                SimpleEvacuationRoute route = _cachedRoutes[i];
+
+                if (route != null && route.isValid && route.routeId == _explicitVisibleOnlyRouteId)
+                {
+                    visibleOnlyRouteStillAvailable = true;
+                    break;
+                }
+            }
+
+            if (!visibleOnlyRouteStillAvailable)
+            {
+                _explicitVisibleOnlyRouteId = null;
+                _visibleOnlyRouteId = null;
             }
         }
 
-        if (hideUnselectedRoutesWhenSelected && _cachedSelectedRouteIds.Count > 0)
+        if (!string.IsNullOrEmpty(_explicitVisibleOnlyRouteId))
         {
+            _visibleOnlyRouteId = _explicitVisibleOnlyRouteId;
+        }
+        else if (hideUnselectedRoutesWhenSelected && _cachedSelectedRouteIds.Count > 0)
+        {
+            _visibleOnlyRouteId = null;
+
             foreach (string selectedRouteId in _cachedSelectedRouteIds)
             {
                 _visibleOnlyRouteId = selectedRouteId;

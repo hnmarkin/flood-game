@@ -94,6 +94,7 @@ public class CommunicationPanelController : MonoBehaviour
     private Coroutine _sendWarningSuccessRoutine;
     private bool _isBound;
     private bool _isSendWarningSuccessState;
+    private PanelDisplayState _displayState = PanelDisplayState.Hidden;
 
     private void Reset()
     {
@@ -131,6 +132,26 @@ public class CommunicationPanelController : MonoBehaviour
         _isBound = false;
     }
 
+    private void LateUpdate()
+    {
+        if (communicationUIDocument == null)
+            return;
+
+        if (_bindRoutine != null)
+            return;
+
+        VisualElement currentRoot = communicationUIDocument.rootVisualElement;
+
+        if (ReferenceEquals(_root, currentRoot) &&
+            (!_isBound || IsBoundToCurrentTree(currentRoot)))
+        {
+            return;
+        }
+
+        if (!TryBindUI(false))
+            _bindRoutine = StartCoroutine(BindWhenReady());
+    }
+
     public void ShowForTower(CommunicationTowerData tower)
     {
         if (tower == null)
@@ -139,19 +160,14 @@ public class CommunicationPanelController : MonoBehaviour
             return;
         }
 
-        if (!_isBound && !TryBindUI(true))
+        _currentTower = tower;
+        _selectedZoneGeoids.Clear();
+        _displayState = PanelDisplayState.Expanded;
+
+        if (!isActiveAndEnabled || !TryBindUI(true))
             return;
 
-        _currentTower = tower;
-        ClearSelection();
-
-        SetPanelRootVisible(true);
-
-        if (_fullPanel != null)
-            _fullPanel.style.display = DisplayStyle.Flex;
-
-        if (_collapsedPanel != null)
-            _collapsedPanel.style.display = DisplayStyle.None;
+        SetPanelDisplayState(PanelDisplayState.Expanded);
 
         if (debugLogs)
         {
@@ -159,18 +175,14 @@ public class CommunicationPanelController : MonoBehaviour
             Debug.Log($"[CommunicationPanelController] Tower {GetTowerId(tower)} serves {GetTowerZoneCount(tower)} zones.");
         }
 
-        RefreshPanel();
+        RenderPanelContent();
     }
 
     public void HidePanel()
     {
-        SetPanelRootVisible(false);
-
-        if (_fullPanel != null)
-            _fullPanel.style.display = DisplayStyle.None;
-
-        if (_collapsedPanel != null)
-            _collapsedPanel.style.display = DisplayStyle.None;
+        _currentTower = null;
+        _selectedZoneGeoids.Clear();
+        SetPanelDisplayState(PanelDisplayState.Hidden);
 
         if (debugLogs)
             Debug.Log("[CommunicationPanelController] Communication panel hidden.");
@@ -178,13 +190,10 @@ public class CommunicationPanelController : MonoBehaviour
 
     public void MinimizePanel()
     {
-        SetPanelRootVisible(true);
+        if (!isActiveAndEnabled || _currentTower == null || _displayState != PanelDisplayState.Expanded)
+            return;
 
-        if (_fullPanel != null)
-            _fullPanel.style.display = DisplayStyle.None;
-
-        if (_collapsedPanel != null)
-            _collapsedPanel.style.display = DisplayStyle.Flex;
+        SetPanelDisplayState(PanelDisplayState.Collapsed);
 
         if (debugLogs)
             Debug.Log("[CommunicationPanelController] Communication panel minimized.");
@@ -192,27 +201,55 @@ public class CommunicationPanelController : MonoBehaviour
 
     public void RestorePanel()
     {
-        SetPanelRootVisible(true);
+        if (!isActiveAndEnabled || _currentTower == null || _displayState != PanelDisplayState.Collapsed)
+            return;
 
-        if (_fullPanel != null)
-            _fullPanel.style.display = DisplayStyle.Flex;
-
-        if (_collapsedPanel != null)
-            _collapsedPanel.style.display = DisplayStyle.None;
+        SetPanelDisplayState(PanelDisplayState.Expanded);
 
         if (debugLogs)
             Debug.Log("[CommunicationPanelController] Communication panel restored.");
     }
 
-    private void SetPanelRootVisible(bool isVisible)
+    private enum PanelDisplayState
     {
+        Hidden,
+        Expanded,
+        Collapsed
+    }
+
+    private void SetPanelDisplayState(PanelDisplayState state)
+    {
+        _displayState = state;
+        bool isVisible = state != PanelDisplayState.Hidden;
+        bool isExpanded = state == PanelDisplayState.Expanded;
+        bool isCollapsed = state == PanelDisplayState.Collapsed;
+
         if (_panelRoot != null)
             _panelRoot.style.display = isVisible ? DisplayStyle.Flex : DisplayStyle.None;
+
+        if (_fullPanel != null)
+            _fullPanel.style.display = isExpanded ? DisplayStyle.Flex : DisplayStyle.None;
+
+        if (_collapsedPanel != null)
+            _collapsedPanel.style.display = isCollapsed ? DisplayStyle.Flex : DisplayStyle.None;
+
+        // The authored UXML currently sets this child to display:none. Set it explicitly
+        // because the collapsed container's display does not override a child's inline style.
+        if (_collapsedButton != null)
+            _collapsedButton.style.display = isCollapsed ? DisplayStyle.Flex : DisplayStyle.None;
     }
 
     public void RefreshPanel()
     {
-        if (!_isBound && !TryBindUI(true))
+        if (!isActiveAndEnabled || !TryBindUI(true))
+            return;
+
+        RenderPanelContent();
+    }
+
+    private void RenderPanelContent()
+    {
+        if (!_isBound || !isActiveAndEnabled)
             return;
 
         EnsureZoneTabCapacity(GetTowerZoneCount(_currentTower));
@@ -224,7 +261,9 @@ public class CommunicationPanelController : MonoBehaviour
     public void ClearSelection()
     {
         _selectedZoneGeoids.Clear();
-        UpdateSelectedSummary();
+
+        if (isActiveAndEnabled)
+            UpdateSelectedSummary();
     }
 
     private IEnumerator BindWhenReady()
@@ -249,9 +288,6 @@ public class CommunicationPanelController : MonoBehaviour
 
     private bool TryBindUI(bool logWarnings)
     {
-        if (_isBound)
-            return true;
-
         ResolveReferences();
 
         if (communicationUIDocument == null)
@@ -262,7 +298,18 @@ public class CommunicationPanelController : MonoBehaviour
             return false;
         }
 
-        _root = communicationUIDocument.rootVisualElement;
+        VisualElement currentRoot = communicationUIDocument.rootVisualElement;
+
+        if (_isBound && IsBoundToCurrentTree(currentRoot))
+            return true;
+
+        if (_isBound)
+        {
+            UnbindCallbacks();
+            _isBound = false;
+        }
+
+        _root = currentRoot;
 
         if (_root == null)
             return false;
@@ -307,14 +354,50 @@ public class CommunicationPanelController : MonoBehaviour
         _isBound = true;
         _isSendWarningSuccessState = false;
 
-        HidePanel();
+        SetPanelDisplayState(_displayState);
         UpdateSelectedSummary();
         UpdateSendWarningButtonSprite();
+
+        if (_currentTower != null)
+            RenderPanelContent();
 
         if (debugLogs)
             Debug.Log("[CommunicationPanelController] Communication panel initialized.");
 
         return true;
+    }
+
+    private bool IsBoundToCurrentTree(VisualElement currentRoot)
+    {
+        return ReferenceEquals(_root, currentRoot) &&
+               IsWithin(_panelRoot, currentRoot) &&
+               IsWithin(_fullPanel, _panelRoot) &&
+               IsWithin(_collapsedPanel, _panelRoot) &&
+               IsWithin(_minimizeButton, _panelRoot) &&
+               IsWithin(_collapsedButton, _panelRoot) &&
+               IsWithin(_zoneTabContainer, _panelRoot) &&
+               IsWithin(_sendWarningButton, _panelRoot) &&
+               IsOptionalElementWithin(_selectedZonesLabel, _panelRoot) &&
+               IsOptionalElementWithin(_selectedPopulationLabel, _panelRoot);
+    }
+
+    private static bool IsOptionalElementWithin(VisualElement element, VisualElement ancestor)
+    {
+        return element == null || IsWithin(element, ancestor);
+    }
+
+    private static bool IsWithin(VisualElement element, VisualElement ancestor)
+    {
+        if (element == null || ancestor == null)
+            return false;
+
+        for (VisualElement current = element; current != null; current = current.parent)
+        {
+            if (ReferenceEquals(current, ancestor))
+                return true;
+        }
+
+        return false;
     }
 
     private void RegisterCallbacks()

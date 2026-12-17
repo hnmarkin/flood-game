@@ -40,6 +40,9 @@ public class SimpleEvacuationRoute
     public List<Vector3Int> pathCells = new();
     public float distanceTiles;
     public bool isValid;
+    public int estimatedRemainingPopulation;
+    public int estimatedRemainingShelterCapacity;
+    public int estimatedProspectiveEvacuees;
 }
 
 public class EvacuationController : MonoBehaviour
@@ -82,6 +85,7 @@ public class EvacuationController : MonoBehaviour
     private bool _isSubscribedToShelters;
     private bool _isSubscribedToShelterPlacement;
     private bool _hasAttemptedZoneControllerResolution;
+    private bool _isRebuildingRoutes;
 
     public bool IsPreviewModeActive => previewModeActive;
     public SimpleEvacuationRoute CurrentRoute => _state.CurrentRoute;
@@ -89,6 +93,7 @@ public class EvacuationController : MonoBehaviour
     public bool HasConfirmedEvacuationRoute => _state.HasConfirmedEvacuationRoute;
     public string ConfirmedRouteId => _state.ConfirmedRouteId;
     public event Action OnEvacuationRoutesChanged;
+    public event Action OnEvacuationMitigationChanged;
     public event Action OnEvacuationRoutesBuilt;
     public event Action OnEvacuationRoutesHidden;
     public event Action<SimpleEvacuationRoute> OnEvacuationRouteSelected;
@@ -120,7 +125,13 @@ public class EvacuationController : MonoBehaviour
         if (!TrySelectRoute(routeId))
             return;
 
+        routeId = NormalizeGeoid(routeId);
+
+        if (!previewModeActive || !_state.ContainsSelectedRouteId(routeId))
+            return;
+
         _presentation.ShowOnlySelectedRoute(routeVisualizer, routeId);
+        _presentation.SynchronizeVisibleRoutes(_state, routeVisualizer, mapHoverTooltip, debugLogs);
     }
 
     public void ShowOnlySelectedRoute(int routeIndex)
@@ -147,6 +158,7 @@ public class EvacuationController : MonoBehaviour
         if (_state.SelectedRouteIds.Count == 0 && !_state.HasConfirmedEvacuationRoute)
         {
             _presentation.ClearRouteSelectionAndShowAll(routeVisualizer);
+            _presentation.SynchronizeVisibleRoutes(_state, routeVisualizer, mapHoverTooltip, debugLogs);
             return;
         }
 
@@ -160,12 +172,26 @@ public class EvacuationController : MonoBehaviour
         if (previewModeActive)
             RedrawVisibleRoutes();
         else
+        {
             _presentation.ClearRouteSelectionAndShowAll(routeVisualizer);
+            _presentation.SynchronizeVisibleRoutes(_state, routeVisualizer, mapHoverTooltip, debugLogs);
+        }
 
         if (deselectedRoutes != null)
         {
             for (int i = 0; i < deselectedRoutes.Count; i++)
-                OnEvacuationRouteDeselected?.Invoke(deselectedRoutes[i]);
+            {
+                SimpleEvacuationRoute previousRoute = deselectedRoutes[i];
+                if (previousRoute == null || string.IsNullOrEmpty(previousRoute.routeId) ||
+                    _state.ContainsSelectedRouteId(previousRoute.routeId))
+                {
+                    continue;
+                }
+
+                SimpleEvacuationRoute currentRoute = GetRouteById(previousRoute.routeId);
+                if (currentRoute != null && currentRoute.isValid)
+                    OnEvacuationRouteDeselected?.Invoke(currentRoute);
+            }
         }
 
         if (debugLogs)
@@ -263,7 +289,9 @@ public class EvacuationController : MonoBehaviour
 
     public void HideEvacuationRoutes()
     {
-        bool hadRouteState = previewModeActive || _state.VisibleRoutes.Count > 0 || !string.IsNullOrEmpty(_state.HoveredRouteId);
+        bool hadRouteState = previewModeActive ||
+                             (routeVisualizer != null && routeVisualizer.HasDrawnRoutes) ||
+                             !string.IsNullOrEmpty(_state.HoveredRouteId);
 
         previewModeActive = false;
         ClearVisibleRouteVisuals();
@@ -280,9 +308,13 @@ public class EvacuationController : MonoBehaviour
 
     public void RefreshEvacuationRoutes()
     {
+        if (_isRebuildingRoutes)
+            return;
+
         ResolveReferences();
         EnsureVisualizerConfigured();
 
+        bool hadVisibleRoutes = routeVisualizer != null && routeVisualizer.HasDrawnRoutes;
         bool rebuiltRoutes = RebuildAvailableRouteData();
 
         if (rebuiltRoutes)
@@ -303,7 +335,10 @@ public class EvacuationController : MonoBehaviour
         }
         else if (previewModeActive)
         {
-            RedrawVisibleRoutes();
+            // Preserve the existing hit lookup and hover presentation on failure.
+            // If preview was just reopened while hidden, redraw the last committed cache.
+            if (rebuiltRoutes || !hadVisibleRoutes)
+                RedrawVisibleRoutes();
         }
         else
         {
@@ -376,17 +411,52 @@ public class EvacuationController : MonoBehaviour
         if (!PrepareSelectionSlot(routeId))
             return false;
 
+        // Deselect callbacks are synchronous and may select another route, clear
+        // the route cache, or change confirmation before the outer selection resumes.
+        if (!allowRouteSelection)
+            return false;
+
+        if (IsRouteSelectionLockedAgainst(routeId))
+            return false;
+
+        if (_state.ContainsSelectedRouteId(routeId))
+            return true;
+
+        route = GetRouteById(routeId);
+        if (route == null || !route.isValid || !HasSelectionCapacity())
+            return false;
+
         _state.AddSelectedRoute(routeId);
         bool routeConfirmed = TryConfirmRouteSelection(routeId);
+        int confirmationVersion = _state.ConfirmationVersion;
+        int selectionIdentity = _state.GetSelectionIdentity(routeId);
 
         if (debugLogs)
             Debug.Log($"[EvacuationController] Selected evacuation route: {routeId}");
 
         RecalculateEvacuationMitigation();
         RedrawVisibleRoutes();
-        OnEvacuationRouteSelected?.Invoke(route);
-        if (routeConfirmed)
-            OnEvacuationRouteConfirmed?.Invoke(route);
+        SimpleEvacuationRoute currentRoute = GetRouteById(routeId);
+        bool selectionStillCurrent =
+            currentRoute != null &&
+            currentRoute.isValid &&
+            _state.ContainsSelectedRouteId(routeId) &&
+            _state.GetSelectionIdentity(routeId) == selectionIdentity;
+
+        if (selectionStillCurrent)
+            OnEvacuationRouteSelected?.Invoke(currentRoute);
+
+        currentRoute = GetRouteById(routeId);
+        if (routeConfirmed &&
+            currentRoute != null &&
+            currentRoute.isValid &&
+            _state.HasConfirmedEvacuationRoute &&
+            string.Equals(_state.ConfirmedRouteId, routeId, StringComparison.Ordinal) &&
+            _state.ConfirmationVersion == confirmationVersion &&
+            _state.ContainsSelectedRouteId(routeId))
+        {
+            OnEvacuationRouteConfirmed?.Invoke(currentRoute);
+        }
 
         OnEvacuationRoutesChanged?.Invoke();
         return true;
@@ -394,24 +464,19 @@ public class EvacuationController : MonoBehaviour
 
     private void UpdateRouteHoverAndSelection()
     {
-        if (_input.ShouldClearHover(_state))
+        if (_input.ShouldClearHover(routeVisualizer))
         {
             SetHoveredRoute(null, Vector2.zero);
             return;
         }
 
-        if (routeTilemap == null)
-            return;
-
         if (mainCamera == null)
             mainCamera = Camera.main;
-
-        if (mainCamera == null)
-            return;
 
         _input.ProcessInput(
             _state,
             routeTilemap,
+            routeVisualizer,
             mainCamera,
             SetHoveredRoute,
             UpdateRouteTooltipPosition,
@@ -511,7 +576,6 @@ public class EvacuationController : MonoBehaviour
                 return false;
             }
 
-            SimpleEvacuationRoute route = GetRouteById(routeId);
             _state.RemoveSelectedRoute(routeId);
 
             if (debugLogs)
@@ -519,8 +583,9 @@ public class EvacuationController : MonoBehaviour
 
             RecalculateEvacuationMitigation();
             RedrawVisibleRoutes();
-            if (route != null)
-                OnEvacuationRouteDeselected?.Invoke(route);
+            SimpleEvacuationRoute currentRoute = GetRouteById(routeId);
+            if (currentRoute != null && currentRoute.isValid && !_state.ContainsSelectedRouteId(routeId))
+                OnEvacuationRouteDeselected?.Invoke(currentRoute);
 
             OnEvacuationRoutesChanged?.Invoke();
             return true;
@@ -537,11 +602,18 @@ public class EvacuationController : MonoBehaviour
         if (maxSelectedRoutes == 1)
         {
             DeselectSelectedRoutesExcept(routeId);
+            // Let TrySelectRoute decide whether a callback already selected the
+            // target or whether a different callback selection consumed the slot.
             return true;
         }
 
         Debug.LogWarning($"[EvacuationController] Route selection blocked. Max selected routes reached: {maxSelectedRoutes}.");
         return false;
+    }
+
+    private bool HasSelectionCapacity()
+    {
+        return !limitSelectedRoutes || _state.SelectedRouteIds.Count < maxSelectedRoutes;
     }
 
     private bool IsRouteSelectionLockedAgainst(string routeId)
@@ -603,7 +675,18 @@ public class EvacuationController : MonoBehaviour
         RedrawVisibleRoutes();
 
         for (int i = 0; i < deselectedRoutes.Count; i++)
-            OnEvacuationRouteDeselected?.Invoke(deselectedRoutes[i]);
+        {
+            SimpleEvacuationRoute previousRoute = deselectedRoutes[i];
+            if (previousRoute == null || string.IsNullOrEmpty(previousRoute.routeId) ||
+                _state.ContainsSelectedRouteId(previousRoute.routeId))
+            {
+                continue;
+            }
+
+            SimpleEvacuationRoute currentRoute = GetRouteById(previousRoute.routeId);
+            if (currentRoute != null && currentRoute.isValid)
+                OnEvacuationRouteDeselected?.Invoke(currentRoute);
+        }
 
         OnEvacuationRoutesChanged?.Invoke();
     }
@@ -620,7 +703,7 @@ public class EvacuationController : MonoBehaviour
 
     private void RedrawVisibleRoutes()
     {
-        _presentation.RedrawVisibleRoutes(_state, previewModeActive, ref routeVisualizer);
+        _presentation.RedrawVisibleRoutes(_state, previewModeActive, ref routeVisualizer, mapHoverTooltip, debugLogs);
     }
 
     public float GetEvacuationMitigationForZone(string geoid)
@@ -791,7 +874,7 @@ public class EvacuationController : MonoBehaviour
 
     private void OnShelterPlacementModeChanged(bool isActive)
     {
-        if (!isActive || (!previewModeActive && _state.VisibleRoutes.Count == 0))
+        if (!isActive || (!previewModeActive && (routeVisualizer == null || !routeVisualizer.HasDrawnRoutes)))
             return;
 
         HideEvacuationRoutes();
@@ -810,23 +893,78 @@ public class EvacuationController : MonoBehaviour
 
     private bool RebuildAvailableRouteData()
     {
-        _state.ClearAvailableRoutes();
+        if (_isRebuildingRoutes)
+            return false;
+
+        if (shelterController == null)
+        {
+            Debug.LogWarning("[EvacuationController] ShelterController is not assigned.");
+            return false;
+        }
+
+        List<PlacedShelterData> activeShelters = shelterController.GetActiveShelters();
+        if (activeShelters == null)
+            return false;
+
+        // With no active shelters, the complete result is known to be empty and
+        // does not depend on zone or pathfinding data being ready.
+        if (activeShelters.Count == 0)
+        {
+            _state.ReplaceAvailableRoutes(Array.Empty<SimpleEvacuationRoute>());
+            return true;
+        }
+
+        if (zoneController == null)
+        {
+            Debug.LogWarning("[EvacuationController] ZoneController is not assigned.");
+            return false;
+        }
+
+        zoneController.EnsureZoneIndexReadyForExternalUse();
+        if (!zoneController.IsInitialized)
+        {
+            Debug.LogWarning("[EvacuationController] Cannot rebuild evacuation routes because the zone index is not ready.");
+            return false;
+        }
+
+        if (zoneController.ZoneCount == 0)
+        {
+            _state.ReplaceAvailableRoutes(Array.Empty<SimpleEvacuationRoute>());
+            return true;
+        }
 
         if (!ValidateRouteReferences())
             return false;
 
-        EvacuationPathfinder pathfinder = CreatePathfinder();
-        EvacuationRouteGenerator generator = new(
-            shelterController,
-            zoneController,
-            baselineRiskController,
-            routeTilemap,
-            pathfinder,
-            skipShortRoutes,
-            minimumVisibleRouteLengthTiles,
-            debugLogs);
-        generator.GenerateRoutes(_state.AvailableRoutes);
-        return true;
+        _isRebuildingRoutes = true;
+        try
+        {
+            // Resolve authored population readiness before staging. Baseline events can
+            // re-enter this controller, so RefreshEvacuationRoutes is gated above.
+            if (baselineRiskController != null && !baselineRiskController.HasCalculatedBaselineRisk)
+                baselineRiskController.EnsureBaselineRiskCalculated();
+
+            EvacuationPathfinder pathfinder = CreatePathfinder();
+            EvacuationRouteGenerator generator = new(
+                zoneController,
+                baselineRiskController,
+                routeTilemap,
+                pathfinder,
+                skipShortRoutes,
+                minimumVisibleRouteLengthTiles,
+                debugLogs,
+                activeShelters);
+            List<SimpleEvacuationRoute> stagedRoutes = new();
+            if (!generator.GenerateRoutes(stagedRoutes))
+                return false;
+
+            _state.ReplaceAvailableRoutes(stagedRoutes);
+            return true;
+        }
+        finally
+        {
+            _isRebuildingRoutes = false;
+        }
     }
 
     private EvacuationPathfinder CreatePathfinder()
@@ -886,7 +1024,39 @@ public class EvacuationController : MonoBehaviour
 
     private void RecalculateEvacuationMitigation()
     {
-        _mitigation.RecalculateEvacuationMitigation(_state.AvailableRoutes, _state.SelectedRouteIds, GetSourceZonePopulation, debugLogs);
+        if (_state.AvailableRoutes.Count > 0 &&
+            baselineRiskController != null &&
+            !baselineRiskController.HasCalculatedBaselineRisk)
+            baselineRiskController.EnsureBaselineRiskCalculated();
+
+        bool changed = _mitigation.RecalculateEvacuationMitigation(
+            _state.AvailableRoutes,
+            _state.SelectedRouteIds,
+            GetSourceZonePopulation,
+            debugLogs);
+
+        for (int i = 0; i < _state.AvailableRoutes.Count; i++)
+        {
+            SimpleEvacuationRoute route = _state.AvailableRoutes[i];
+            if (route == null)
+                continue;
+
+            if (_mitigation.TryGetRouteEstimate(route.routeId, out EvacuationMitigationCalculator.RouteEstimate estimate))
+            {
+                route.estimatedRemainingPopulation = estimate.RemainingPopulation;
+                route.estimatedRemainingShelterCapacity = estimate.RemainingShelterCapacity;
+                route.estimatedProspectiveEvacuees = estimate.ProspectiveEvacuees;
+            }
+            else
+            {
+                route.estimatedRemainingPopulation = 0;
+                route.estimatedRemainingShelterCapacity = 0;
+                route.estimatedProspectiveEvacuees = 0;
+            }
+        }
+
+        if (changed)
+            OnEvacuationMitigationChanged?.Invoke();
     }
 
     private TileMapData FindTileMapDataAsset()

@@ -22,7 +22,6 @@ public class InventoryToolsController : MonoBehaviour
     private Coroutine _bindRoutine;
     private bool _isBound;
     private bool _isSubscribedToPlacementMode;
-    private int _lastActivationFrame = -1;
 
     private void Awake()
     {
@@ -125,24 +124,20 @@ public class InventoryToolsController : MonoBehaviour
         _shelterTool.pickingMode = PickingMode.Position;
         SetChildPickingMode(_shelterTool, PickingMode.Ignore);
         _shelterTool.RegisterCallback<ClickEvent>(OnShelterToolClicked, TrickleDown.TrickleDown);
-        _shelterTool.RegisterCallback<PointerDownEvent>(OnShelterToolPointerDown, TrickleDown.TrickleDown);
         _isBound = true;
-        SetShelterSelected(shelterController != null && shelterController.IsShelterPlacementModeActive);
+        SyncShelterSelectedFromController();
 
         if (debugLogs)
         {
             Debug.Log("[InventoryToolsController] inventory_tool_2 found.");
-            Debug.Log("[InventoryToolsController] Click and pointer-down callbacks registered for inventory_tool_2.");
+            Debug.Log("[InventoryToolsController] Primary click callback registered for inventory_tool_2.");
         }
     }
 
     private void UnbindInventoryTools()
     {
         if (_isBound && _shelterTool != null)
-        {
             _shelterTool.UnregisterCallback<ClickEvent>(OnShelterToolClicked, TrickleDown.TrickleDown);
-            _shelterTool.UnregisterCallback<PointerDownEvent>(OnShelterToolPointerDown, TrickleDown.TrickleDown);
-        }
 
         _shelterTool = null;
         _toolSlots.Clear();
@@ -169,29 +164,15 @@ public class InventoryToolsController : MonoBehaviour
 
     private void OnShelterToolClicked(ClickEvent clickEvent)
     {
+        if (clickEvent.button != 0)
+            return;
+
         clickEvent.StopPropagation();
-        ActivateShelterPlacementFromInventory("ClickEvent");
+        ActivateShelterPlacementFromInventory();
     }
 
-    private void OnShelterToolPointerDown(PointerDownEvent pointerDownEvent)
+    private void ActivateShelterPlacementFromInventory()
     {
-        if (pointerDownEvent.button != 0)
-            return;
-
-        pointerDownEvent.StopPropagation();
-        ActivateShelterPlacementFromInventory("PointerDownEvent");
-    }
-
-    private void ActivateShelterPlacementFromInventory(string eventSource)
-    {
-        if (_lastActivationFrame == Time.frameCount)
-            return;
-
-        _lastActivationFrame = Time.frameCount;
-
-        if (debugLogs)
-            Debug.Log($"[InventoryToolsController] inventory_tool_2 clicked via {eventSource}.");
-
         if (shelterController == null)
         {
             shelterController = FindBestShelterController();
@@ -205,15 +186,20 @@ public class InventoryToolsController : MonoBehaviour
         }
 
         shelterController.ToggleShelterPlacementMode();
-        SetShelterSelected(shelterController.IsShelterPlacementModeActive);
+        SyncShelterSelectedFromController();
 
         if (debugLogs)
             Debug.Log($"[InventoryToolsController] Shelter placement mode toggle requested. Active={shelterController.IsShelterPlacementModeActive}.");
     }
 
-    private void OnShelterPlacementModeChanged(bool isActive)
+    private void OnShelterPlacementModeChanged(bool _)
     {
-        SetShelterSelected(isActive);
+        SyncShelterSelectedFromController();
+    }
+
+    private void SyncShelterSelectedFromController()
+    {
+        SetShelterSelected(shelterController != null && shelterController.IsShelterPlacementModeActive);
     }
 
     private void SetShelterSelected(bool isSelected)

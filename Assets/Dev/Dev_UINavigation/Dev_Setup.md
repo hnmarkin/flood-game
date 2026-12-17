@@ -5,11 +5,11 @@ This feature adds one shared UIDocument for Actions, Preparation Cards, and drai
 ## Files
 
 - `Scripts/UIManager.cs`: `FloodGame.UI.Navigation.UIManager`, the public navigation gateway and internal three-panel registry/stack.
-- `Scripts/UIPanelId.cs`: panel identifiers and the typed `PreparationInfoId.DrainageMaintenanceBlitz` identifier.
-- `Scripts/PreparationCardsPanelController.cs`: drainage info and the existing Preparation close button.
-- `Scripts/ExtraInfoPanelController.cs`: the existing header X and footer CLOSE buttons; drainage content stays in UXML.
+- `Scripts/Dev_UIPanelId.cs`: panel identifiers and the typed `PreparationInfoId.DrainageMaintenanceBlitz` identifier.
+- `Scripts/Dev_PreparationCardsPanelController.cs`: drainage info and the existing Preparation close button.
+- `Scripts/Dev_ExtraInfoPanelController.cs`: the existing header X and footer CLOSE buttons; drainage content stays in UXML.
 - `UI/Dev_SharedUIRoot.uxml` and `.uss`: empty MainLayer/PopupLayer containers, template host positioning.
-- Modified `Assets/Dev/Scripts/PanelController/ActionsPanelController.cs`: own-subtree binding, manager navigation, visibility styling, and legacy handoff.
+- Modified `Assets/Dev/Scripts/PanelController/ActionsPanelController.cs`: own-subtree binding, manager navigation, and visibility styling.
 
 Popup controllers are ordinary C# objects created/disposed by UIManager. **Do not add them as GameObject components.** The legacy global `UIManager` in `Dev/Old_UI_Ref` is untouched; use the namespaced Stage 1 component below.
 
@@ -52,13 +52,13 @@ Both new popup templates already have close buttons, so no close controls or ele
    | Extra Info Template | `Assets/Game/Features/UI/UI_Documents/PreparationCards/Extra_Info_Panel.uxml` |
    | Actions Panel Controller | Existing **Systems > ActionsController** component |
 
-6. Select **Systems > ActionsController**. Keep **Actions UI Document** pointing to the reused **UI > ActionList > UIDocument**. Assign its new **UI Manager** field to the Stage 1 manager from step 4. Keep all gameplay references and the old Preparation Cards Controller reference; the old reference is retained for unmigrated scenes and ignored after manager handoff. UIManager also injects its subtree at initialization.
+6. Select **Systems > ActionsController**. Keep **Actions UI Document** pointing to the reused **UI > ActionList > UIDocument**. Assign its new **UI Manager** field to the Stage 1 manager from step 4. Keep all gameplay references. UIManager injects its subtree at initialization.
 7. Keep these other existing references pointing to that **same** UIDocument: **Systems > ZoneRisk > HighRiskZones** (`HighRiskManager.actionsUIDocument`), **Systems > FloodController > FloodDamageUIManager** (`FloodImpactOverlayManager.actionsUIDocument`), **UI > UI_GameFlow_Controller** (`UIVisibilityGroupController.actionsPanelDocument`), and the Actions entry on **Systems > CollapsableController** (`CollapsiblePanelController.panelUIDocument`). Do not migrate their gameplay code.
 8. Add **no** separate UIDocument for ActionsPanel, Preparation_Cards, or Extra_Info_Panel. The manager clones the three templates into the reused document. There should be one live `actions_root` in that shared root.
-9. Validate the new navigation path first. Then deactivate both legacy-only GameObjects in the Dev scene: **UI > PreparationCardsPanel** and **Systems > PrepCardController**. Each currently has its own **PreparationCardsController + UIDocument** using `PreparationCardsUI.uxml`. The first uses PanelSettings/order 1 and is the component referenced by ActionsController; the second has no PanelSettings. Do not delete either component or the legacy assets. Scene/component-reference inspection found no other caller for these two controllers.
+9. Validate the new navigation path first. Then deactivate both legacy-only GameObjects in the Dev scene: **UI > PreparationCardsPanel** and **Systems > PrepCardController**. Each currently has its own **PreparationCardsController + UIDocument** using `PreparationCardsUI.uxml`. The first uses PanelSettings/order 1; the second has no PanelSettings. Neither is used by `action_Button7` after this migration. Do not delete either component or the legacy assets; they may remain relevant to other unmigrated scenes. Scene/component-reference inspection found no other caller for these two controllers.
 10. Save the Dev scene. Applying a validated scene migration to the Game scene is a separate manual step outside this implementation's write scope.
 
-No manager is auto-discovered globally. Before migration, ActionsPanelController still uses its existing legacy preparation route when its manager reference is absent. Once the manager is assigned/injects the root, the old visibility subscription is removed and all Preparation navigation uses the manager. A misconfigured assigned manager reports an error instead of reopening legacy UI alongside the new panels.
+No manager is auto-discovered globally. Configure the manager reference and shared root in the Inspector. If the reference is missing or the manager is not ready, the action returns failure and logs a warning. Once ready, button 7 uses `UIManager.TogglePanel(UIPanelId.PreparationCards)`. If Extra Info is open, this intentional refusal returns failure and preserves the popup stack.
 
 ## Navigation behavior and lifecycle
 
@@ -79,7 +79,7 @@ No manager is auto-discovered globally. Before migration, ActionsPanelController
 - Existing authored UXML resource URLs include historical paths. Their GUIDs were retained; verify font, image, and USS resolution in Unity. No production asset URLs were rewritten.
 - Fixed panel widths need visual verification at your supported resolutions, particularly below the current reference width.
 
-## Verification
+## Historical verification (before the UI-02 follow-up)
 
 Executed: Unity's installed Roslyn compiler against its existing runtime compilation response file plus the four new scripts (**199 C# sources**), followed by the existing Editor assembly (**8 C# sources**) against the resulting runtime reference assembly. Both final compilations passed; the runtime assembly emitted 12 warnings from unchanged code, and the Editor assembly emitted none. Outputs were written to a temporary folder, not the project's Library. These checks use existing compiled dependency assemblies; they are not a fresh Unity player build or a Play Mode run.
 

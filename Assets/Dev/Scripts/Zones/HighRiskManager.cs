@@ -144,8 +144,13 @@ public class HighRiskManager : MonoBehaviour
 
     public void ShowBaselineRiskOverlay()
     {
+        TryShowBaselineRiskOverlay();
+    }
+
+    public bool TryShowBaselineRiskOverlay()
+    {
         if (!ValidateReferences())
-            return;
+            return false;
 
         if (liveFloodOverlayManager != null && liveFloodOverlayManager.IsLiveFloodOverlayVisible)
             liveFloodOverlayManager.HideLiveFloodOverlay();
@@ -155,7 +160,7 @@ public class HighRiskManager : MonoBehaviour
         if (!baselineRiskController.EnsureBaselineRiskCalculated())
         {
             Debug.LogWarning("[HighRiskManager] Baseline risk is not ready yet, so no risk markers were shown.");
-            return;
+            return false;
         }
 
         IReadOnlyList<ZoneBaselineRiskData> allRiskZones = baselineRiskController.GetAllRiskResults();
@@ -163,7 +168,7 @@ public class HighRiskManager : MonoBehaviour
         if (allRiskZones == null || allRiskZones.Count == 0)
         {
             Debug.LogWarning("[HighRiskManager] Baseline risk did not return any zones to display.");
-            return;
+            return false;
         }
 
         ShowRiskOutlines(allRiskZones);
@@ -177,6 +182,8 @@ public class HighRiskManager : MonoBehaviour
 
         if (debugLogs)
             Debug.Log($"[HighRiskManager] Showing baseline risk overlay for {allRiskZones.Count} zones.");
+
+        return true;
     }
 
     public void ClearShownRiskZones()

@@ -24,7 +24,7 @@ public class GlobalHUDController : MonoBehaviour
     [SerializeField] private int barriersPlaced = 0;
     [SerializeField] private int maxZoneBarriers = 3;
     [SerializeField] private int hoveredPopulation = 0;
-    [SerializeField] private string hoveredZoneId = "--";
+    [SerializeField] private string hoveredZoneId;
     [SerializeField] private string pageTitle = "GAME";
 
     [Header("Text Prefixes")]
@@ -153,17 +153,20 @@ public class GlobalHUDController : MonoBehaviour
     public void SetHoveredZoneId(string zoneId)
     {
         hoveredZoneId = string.IsNullOrWhiteSpace(zoneId)
-            ? "--"
-            : DemoDisplayIdFormatter.GetZoneDisplayId(zoneId);
+            || string.Equals(zoneId.Trim(), "--", System.StringComparison.Ordinal)
+            ? null
+            : zoneId.Trim();
 
         if (_zone != null)
-            _zone.text = $"{zonePrefix}: {hoveredZoneId}";
+            _zone.text = string.IsNullOrEmpty(hoveredZoneId)
+                ? $"{zonePrefix}: --"
+                : $"{zonePrefix}: {DemoDisplayIdFormatter.GetZoneDisplayId(hoveredZoneId)}";
     }
 
     public void ClearHoveredZoneInfo()
     {
         hoveredPopulation = 0;
-        hoveredZoneId = "--";
+        hoveredZoneId = null;
 
         if (_pop != null)
             _pop.text = $"{populationPrefix}: --";

@@ -12,6 +12,7 @@ using UnityEngine.UIElements;
 public class GameIntroOutroSequenceController : MonoBehaviour
 {
     private const string InspectRiskButtonName = "inspect_btn";
+    private const string SmallAdvisorRootName = "advisor_panel_root";
 
     private sealed class AdvisorMainButtonBinding
     {
@@ -24,7 +25,9 @@ public class GameIntroOutroSequenceController : MonoBehaviour
     [SerializeField] private UIVisibilityGroupController visibilityController;
     [SerializeField] private UITypewriterController typewriterController;
     [SerializeField] private UIToolkitFadeTransition fadeTransition;
-    [SerializeField] private WaterSimulator waterSimulator;
+    [SerializeField] private HighRiskManager highRiskManager;
+    [SerializeField] private WaterController waterController;
+    [SerializeField] private FloodGame.UI.Navigation.UIManager navigationManager;
 
     [Header("Startup")]
     [SerializeField] private bool showIntroOnStart = true;
@@ -69,7 +72,7 @@ public class GameIntroOutroSequenceController : MonoBehaviour
     [SerializeField] private string scoreContentLabelName = "score_panel_content_label";
     [SerializeField, Min(0f)] private float scoreCharactersPerSecond = 40f;
     [SerializeField, Min(0f)] private float scoreTypewriterStartDelaySeconds = 0.1f;
-    [SerializeField] private bool subscribeToWaterSimulatorStarted = true;
+    [SerializeField] private bool subscribeToWaterStarted = false;
     [SerializeField] private bool startScoreTimerIfFloodAlreadyRunning = true;
 
     [Header("Score Pause")]
@@ -84,12 +87,94 @@ public class GameIntroOutroSequenceController : MonoBehaviour
     private Coroutine _introCompleteRoutine;
     private Coroutine _scoreTimerRoutine;
     private Coroutine _scoreHideRoutine;
-    private bool _subscribedToWaterSimulator;
+    private bool _subscribedToWaterController;
+    private WaterController _waterPublisher;
+    private WaterController _timerPublisher;
+    private ulong _timerRunId;
+    private bool _timerRunKnown;
     private bool _introTypewriterStarted;
+    private bool _introFadeStarted;
+    private bool _openingBriefingShownRaised;
     private bool _scoreTimerStarted;
+    private bool _scoreCountdownPending;
+    private float _scoreRemainingSeconds;
+    private float _scoreDeadline;
     private bool _introCompleted;
+    private bool _smallAdvisorHiddenByIntro;
+    private VisualElement _smallAdvisorRoot;
+    private StyleEnum<DisplayStyle> _smallAdvisorDisplayBeforeIntro;
     private bool _timeScalePausedByScorePanel;
     private float _timeScaleBeforeScorePanel = 1f;
+    private Button _scoreCloseButton;
+    private Button _scoreContinueButton;
+    private bool _scoreOpen;
+    private bool _scoreExiting;
+    private VisualElement _focusBeforeScore;
+    private bool _warnedAmbiguousNavigation;
+
+    private void Update()
+    {
+        BindScoreButtons();
+        if (!_subscribedToWaterController && subscribeToWaterStarted)
+        {
+            SubscribeToWaterController();
+            if (_waterPublisher != null && _waterPublisher.HasStartedSimulationThisRun && startScoreTimerIfFloodAlreadyRunning)
+                OnModernWaterStarted(_waterPublisher);
+        }
+    }
+
+    private void BindScoreButtons()
+    {
+        var root = visibilityController != null && visibilityController.ScorePanelDocument != null
+            ? visibilityController.ScorePanelDocument.rootVisualElement : null;
+        Button close = root?.Q<Button>("sp_close_btn");
+        Button next = root?.Q<Button>("sp_continue_btn");
+        if (ReferenceEquals(close, _scoreCloseButton) && ReferenceEquals(next, _scoreContinueButton)) return;
+        UnbindScoreButtons();
+        _scoreCloseButton = close;
+        _scoreContinueButton = next;
+        if (close != null) close.clicked += HideScorePanelAndResumeGameplay;
+        if (next != null) next.clicked += HideScorePanelAndResumeGameplay;
+    }
+
+    private void UnbindScoreButtons()
+    {
+        if (_scoreCloseButton != null) _scoreCloseButton.clicked -= HideScorePanelAndResumeGameplay;
+        if (_scoreContinueButton != null) _scoreContinueButton.clicked -= HideScorePanelAndResumeGameplay;
+        _scoreCloseButton = null;
+        _scoreContinueButton = null;
+    }
+
+    private void FinishScoreExit()
+    {
+        if (fadeTransition != null && visibilityController != null && visibilityController.TryGetScorePanelRoot(out VisualElement scoreRoot))
+            fadeTransition.HideInstant(scoreRoot);
+        var manager = FindNavigationManager();
+        if (manager != null) manager.ClosePanel(FloodGame.UI.Navigation.UIPanelId.PreparationCards);
+        visibilityController?.ShowGameplayState();
+        ResumeGameplayTimeScale();
+        if (_focusBeforeScore != null && _focusBeforeScore.panel != null && _focusBeforeScore.enabledInHierarchy)
+            _focusBeforeScore.Focus();
+        _focusBeforeScore = null;
+        _scoreOpen = false;
+        _scoreExiting = false;
+    }
+
+    private FloodGame.UI.Navigation.UIManager FindNavigationManager()
+    {
+        if (navigationManager != null) return navigationManager;
+        var managers = FindObjectsByType<FloodGame.UI.Navigation.UIManager>(FindObjectsSortMode.None);
+        if (managers.Length == 1) return managers[0];
+        if (managers.Length > 1 && !_warnedAmbiguousNavigation)
+        {
+            _warnedAmbiguousNavigation = true;
+            Debug.LogWarning("[GameIntroOutroSequenceController] Assign Navigation Manager when more than one is active.");
+        }
+        return null;
+    }
+
+    public event Action OpeningWeatherAlertShown;
+    public event Action InspectRiskAccepted;
 
     private void Reset()
     {
@@ -104,18 +189,18 @@ public class GameIntroOutroSequenceController : MonoBehaviour
     private void OnEnable()
     {
         ResolveReferences();
-        SubscribeToWaterSimulator();
+        SubscribeToWaterController();
 
         if (showIntroOnStart)
             BeginIntroSequence();
         else
             StartIntroBindingOnly();
 
-        if (startScoreTimerIfFloodAlreadyRunning &&
-            waterSimulator != null &&
-            waterSimulator.IsSimulationRunning)
+        if (subscribeToWaterStarted && startScoreTimerIfFloodAlreadyRunning &&
+            waterController != null &&
+            waterController.HasStartedSimulationThisRun)
         {
-            StartFloodEndSequenceTimer();
+            OnModernWaterStarted(waterController);
         }
     }
 
@@ -125,18 +210,23 @@ public class GameIntroOutroSequenceController : MonoBehaviour
             return;
 
         ResolveReferences();
-        visibilityController?.ShowIntroState();
-        StartAdvisorMainFadeIn();
+        if (!_introFadeStarted)
+            _introFadeStarted = StartAdvisorMainFadeIn();
     }
 
     private void OnDisable()
     {
-        UnsubscribeFromWaterSimulator();
+        UnbindScoreButtons();
+        UnsubscribeFromWaterController();
         UnbindAdvisorMainContinueButtons();
         StopRoutine(ref _introBindRoutine);
         StopRoutine(ref _introCompleteRoutine);
+        if (_scoreCountdownPending && _scoreTimerRoutine != null)
+            _scoreRemainingSeconds = Mathf.Max(0f, _scoreDeadline - Time.time);
         StopRoutine(ref _scoreTimerRoutine);
         StopRoutine(ref _scoreHideRoutine);
+        if (_scoreOpen) FinishScoreExit();
+        RestoreSmallAdvisorAfterOpening();
         ResumeGameplayTimeScale();
     }
 
@@ -158,10 +248,15 @@ public class GameIntroOutroSequenceController : MonoBehaviour
     {
         ResolveReferences();
 
+        StopRoutine(ref _introCompleteRoutine);
+        RestoreSmallAdvisorAfterOpening();
         _introCompleted = false;
         _introTypewriterStarted = false;
+        _introFadeStarted = false;
+        _openingBriefingShownRaised = false;
+        HideSmallAdvisorForOpening();
         visibilityController?.ShowIntroState();
-        StartAdvisorMainFadeIn();
+        _introFadeStarted = StartAdvisorMainFadeIn();
 
         StopRoutine(ref _introBindRoutine);
         _introBindRoutine = StartCoroutine(BindIntroWhenReady(true));
@@ -181,8 +276,38 @@ public class GameIntroOutroSequenceController : MonoBehaviour
             return;
 
         _introCompleted = true;
+        StopRoutine(ref _introBindRoutine);
         StopRoutine(ref _introCompleteRoutine);
         _introCompleteRoutine = StartCoroutine(CompleteIntroRoutine());
+    }
+
+    private void OnModernWaterStarted(WaterController publisher)
+    {
+        if (!ReferenceEquals(publisher, _waterPublisher)) return;
+        if (!_timerRunKnown || !ReferenceEquals(publisher, _timerPublisher) || _timerRunId != publisher.SimulationRunId)
+        {
+            StopRoutine(ref _scoreTimerRoutine);
+            _scoreTimerStarted = false;
+            _scoreCountdownPending = false;
+            _timerPublisher = publisher;
+            _timerRunId = publisher.SimulationRunId;
+            _timerRunKnown = true;
+        }
+        if (_scoreCountdownPending && _scoreTimerRoutine == null)
+            ResumeScoreCountdown();
+        else
+            OnFloodStarted();
+    }
+
+    private void OnModernWaterReset(WaterController publisher)
+    {
+        if (!ReferenceEquals(publisher, _waterPublisher) || _timerRunId == publisher.SimulationRunId) return;
+        _timerRunId = publisher.SimulationRunId;
+        _timerPublisher = publisher;
+        _timerRunKnown = true;
+        _scoreTimerStarted = false;
+        _scoreCountdownPending = false;
+        StopRoutine(ref _scoreTimerRoutine);
     }
 
     public void OnFloodStarted()
@@ -202,16 +327,31 @@ public class GameIntroOutroSequenceController : MonoBehaviour
 
         ResolveReferences();
         _scoreTimerStarted = true;
-        StopRoutine(ref _scoreTimerRoutine);
-        _scoreTimerRoutine = StartCoroutine(ScoreTimerRoutine());
+        _scoreRemainingSeconds = scorePanelDelaySeconds;
+        _scoreCountdownPending = true;
+        ResumeScoreCountdown();
 
         if (debugLogs)
             Debug.Log($"[GameIntroOutroSequenceController] Score panel timer started for {scorePanelDelaySeconds:0.##} seconds.");
     }
 
+    private void ResumeScoreCountdown()
+    {
+        _scoreDeadline = Time.time + _scoreRemainingSeconds;
+        _scoreTimerRoutine = StartCoroutine(ScoreTimerRoutine());
+    }
+
     public void ShowScoreStateNow()
     {
+        if (_scoreOpen) return;
+        _scoreOpen = true;
         ResolveReferences();
+        BindScoreButtons();
+        var manager = FindNavigationManager();
+        if (manager != null) manager.ClosePanel(FloodGame.UI.Navigation.UIPanelId.PreparationCards);
+        var root = visibilityController != null && visibilityController.ScorePanelDocument != null
+            ? visibilityController.ScorePanelDocument.rootVisualElement : null;
+        _focusBeforeScore = root?.focusController?.focusedElement as VisualElement;
         PauseGameplayForScorePanel();
         visibilityController?.ShowScoreState();
         StartScorePanelFadeIn();
@@ -223,6 +363,8 @@ public class GameIntroOutroSequenceController : MonoBehaviour
 
     public void HideScorePanelAndResumeGameplay()
     {
+        if (!_scoreOpen || _scoreExiting) return;
+        _scoreExiting = true;
         StopRoutine(ref _scoreHideRoutine);
         _scoreHideRoutine = StartCoroutine(HideScorePanelRoutine());
     }
@@ -249,6 +391,7 @@ public class GameIntroOutroSequenceController : MonoBehaviour
         _introCompleted = false;
         _introTypewriterStarted = false;
         _scoreTimerStarted = false;
+        _scoreCountdownPending = false;
 
         ResumeGameplayTimeScale();
         typewriterController?.FinishInstantly();
@@ -270,6 +413,9 @@ public class GameIntroOutroSequenceController : MonoBehaviour
             if (startTypewriter && !_introTypewriterStarted)
                 _introTypewriterStarted = StartAdvisorMainTypewriter(false);
 
+            if (startTypewriter && !_introFadeStarted)
+                _introFadeStarted = StartAdvisorMainFadeIn();
+
             if (continueButtonsBound && (!startTypewriter || _introTypewriterStarted))
                 break;
 
@@ -281,6 +427,9 @@ public class GameIntroOutroSequenceController : MonoBehaviour
 
         if (startTypewriter && !_introTypewriterStarted)
             _introTypewriterStarted = StartAdvisorMainTypewriter(true);
+
+        if (startTypewriter && !_introFadeStarted)
+            _introFadeStarted = StartAdvisorMainFadeIn();
 
         _introBindRoutine = null;
     }
@@ -298,6 +447,7 @@ public class GameIntroOutroSequenceController : MonoBehaviour
         }
 
         visibilityController?.ShowGameplayState();
+        RestoreSmallAdvisorAfterOpening();
 
         if (debugLogs)
             Debug.Log("[GameIntroOutroSequenceController] Intro completed; gameplay HUD shown.");
@@ -348,6 +498,9 @@ public class GameIntroOutroSequenceController : MonoBehaviour
             foundAnyButton = true;
             foundInspectButton |= buttonName == InspectRiskButtonName;
 
+            if (buttonName == InspectRiskButtonName)
+                ButtonPopupManipulator.ApplyTo(button);
+
             string capturedButtonName = buttonName;
             Action handler = () => OnAdvisorMainContinueClicked(capturedButtonName);
             button.clicked += handler;
@@ -396,6 +549,24 @@ public class GameIntroOutroSequenceController : MonoBehaviour
     {
         if (debugLogs)
             Debug.Log($"[GameIntroOutroSequenceController] AdvisorMain continue button '{buttonName}' clicked.");
+
+        if (_introCompleted)
+            return;
+
+        if (buttonName == InspectRiskButtonName)
+        {
+            ResolveReferences();
+
+            if (highRiskManager == null || !highRiskManager.TryShowBaselineRiskOverlay())
+            {
+                if (debugLogs)
+                    Debug.LogWarning("[GameIntroOutroSequenceController] Inspect was not accepted because the baseline risk overlay could not be shown.");
+
+                return;
+            }
+
+            InspectRiskAccepted?.Invoke();
+        }
 
         CompleteIntroAndShowGameplay();
     }
@@ -447,9 +618,10 @@ public class GameIntroOutroSequenceController : MonoBehaviour
 
     private IEnumerator ScoreTimerRoutine()
     {
-        if (scorePanelDelaySeconds > 0f)
-            yield return new WaitForSeconds(scorePanelDelaySeconds);
+        if (_scoreRemainingSeconds > 0f)
+            yield return new WaitForSeconds(_scoreRemainingSeconds);
 
+        _scoreCountdownPending = false;
         _scoreTimerRoutine = null;
         ShowScoreStateNow();
     }
@@ -464,10 +636,7 @@ public class GameIntroOutroSequenceController : MonoBehaviour
             yield return fadeTransition.FadeOut(scoreRoot, scorePanelFadeOutSeconds);
         }
 
-        visibilityController?.SetScorePanelVisible(false);
-
-        if (restoreTimeScaleWhenScorePanelCloses)
-            ResumeGameplayTimeScale();
+        FinishScoreExit();
 
         _scoreHideRoutine = null;
     }
@@ -509,10 +678,10 @@ public class GameIntroOutroSequenceController : MonoBehaviour
         return true;
     }
 
-    private void StartAdvisorMainFadeIn()
+    private bool StartAdvisorMainFadeIn()
     {
         if (visibilityController == null || !visibilityController.TryGetAdvisorMainRoot(out VisualElement advisorMainRoot))
-            return;
+            return false;
 
         if (visibilityController.TryGetAdvisorMainHost(out VisualElement advisorMainHost))
         {
@@ -524,6 +693,65 @@ public class GameIntroOutroSequenceController : MonoBehaviour
             fadeTransition.FadeIn(advisorMainRoot, advisorMainFadeInSeconds);
         else
             advisorMainRoot.style.opacity = 1f;
+
+        if (!_openingBriefingShownRaised)
+        {
+            _openingBriefingShownRaised = true;
+            OpeningWeatherAlertShown?.Invoke();
+        }
+
+        return true;
+    }
+
+    private void HideSmallAdvisorForOpening()
+    {
+        if (visibilityController == null)
+            return;
+
+        visibilityController.ResolveDocuments();
+        UIDocument advisorPanelDocument = visibilityController.AdvisorPanelDocument;
+
+        if (advisorPanelDocument == null || advisorPanelDocument.rootVisualElement == null)
+            return;
+
+        _smallAdvisorRoot = advisorPanelDocument.rootVisualElement.Q<VisualElement>(SmallAdvisorRootName);
+
+        if (_smallAdvisorRoot == null || _smallAdvisorHiddenByIntro)
+            return;
+
+        if (visibilityController.TryGetAdvisorMainRoot(out VisualElement advisorMainRoot) &&
+            IsAncestor(_smallAdvisorRoot, advisorMainRoot))
+        {
+            _smallAdvisorRoot = null;
+            return;
+        }
+
+        _smallAdvisorDisplayBeforeIntro = _smallAdvisorRoot.style.display;
+        _smallAdvisorRoot.style.display = DisplayStyle.None;
+        _smallAdvisorHiddenByIntro = true;
+    }
+
+    private void RestoreSmallAdvisorAfterOpening()
+    {
+        if (!_smallAdvisorHiddenByIntro)
+            return;
+
+        if (_smallAdvisorRoot != null)
+            _smallAdvisorRoot.style.display = _smallAdvisorDisplayBeforeIntro;
+
+        _smallAdvisorRoot = null;
+        _smallAdvisorHiddenByIntro = false;
+    }
+
+    private static bool IsAncestor(VisualElement possibleAncestor, VisualElement element)
+    {
+        for (VisualElement current = element.parent; current != null; current = current.parent)
+        {
+            if (current == possibleAncestor)
+                return true;
+        }
+
+        return false;
     }
 
     private void StartScorePanelFadeIn()
@@ -550,33 +778,31 @@ public class GameIntroOutroSequenceController : MonoBehaviour
             Debug.Log($"[GameIntroOutroSequenceController] Paused gameplay for ScorePanel. Previous Time.timeScale was {_timeScaleBeforeScorePanel:0.###}.");
     }
 
-    private void SubscribeToWaterSimulator()
+    private void SubscribeToWaterController()
     {
-        if (!subscribeToWaterSimulatorStarted || _subscribedToWaterSimulator)
+        if (!subscribeToWaterStarted || _subscribedToWaterController)
             return;
 
         ResolveReferences();
 
-        if (waterSimulator == null)
-        {
-            if (debugLogs)
-                Debug.LogWarning("[GameIntroOutroSequenceController] WaterSimulator was not found. Call OnFloodStarted() manually or assign WaterSimulator.");
-
+        if (waterController == null)
             return;
-        }
 
-        waterSimulator.OnSimulationStarted -= OnFloodStarted;
-        waterSimulator.OnSimulationStarted += OnFloodStarted;
-        _subscribedToWaterSimulator = true;
+        _waterPublisher = waterController;
+        _waterPublisher.OnWaterSimulationStarted += OnModernWaterStarted;
+        _waterPublisher.OnWaterSimulationReset += OnModernWaterReset;
+        _subscribedToWaterController = true;
     }
 
-    private void UnsubscribeFromWaterSimulator()
+    private void UnsubscribeFromWaterController()
     {
-        if (waterSimulator == null || !_subscribedToWaterSimulator)
+        if (_waterPublisher == null || !_subscribedToWaterController)
             return;
 
-        waterSimulator.OnSimulationStarted -= OnFloodStarted;
-        _subscribedToWaterSimulator = false;
+        _waterPublisher.OnWaterSimulationStarted -= OnModernWaterStarted;
+        _waterPublisher.OnWaterSimulationReset -= OnModernWaterReset;
+        _subscribedToWaterController = false;
+        _waterPublisher = null;
     }
 
     private void ResolveReferences()
@@ -599,8 +825,11 @@ public class GameIntroOutroSequenceController : MonoBehaviour
                 fadeTransition = gameObject.AddComponent<UIToolkitFadeTransition>();
         }
 
-        if (autoFindMissingReferences && waterSimulator == null)
-            waterSimulator = FindFirstObjectByType<WaterSimulator>();
+        if (autoFindMissingReferences && waterController == null)
+            waterController = FindFirstObjectByType<WaterController>();
+
+        if (highRiskManager == null)
+            highRiskManager = FindFirstObjectByType<HighRiskManager>();
 
         visibilityController?.ResolveDocuments();
     }

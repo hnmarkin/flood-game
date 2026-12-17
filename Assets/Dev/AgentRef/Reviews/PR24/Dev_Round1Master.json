@@ -1,0 +1,1135 @@
+{
+  "title": "PR #24 round-one master reference",
+  "reviewedDiff": {
+    "base": "d2956f773a717cbafa03419472bd094e6c617ea3",
+    "head": "b4cebc30f4bae389a7086cbe8161d0a0ced05e9b"
+  },
+  "unityVerification": "pending",
+  "writePolicy": {
+    "feature-dev": {
+      "owner": "Dev feature implementer",
+      "rule": "Use a dedicated Dev feature area for new runtime code and fixture assets. Use the existing feature-owned subsystem area for applicable changes."
+    },
+    "shared-dev-read-only": {
+      "owner": "Authorized shared Dev owner",
+      "paths": [
+        "Assets/Dev/Scripts/",
+        "Assets/Dev/Prefabs/",
+        "Assets/Dev/PrototypeScenes/",
+        "Assets/Dev/Tilemaps/",
+        "Assets/Dev/Dev_Scripts/Editor/",
+        "Assets/Dev/Ash_dev/",
+        "other shared Assets/Dev folders"
+      ],
+      "rule": "Hand off changes to the owner. Any relocation requires agreement and must preserve metadata and avoid duplicate classes."
+    },
+    "game-protected": {
+      "owner": "Authorized production system, scene or UI owner",
+      "paths": [
+        "Assets/Game/"
+      ],
+      "rule": "Codex may read only. The owner applies authored asset, prefab, scene and runtime updates."
+    },
+    "repository-protected": {
+      "owner": "Authorized repository owner",
+      "paths": [
+        "UserSettings/",
+        "ProjectSettings/",
+        "Packages/",
+        "Assets outside Assets/Dev/",
+        "repository-root files including .gitignore"
+      ],
+      "rule": "Apply only the approved hygiene changes via the repository owner. Preserve unrelated work and existing project/ignore policy."
+    },
+    "agentref-read-only": {
+      "owner": "Review archive owner",
+      "paths": [
+        "Assets/Dev/AgentRef/Reviews/PR24/inventory.csv",
+        "existing Assets/Dev/AgentRef/Reviews/PR24 archive"
+      ],
+      "rule": "Evidence only. Preserve all existing review artifacts."
+    }
+  },
+  "fixes": [
+    {
+      "id": "ZONE-01",
+      "group": "Zone and Water foundations",
+      "title": "Make zone tile retrieval passive",
+      "status": "approved-pending",
+      "dependencies": [],
+      "targets": [
+        {"path":"Assets/Dev/Dev_ZoneSystem/Scripts/ZoneSystem/ZoneController.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Dev_CommunicationSystem/CommunicationController.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Dev_Shelter/Scripts/ShelterCandidateResolver.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Scripts/Zones/ZoneBaselineRiskController.cs","writePolicy":"shared-dev-read-only"},
+        {"path":"Assets/Dev/Scripts/Flood/FloodImpactController.cs","writePolicy":"shared-dev-read-only"},
+        {"path":"Assets/Dev/Dev_Scripts/Editor/FloodImpactValidationWindow.cs","writePolicy":"shared-dev-read-only"}
+      ],
+      "required": [
+        "`GetAllZoneTiles` returns the existing borrowed lookup when initialized and nonempty, otherwise `null`. Preserve coordinate and session-map conventions.",
+        "Gate consuming operations with explicit `EnsureZoneIndexReadyForExternalUse` or the existing rebuild path. Add readiness to Communication generation before lookup. Preserve the baseline-risk, Flood Impact and Shelter readiness paths and audit their callers. Make the editor refresh explicitly show unavailable until ready, preserving its passive sampling role. Report failed gameplay readiness at the operation boundary with the consumer, prerequisite and retry action."
+      ],
+      "acceptance": [
+        "Cold and invalidated reads leave the index and Tilemap bounds untouched. Explicit Ensure followed by a read succeeds. Failed Ensure leaves a `null` result. Startup works with delayed loader readiness, Barrier absent and different consumer startup orders."
+      ],
+      "sources": ["Dev_Wave1FixPlan.md#1-z2-retrieval-without-implicit-rebuilding"]
+    },
+    {
+      "id": "ZONE-02",
+      "group": "Zone and Water foundations",
+      "title": "Update the Zone setup guide",
+      "status": "approved-pending",
+      "dependencies": ["ZONE-01"],
+      "targets": [
+        {"path":"Assets/Dev/Dev_ZoneSystem/ZoneSystem.md","writePolicy":"feature-dev"}
+      ],
+      "required": [
+        "Replace Stage 1 adapter setup with the current ZoneController index and renderer ownership. Document map data, terrain Tilemap, loader, same-scene outline root, optional line prefab/material, hover input/camera, visibility and optional BarrierController integration. Distinguish index readiness from renderer availability and mention `FloodDefenseBoxStamp` only as retired history."
+      ],
+      "acceptance": [
+        "The setup steps match current components, do not require the retired stamp and explain the explicit readiness entry point."
+      ]
+    },
+    {
+      "id": "ZONE-03",
+      "group": "Zone and Water foundations",
+      "title": "Rename the line material helper",
+      "status": "approved-pending",
+      "dependencies": [],
+      "targets": [
+        {"path":"Assets/Dev/Dev_ZoneSystem/Scripts/ZoneSystem/ZoneOutlineRenderer.cs","writePolicy":"feature-dev"}
+      ],
+      "required": [
+        "Rename `CreateMaterialInstance` to `EnsureLineMaterial` at its declaration and `ConfigureLineRenderer` call. Preserve assigned-material reuse, the single owned fallback, shader lookup order, null behavior and disposal of the owned fallback."
+      ],
+      "acceptance": [
+        "The call site uses the new name. Runtime reuses the assigned or cached fallback material, and teardown destroys only the owned fallback."
+      ]
+    },
+    {
+      "id": "ZONE-04",
+      "group": "Zone and Water foundations",
+      "title": "Saturate baseline population sums",
+      "status": "approved-pending",
+      "dependencies": [],
+      "targets": [
+        {"path":"Assets/Dev/Scripts/Zones/ZoneBaselineRiskController.cs","writePolicy":"shared-dev-read-only"}
+      ],
+      "required": [
+        "Saturate SumPerTile in `BuildZoneComputationState` at `int.MaxValue` (2147483647) before narrowing. Keep the int API and emit at most one overflow diagnostic per affected zone per calculation, outside getters."
+      ],
+      "acceptance": [
+        "Zero, ordinary sums, exact limit, limit plus one and two maximum inputs yield bounded totals and finite normalized risk, including with another positive-population zone. MaxPerZone and FirstNonZero outputs are preserved."
+      ]
+    },
+    {
+      "id": "WATER-01",
+      "group": "Zone and Water foundations",
+      "title": "Expose a readiness-aware depth query",
+      "status": "approved-pending",
+      "dependencies": [],
+      "targets": [
+        {"path":"Assets/Dev/WaterSystemRefactor/Scripts/WaterController.cs","writePolicy":"feature-dev"}
+      ],
+      "required": [
+        "Expose passive `TryGetWaterDepth` for initialized state and an existing valid absolute map cell. A successful depth of `0` represents dry ground. Uninitialized, missing and out-of-range samples return failure."
+      ],
+      "acceptance": [
+        "Cold, missing and out-of-range samples are unavailable. Known dry and wet samples return success and their actual depths."
+      ]
+    },
+    {
+      "id": "WATER-02",
+      "group": "Zone and Water foundations",
+      "title": "Close the flooded visual band gaps",
+      "status": "approved-pending",
+      "values": {
+        "floodedBands": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            3,
+            1000
+          ]
+        ]
+      },
+      "dependencies": [],
+      "targets": [
+        {"path":"Assets/Game/Features/LegacyWaterSystem/WaterTileType_RendererDef.asset","writePolicy":"game-protected"}
+      ],
+      "required": [
+        "Set the three flooded replacement bands to `[0,1]`, `[1,3]`, `[3,1000]`, preserving the existing stage assets and order. If regenerating, ensure the converter and validation preserve the approved contiguous definition."
+      ],
+      "acceptance": [
+        "Production validation accepts the band layout. Depths `0.5` and `2.5` resolve to flooded visuals. Check shared boundaries and the final stage."
+      ]
+    },
+    {
+      "id": "BARRIER-01",
+      "group": "Barrier and Shelter",
+      "title": "Commit Barrier placement atomically",
+      "status": "approved-pending",
+      "dependencies": ["ZONE-01"],
+      "targets": [
+        {"path":"Assets/Dev/Dev_BarrierSystem/Scripts/BarrierSystem/BarrierController.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Dev_BarrierSystem/Scripts/BarrierSystem/BarrierPhysicsAdapter.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Dev_BarrierSystem/Scripts/BarrierSystem/BarrierPlacementState.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/WaterSystemRefactor/Scripts/WaterController.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/WaterSystemRefactor/Scripts/WaterPhysicsBarrier.cs","writePolicy":"feature-dev"}
+      ],
+      "required": [
+        "Validate the complete absolute-cell X/Y batch through the WaterController gateway and stage or roll back edge writes, including any overwritten edge values. Commit Barrier bookkeeping and Water together. Apply placement count, visual and notification effects only after both commits succeed. Use the committed edge heights and seepage."
+      ],
+      "acceptance": [
+        "Force a rejection after an earlier edge would have succeeded. Water edges, Barrier records, counts, visuals and placement event counts remain at their pre-request values. A successful retry commits all edges and emits the normal placement notifications once."
+      ],
+      "sources": ["B2-spec.md","wave2-checkpoint.md"]
+    },
+    {
+      "id": "BARRIER-02",
+      "group": "Barrier and Shelter",
+      "title": "Replay committed barriers before Water reset publication",
+      "status": "approved-pending",
+      "dependencies": ["BARRIER-01"],
+      "targets": [
+        {"path":"Assets/Dev/Dev_BarrierSystem/Scripts/BarrierSystem/BarrierController.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Dev_BarrierSystem/Scripts/BarrierSystem/BarrierPhysicsAdapter.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Dev_BarrierSystem/Scripts/BarrierSystem/BarrierPlacementState.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/WaterSystemRefactor/Scripts/WaterController.cs","writePolicy":"feature-dev"}
+      ],
+      "required": [
+        "Reapply committed absolute edges to the replacement Water barrier grid before `OnWaterSimulationReset` consumers can read it. Replay committed height and seepage without going through placement accounting, visuals or notifications. Make replay independent of subscription order. A failed replay must not expose a successful reset with a partial barrier grid."
+      ],
+      "acceptance": [
+        "An early reset observer sees the committed Barrier edges in the new Water state. Repeated reset preserves placement counts, existing presentation and placement notification counts."
+      ]
+    },
+    {
+      "id": "BARRIER-03",
+      "group": "Barrier and Shelter",
+      "title": "Correct retired-adapter setup",
+      "status": "approved-pending",
+      "dependencies": ["BARRIER-02"],
+      "targets": [
+        {"path":"Assets/Dev/Dev_BarrierSystem/Scripts/BarrierSystem/BarrierSystem.md","writePolicy":"feature-dev"}
+      ],
+      "required": [
+        "Replace `FloodDefenseBoxStamp` and legacy provider setup instructions with current BarrierController, ZoneController and modern WaterController wiring. Document absolute-edge registration, atomic placement and reset replay."
+      ],
+      "acceptance": [
+        "The guide describes the current component setup and verified placement/reset contract without instructing readers to add the retired component."
+      ]
+    },
+    {
+      "id": "SHELTER-01",
+      "group": "Barrier and Shelter",
+      "title": "Enforce candidate eligibility through public registration",
+      "status": "approved-pending",
+      "dependencies": ["ZONE-01"],
+      "targets": [
+        {"path":"Assets/Dev/Dev_Shelter/Scripts/ShelterController.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Dev_Shelter/Scripts/ShelterCandidateResolver.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Dev_Shelter/Shelter.md","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Dev_Shelter/ShelterSystemRefactor.md","writePolicy":"feature-dev"}
+      ],
+      "required": [
+        "Change the public bool `RegisterShelter` operation to `TryRegisterShelter` after rechecking source and serialized callers. Share the existing valid-candidate eligibility and placement constraints with the player path. Refuse invalid or unavailable candidates before mutation. Document that a group can return zero eligible tiles, including an invalid result record.",
+        "Preserve the successful state and mitigation commit before `OnShelterPlaced`, then `OnSheltersChanged`."
+      ],
+      "acceptance": [
+        "A valid candidate registers through the public API. Non-candidate, invalid/no-eligible-group and disallowed duplicate placements return false without placement or event effects. Allowed placements and configured duplicate rules still work."
+      ],
+      "sources": ["S2-spec.md","wave2-checkpoint.md"]
+    },
+    {
+      "id": "COMMS-01",
+      "group": "Communication",
+      "title": "Clear generation state together and retain retries",
+      "status": "approved-pending",
+      "values": {
+        "startupRetryFrames": 120
+      },
+      "dependencies": ["ZONE-01","SHELTER-01"],
+      "targets": [
+        {"path":"Assets/Dev/Dev_CommunicationSystem/CommunicationController.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Dev_CommunicationSystem/CommunicationState.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Dev_CommunicationSystem/CommunicationPresentation.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Dev_CommunicationSystem/CommunicationTowerVisuals.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Dev_CommunicationSystem/CommunicationPanelController.cs","writePolicy":"feature-dev"}
+      ],
+      "required": [
+        "On failed tower generation clear towers, lookups, visuals and warning statuses together. Clear dependent stale hover/panel state. Keep explicit regeneration, bounded startup retry, and existing mode/preview generation entry points. Complete an eligible generation yielding zero towers as success, with an empty result and the generated flag set. Preserve the 120-frame startup retry window and final diagnostic attempt."
+      ],
+      "acceptance": [
+        "After a nonempty result, force missing dependencies and observe no stale towers, visuals or warning statuses. Restore readiness and verify retry succeeds. A completed zero-tower result has an empty state and does not keep retrying."
+      ],
+      "sources": ["C2-spec.md"]
+    },
+    {
+      "id": "COMMS-02",
+      "group": "Communication",
+      "title": "Detach tower query snapshots",
+      "status": "approved-pending",
+      "dependencies": ["COMMS-01"],
+      "targets": [
+        {"path":"Assets/Dev/Dev_CommunicationSystem/CommunicationController.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Dev_CommunicationSystem/CommunicationState.cs","writePolicy":"feature-dev"}
+      ],
+      "required": [
+        "Return detached collections and detached tower records, including mutable served-GEOID data, from public queries such as `GetAllTowers` and `GetActiveTowers`. Preserve order, lookup behavior and current values at capture."
+      ],
+      "acceptance": [
+        "Mutating a returned collection or mutable snapshot fields cannot alter live towers, lookup results or warning state. A retained snapshot does not change on activation or regeneration."
+      ]
+    },
+    {
+      "id": "COMMS-03",
+      "group": "Communication",
+      "title": "Centralize collapse and restore in CommunicationPanelController",
+      "status": "approved-pending",
+      "dependencies": ["COMMS-01"],
+      "targets": [
+        {"path":"Assets/Dev/Dev_CommunicationSystem/CommunicationPanelController.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Scripts/PanelController/CollapsiblePanelController.cs","writePolicy":"shared-dev-read-only"},
+        {"path":"Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/CommunicationPanel.uxml","writePolicy":"game-protected"},
+        {"path":"Assets/Game/Content/Scenes/PlayableTilemap.unity","writePolicy":"game-protected"}
+      ],
+      "required": [
+        "Remove the Communication entry from the shared scene collapse bindings and let `CommunicationPanelController` own minimize, restore, tower show and hide. Keep full panel, `com_panel_collapsed` and `com_panel_collapsed_btn` synchronized. Remove redundant inline `display: none` from the authored restore button and rebind once on remount or re-enable."
+      ],
+      "acceptance": [
+        "A minimize click triggers one transition and exposes a visible, clickable restore button. Restore, tower selection, hide, disable/re-enable and document remount retain coherent display with one callback."
+      ],
+      "sources": ["P3-standards.md","Dev_Wave4FixPlan.md#give-communicationpanelcontroller-sole-ownership-of-collapse-and-restore"]
+    },
+    {
+      "id": "EVAC-01",
+      "group": "Evacuation",
+      "title": "Publish only successful route rebuilds",
+      "status": "approved-pending",
+      "dependencies": ["ZONE-01","SHELTER-01"],
+      "targets": [
+        {"path":"Assets/Dev/Dev_EvacuationSystem/EvacuationController.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Dev_EvacuationSystem/EvacuationState.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Dev_EvacuationSystem/EvacuationRouteGenerator.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Dev_EvacuationSystem/EvacuationMitigationCalculator.cs","writePolicy":"feature-dev"}
+      ],
+      "required": [
+        "Stage route rebuilds and distinguish failure from completed empty results. A failure retains the last successful committed routes, selection, confirmation and mitigation together, including their lookup and applicable presentation. A completed empty result replaces the prior snapshot and reconciles dependent state. Publish build success only after a completed commit."
+      ],
+      "acceptance": [
+        "After confirmed selection and positive mitigation, a forced rebuild failure preserves all committed values and emits no success event. A successful empty rebuild clears routes, selection, confirmation and mitigation coherently."
+      ],
+      "sources": ["E2-spec.md","wave3-checkpoint.md"]
+    },
+    {
+      "id": "EVAC-02",
+      "group": "Evacuation",
+      "title": "Make the remaining-population query passive",
+      "status": "approved-pending",
+      "dependencies": ["EVAC-01"],
+      "targets": [
+        {"path":"Assets/Dev/Dev_EvacuationSystem/EvacuationController.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Dev_EvacuationSystem/EvacuationMitigationCalculator.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Dev_EvacuationSystem/EvacuationRouteGenerator.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Scripts/Zones/ZoneBaselineRiskController.cs","writePolicy":"shared-dev-read-only"}
+      ],
+      "required": [
+        "Have `GetRemainingPopulationAfterEvacuation` read committed mitigation and already-available authored population. Resolve baseline readiness explicitly at calculation/rebuild entry. Preserve populated results and use the existing unavailable/zero convention when no population data is ready."
+      ],
+      "acceptance": [
+        "Cold and missing-GEOID reads neither initialize baseline state nor publish baseline or gameplay events. Warm selected and unselected results match committed allocation and population."
+      ]
+    },
+    {
+      "id": "EVAC-03",
+      "group": "Evacuation",
+      "title": "Protect selections and confirmation during callbacks",
+      "status": "approved-pending",
+      "dependencies": ["EVAC-01"],
+      "targets": [
+        {"path":"Assets/Dev/Dev_EvacuationSystem/EvacuationController.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Dev_EvacuationSystem/EvacuationState.cs","writePolicy":"feature-dev"}
+      ],
+      "required": [
+        "Keep the configured selection limit and locking rules valid across synchronous `OnEvacuationRouteDeselected` and `OnEvacuationRouteSelected` callbacks. Revalidate current selection and target availability after callbacks where outer work would otherwise apply stale assumptions. Publish `OnEvacuationRouteConfirmed` only while that route remains the current confirmed route."
+      ],
+      "acceptance": [
+        "With max one and lock disabled, select B while A is selected and reselect A in the deselection callback. All observable states obey the limit. A Selected callback that clears or replaces the confirmation suppresses the stale Confirmed publication. Ordinary replacement and lock behavior still work."
+      ]
+    },
+    {
+      "id": "EVAC-04",
+      "group": "Evacuation",
+      "title": "Hit-test the routes actually drawn",
+      "status": "approved-pending",
+      "dependencies": ["EVAC-01","EVAC-03"],
+      "targets": [
+        {"path":"Assets/Dev/Dev_EvacuationSystem/EvacuationController.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Dev_EvacuationSystem/EvacuationPresentation.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Dev_EvacuationSystem/EvacuationRouteVisualizer.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Dev_EvacuationSystem/EvacuationInputController.cs","writePolicy":"feature-dev"}
+      ],
+      "required": [
+        "Use the same routes and cells that the visualizer actually draws for hover and click hit testing. Keep visible route selection, cached redraw and cleared/hidden hit state synchronized under show-only selection, multiple selections and hide/reopen."
+      ],
+      "acceptance": [
+        "In a multi-selection configuration with one route displayed, only displayed cells produce hover/tooltip and click selection. Hidden, filtered or stale paths are not hittable after redraw or hide."
+      ]
+    },
+    {
+      "id": "EVAC-05",
+      "group": "Evacuation",
+      "title": "Publish committed mitigation and updated route estimates",
+      "status": "approved-pending",
+      "dependencies": ["EVAC-01","EVAC-02","EVAC-03"],
+      "targets": [
+        {"path":"Assets/Dev/Dev_EvacuationSystem/EvacuationController.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Dev_EvacuationSystem/EvacuationMitigationCalculator.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Dev_EvacuationSystem/EvacuationState.cs","writePolicy":"feature-dev"}
+      ],
+      "required": [
+        "On selection, deselection, clearing and shelter-driven recalculation, commit mitigation, then refresh route estimates from committed remaining population and remaining shelter capacity. Preserve the committed allocations. Publish `OnEvacuationMitigationChanged` as the dedicated C# event after both are coherent. Give Flood Impact the dedicated event as its refresh trigger. Keep hover-only `OnEvacuationRoutesChanged` separate from this contract."
+      ],
+      "acceptance": [
+        "Observe estimates, allocations and capacity together in the dedicated callback for each committed change, including while water is paused. Hover and failed rebuild do not emit it. A successful empty rebuild publishes the clearing if mitigation changed."
+      ],
+      "sources": ["wave5-checkpoint.md#developer-review-decisions"]
+    },
+    {
+      "id": "IMPACT-01",
+      "group": "Flood Impact and game summary",
+      "title": "Sample all required water depths before publishing impact",
+      "status": "approved-pending",
+      "dependencies": ["ZONE-01","WATER-01","BARRIER-02"],
+      "targets": [
+        {"path":"Assets/Dev/Scripts/Flood/FloodImpactController.cs","writePolicy":"shared-dev-read-only"},
+        {"path":"Assets/Dev/Dev_Scripts/Editor/FloodImpactValidationWindow.cs","writePolicy":"shared-dev-read-only"}
+      ],
+      "required": [
+        "Convert normalized zone tiles through ZoneController to absolute Water cells. Require successful `TryGetWaterDepth` for every required sample and stage the calculation. Retry on a relevant reset or committed step, and diagnose the GEOID and mapped cell when sampling fails in initialized water. Use the same passive depth query in F2's independent sampler and report unavailable comparisons for missing samples."
+      ],
+      "acceptance": [
+        "Uninitialized, dry, wet and misaligned cell cases distinguish unavailable from successful zero. Missing data produces neither a partial ranking nor `FloodImpactRefreshed`."
+      ]
+    },
+    {
+      "id": "IMPACT-02",
+      "group": "Flood Impact and game summary",
+      "title": "Publish a detached, ranked impact snapshot",
+      "status": "approved-pending",
+      "dependencies": ["IMPACT-01"],
+      "targets": [
+        {"path":"Assets/Dev/Scripts/Flood/FloodImpactController.cs","writePolicy":"shared-dev-read-only"}
+      ],
+      "required": [
+        "Publish a detached read-only copy of the sorted results, matching GEOID lookup and `HasCalculatedLiveImpact` together before `FloodImpactRefreshed`. Publish an empty snapshot on clear. Keep `GetTopFloodImpactZones(int count)` caller-owned."
+      ],
+      "acceptance": [
+        "Consumers cannot mutate the ranking. A saved snapshot keeps its values and order through refresh and clear. Ranking and lookup agree within the refresh callback."
+      ]
+    },
+    {
+      "id": "IMPACT-03",
+      "group": "Flood Impact and game summary",
+      "title": "Invalidate impact and rebuild downstream output",
+      "status": "approved-pending",
+      "dependencies": ["IMPACT-02","EVAC-05"],
+      "targets": [
+        {"path":"Assets/Dev/Scripts/Flood/FloodImpactController.cs","writePolicy":"shared-dev-read-only"},
+        {"path":"Assets/Dev/Scripts/GameStateSummary/GameStateSummaryBuilder.cs","writePolicy":"shared-dev-read-only"},
+        {"path":"Assets/Dev/Scripts/Flood/FloodImpactOverlayManager.cs","writePolicy":"shared-dev-read-only"}
+      ],
+      "required": [
+        "On disable detach publishers, clear ranking and lookup and set `HasCalculatedLiveImpact` false. Reuse this clear on failed recalculation. Publish `FloodImpactInvalidated` once on transition from available to unavailable, after clearing. During Play Mode guard disabled entry and recheck before commit. On enable subscribe and attempt one ready calculation, with retry on reset/step.",
+        "Rebuild A2 JSON on refresh and invalidation, showing unavailable impact and cleared totals when invalidated. Rebuild an already-published summary on re-enable to catch missed changes. Redraw the overlay through its existing path, honoring visibility and refresh settings. Consumers read committed data without recursively recalculating F1.",
+        "Subscribe F1 to Evacuation's dedicated committed-mitigation event. Coordinate A2 publication with the resulting impact refresh or invalidation so a mitigation change publishes matching route estimates and live-impact totals, including while water is paused. Audit existing route callbacks for early or duplicate mixed-state publication."
+      ],
+      "acceptance": [
+        "Disable F1, reset Water while disabled and re-enable before a step. Impact stays empty while disabled and refreshes if ready on enable. A failed sample after success clears A2 and the overlay once, repeated failures are silent, and recovery publishes new data. Repeat with A2 also disabled. An Evacuation change while paused refreshes F1 and publishes coherent estimates/totals to A2. Hover does not request a recalculation."
+      ],
+      "sources": ["wave5-checkpoint.md#developer-review-decisions"]
+    },
+    {
+      "id": "IMPACT-04",
+      "group": "Flood Impact and game summary",
+      "title": "Report the threshold applied to cached impact",
+      "status": "approved-pending",
+      "dependencies": ["IMPACT-02"],
+      "targets": [
+        {"path":"Assets/Dev/Scripts/Flood/FloodImpactController.cs","writePolicy":"shared-dev-read-only"},
+        {"path":"Assets/Dev/Dev_Scripts/Editor/FloodImpactValidationWindow.cs","writePolicy":"shared-dev-read-only"}
+      ],
+      "required": [
+        "Capture the effective `floodedDepthThreshold` at calculation, use it for classification and publish it in `ZoneFloodImpactResult` through the cached result query. In F2 `CaptureSnapshot`, replace `TryGetControllerFloodThreshold` and its private `SerializedObject` lookup with the cached applied value. Keep independent sampling and its own threshold."
+      ],
+      "acceptance": [
+        "F2 distinguishes matching, differing and unavailable comparisons. An Inspector edit alone leaves the reported applied threshold unchanged until the next F1 refresh."
+      ]
+    },
+    {
+      "id": "IMPACT-05",
+      "group": "Flood Impact and game summary",
+      "title": "Publish preliminary flooding once after the batch commits",
+      "status": "approved-pending",
+      "dependencies": ["IMPACT-03"],
+      "targets": [
+        {"path":"Assets/Dev/WaterSystemRefactor/Scripts/WaterController.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/WaterSystemRefactor/Scripts/WaterRenderer.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Scripts/Flood/FloodImpactController.cs","writePolicy":"shared-dev-read-only"},
+        {"path":"Assets/Dev/Scripts/GameStateSummary/GameStateSummaryBuilder.cs","writePolicy":"shared-dev-read-only"}
+      ],
+      "required": [
+        "In `RunPreliminaryFlooding`, finish substeps and install final state. Publish one `OnWaterSimulationStepped` with the final `WaterStepSummary` before `WaterRenderer.Initialize` updates the Tilemap. Preserve ordinary step cadence."
+      ],
+      "acceptance": [
+        "A successful multi-substep batch produces one step event, one F1 refresh and one A2 rebuild before the Tilemap update. Refresh reads final depths. Failure produces no batch completion."
+      ]
+    },
+    {
+      "id": "UI-01",
+      "group": "Navigation, HUD and tool presentation",
+      "title": "Guard nested popup opens and focus",
+      "status": "approved-pending",
+      "dependencies": [],
+      "targets": [
+        {"path":"Assets/Dev/Dev_UINavigation/Scripts/UIManager.cs","writePolicy":"feature-dev"}
+      ],
+      "required": [
+        "In `OpenPanel`, after the nested Preparation open for ExtraInfo, recheck initialization and live parent membership and honor a failed open. After `RefreshVisibility`, resolve and focus only if the requested popup still belongs to the mounted manager and is the visible top entry. Return success consistent with live open state."
+      ],
+      "acceptance": [
+        "Normal child open/close and repeated opening work. Closing Preparation, navigating elsewhere, disabling or unmounting during callbacks leaves no orphan ExtraInfo, stale controller dereference or stolen focus."
+      ]
+    },
+    {
+      "id": "UI-02",
+      "group": "Navigation, HUD and tool presentation",
+      "title": "Route the Preparation button through UIManager",
+      "status": "approved-pending",
+      "dependencies": ["UI-01"],
+      "targets": [
+        {"path":"Assets/Dev/Scripts/PanelController/ActionsPanelController.cs","writePolicy":"shared-dev-read-only"},
+        {"path":"Assets/Dev/Dev_UINavigation/Scripts/UIManager.cs","writePolicy":"feature-dev"}
+      ],
+      "required": [
+        "Use `UIManager.TogglePanel(UIPanelId.PreparationCards)` as the sole toggle path for Actions button `action_Button7`. Remove legacy lookup, dispatch, subscription and active-state fallback. Return false for missing or rejected toggle, diagnose missing/unready configuration and preserve intentional refusal with Extra Info open. Check serialized and code callbacks before changing a public signature."
+      ],
+      "acceptance": [
+        "Button 7 opens and closes Preparation with a ready manager. Missing/unready configuration reports failure even with a legacy controller in the fixture. With Extra Info open, the stack remains intact."
+      ]
+    },
+    {
+      "id": "UI-03",
+      "group": "Navigation, HUD and tool presentation",
+      "title": "Keep the Preparation active class synchronized",
+      "status": "approved-pending",
+      "dependencies": ["UI-02"],
+      "targets": [
+        {"path":"Assets/Dev/Scripts/PanelController/ActionsPanelController.cs","writePolicy":"shared-dev-read-only"},
+        {"path":"Assets/Dev/Dev_UINavigation/Scripts/UIManager.cs","writePolicy":"feature-dev"}
+      ],
+      "required": [
+        "Initialize button 7's active class in `TryBindButtons`, reusing the visibility refresh path. On Preparation visibility notifications, query current `GetPanelVisibility(UIPanelId.PreparationCards)` instead of trusting event payload ordering."
+      ],
+      "acceptance": [
+        "Late binding and remount reflect current visibility. A nested close from an earlier subscriber defeats the stale outer open notification. Opening and closing Extra Info updates the class."
+      ]
+    },
+    {
+      "id": "HUD-01",
+      "group": "Navigation, HUD and tool presentation",
+      "title": "Move storm intensity to modern Water",
+      "status": "approved-pending",
+      "values": {
+        "legacyDefaults": {
+          "startingStormPercent": 70,
+          "floodedTileWaterThreshold": 0.01,
+          "maxWaterHeightForFullStorm": 1,
+          "stormCanOnlyIncrease": true
+        },
+        "formula": "clamp(start + max(clamp01(floodedCells / existingCells), clamp01(maxDepth / fullStormDepth)) * (100 - start), 0, 100)"
+      },
+      "dependencies": ["WATER-01","IMPACT-05"],
+      "targets": [
+        {"path":"Assets/Dev/WaterSystemRefactor/Scripts/WaterController.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Scripts/Main_UI/UI_Overlay/Dev_ResourceBarRuntime/Scripts/ResourceBarRuntimeController.cs","writePolicy":"shared-dev-read-only"},
+        {"path":"Assets/Game/Content/Scenes/PlayableTilemap.unity","writePolicy":"game-protected"}
+      ],
+      "required": [
+        "Move storm settings and calculation to Water. Scale the configured starting percent toward 100 using the greater of flooded-cell fraction and maximum depth/full-storm depth, clamping both inputs. Preserve the strict depth threshold and optional increase-only behavior. Preserve authored settings (legacy defaults are 70%, threshold 0.01, full depth 1.0 and increase-only true). Use existing authored map cells, including initial water bodies, to preserve the legacy formula’s coverage of all non-null tiles. Exclude missing cells and padding. Verify the denominator against the configured map before reusing any step-summary fields.",
+        "Update from committed initialization/reset, ordinary/preliminary steps and relevant direct depth writes. Expose a passive Water query and notification coverage. Seed HUD on enable/bind. Keep presentation and percent formatting in HUD and remove storm polling and legacy storm water reads."
+      ],
+      "acceptance": [
+        "Modern-only updates, reset, late HUD binding, threshold equality, full scale, direct writes and recession with increase-only on and off show the committed value. Verify the authored-cell denominator and initial-body treatment against the selected map."
+      ]
+    },
+    {
+      "id": "HUD-02",
+      "group": "Navigation, HUD and tool presentation",
+      "title": "Tie HUD subscriptions to the enabled lifetime",
+      "status": "approved-pending",
+      "dependencies": ["HUD-01"],
+      "targets": [
+        {"path":"Assets/Dev/Scripts/Main_UI/UI_Overlay/Dev_ResourceBarRuntime/Scripts/ResourceBarRuntimeController.cs","writePolicy":"shared-dev-read-only"}
+      ],
+      "required": [
+        "Attach before the initial forced `onStormChanged`. Recheck `isActiveAndEnabled` after external callbacks and inside all reconcile paths, including `RefreshNow`. Track exact Communication, Evacuation and Water publishers, following the Shelter pattern. Detach the old publisher on replacement and detach all subscriptions and work on disable."
+      ],
+      "acceptance": [
+        "Disabling the HUD from its initial notification leaves no subscriptions or work. Late or replaced publishers, re-enable and destruction produce correct attachment counts and one callback per event."
+      ]
+    },
+    {
+      "id": "HUD-03",
+      "group": "Navigation, HUD and tool presentation",
+      "title": "Bind to the correct complete Resource Bar",
+      "status": "approved-pending",
+      "dependencies": ["HUD-02"],
+      "targets": [
+        {"path":"Assets/Dev/Scripts/Main_UI/UI_Overlay/Dev_ResourceBarRuntime/Scripts/ResourceBarRuntimeController.cs","writePolicy":"shared-dev-read-only"},
+        {"path":"Assets/Game/Features/UI/UI_Documents/UI_HUD/ResourceBar.uxml","writePolicy":"game-protected"}
+      ],
+      "required": [
+        "Prefer the assigned HUD document. For discovery require one active document with one `TopResourceBar` subtree containing `TurnValue`, `pop_label`, `StormValue` (labels) and `StormGauge` (VisualElement), using configured names when present. Diagnose ambiguity or missing elements and bind the validated subtree. Resolve the intended document before checking for an existing controller, and reuse the controller for that document."
+      ],
+      "acceptance": [
+        "A partial decoy, two complete documents, an inactive controller for another document and delayed visual-tree population each behave according to the discovery contract."
+      ]
+    },
+    {
+      "id": "HUD-04",
+      "group": "Navigation, HUD and tool presentation",
+      "title": "Toggle Shelter once per completed inventory click",
+      "status": "approved-pending",
+      "dependencies": ["SHELTER-01"],
+      "targets": [
+        {"path":"Assets/Dev/Scripts/Main_UI/UI_Controller_Scripts/InventoryToolsController.cs","writePolicy":"shared-dev-read-only"},
+        {"path":"Assets/Dev/Dev_Shelter/Scripts/ShelterController.cs","writePolicy":"feature-dev"}
+      ],
+      "required": [
+        "Keep one primary-button `ClickEvent` on `inventory_tool_2`, stop the handled click from propagating and call `ToggleShelterPlacementMode()` once. Remove `PointerDownEvent` activation and frame deduplication. Derive `inventory-tool-selected` from actual Shelter mode."
+      ],
+      "acceptance": [
+        "A held click across frames toggles once, cancellation toggles zero times, two quick completed clicks toggle twice, and the activation click does not place a Shelter."
+      ]
+    },
+    {
+      "id": "HUD-05",
+      "group": "Navigation, HUD and tool presentation",
+      "title": "Keep the hovered GEOID raw",
+      "status": "approved-pending",
+      "dependencies": [],
+      "targets": [
+        {"path":"Assets/Dev/Scripts/Zones/GlobalHUDController.cs","writePolicy":"shared-dev-read-only"},
+        {"path":"Assets/Dev/Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Utilities/DemoDisplayIdFormatter.cs","writePolicy":"shared-dev-read-only"}
+      ],
+      "required": [
+        "In `GlobalHUDController`, save the raw GEOID or `null`. Normalize the serialized `--` placeholder to clear, render `Zone: --` directly and call `DemoDisplayIdFormatter` only while rendering a real GEOID."
+      ],
+      "acceptance": [
+        "Repeat refreshes with a real GEOID and repeat disable/re-enable after clear. The short ID is stable, the cleared label is `Zone: --`, and a new hover renders normally."
+      ]
+    },
+    {
+      "id": "HUD-06",
+      "group": "Navigation, HUD and tool presentation",
+      "title": "Present typed tower status from Communication",
+      "status": "approved-pending",
+      "dependencies": ["COMMS-01","COMMS-02"],
+      "targets": [
+        {"path":"Assets/Dev/Dev_CommunicationSystem/CommunicationController.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Dev_CommunicationSystem/CommunicationPresentation.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Scripts/Zones/MapHoverTooltipController.cs","writePolicy":"shared-dev-read-only"}
+      ],
+      "required": [
+        "Compute a typed tower summary in CommunicationController with tower ID, served GEOIDs or count, overall status, and Warned/Pending/Unreached counts. Use the controller's Unreached default for absent records and keep the overall rule explicit (inactive is Unreached, active with a nonempty fully warned set is Warned, and other active towers are Pending). Pass the summary through `CommunicationPresentation.TooltipBindings`. Keep formatting and UI in the presenter and remove its status-source binding and controller lookup."
+      ],
+      "acceptance": [
+        "Inactive, active mixed, missing-record and all-warned towers display corresponding status and counts. A warning update refreshes the currently hovered tower."
+      ]
+    },
+    {
+      "id": "ALERTS-01",
+      "group": "Navigation, HUD and tool presentation",
+      "title": "Publish committed baseline assessment for Alerts",
+      "status": "approved-pending",
+      "dependencies": ["ZONE-01","ZONE-04"],
+      "targets": [
+        {"path":"Assets/Dev/Scripts/Zones/ZoneBaselineRiskController.cs","writePolicy":"shared-dev-read-only"},
+        {"path":"Assets/Dev/Scripts/PanelController/AlertsController.cs","writePolicy":"shared-dev-read-only"}
+      ],
+      "required": [
+        "BaselineRisk uses its existing startup readiness and explicit recalculation paths and publishes `BaselineRiskCalculated` after committing results. Expose readiness and the completed result through a passive controller query. Alerts reads it and displays `High-risk zones pending assessment` while unavailable and a zero count on a completed empty High/Critical count."
+      ],
+      "acceptance": [
+        "With Alerts enabled before or after assessment, delayed prerequisites and explicit recalculation, current committed results render. An Alerts read never starts a calculation or nested refresh."
+      ]
+    },
+    {
+      "id": "ALERTS-02",
+      "group": "Navigation, HUD and tool presentation",
+      "title": "Refresh Alerts as each label binds",
+      "status": "approved-pending",
+      "values": {
+        "maxBindFrames": 30
+      },
+      "dependencies": ["ALERTS-01"],
+      "targets": [
+        {"path":"Assets/Dev/Scripts/PanelController/AlertsController.cs","writePolicy":"shared-dev-read-only"}
+      ],
+      "required": [
+        "Discover `high_risk_zones_alert_label`, `barrier_units_alert_label` and `time_before_flood_alert_label` independently, and render current values into available labels as each binds. Keep enable, `BaselineRiskCalculated` and barrier-unit/turn setters as triggers. Keep discovery outside rendering and retry missing labels up to the existing 30-frame limit."
+      ],
+      "acceptance": [
+        "Labels arriving on separate frames get current values, including updates before binding. A missing label does not block the others, retry is bounded, and re-enable shows current values."
+      ]
+    },
+    {
+      "id": "FLOW-01",
+      "group": "Briefing, weather, Score and notification",
+      "title": "Give the opening briefing one transition owner",
+      "status": "approved-pending",
+      "dependencies": ["UI-01","ALERTS-01"],
+      "targets": [
+        {"path":"Assets/Dev/Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Scripts/GameIntroOutroSequenceController.cs","writePolicy":"shared-dev-read-only"},
+        {"path":"Assets/Dev/Scripts/Main_UI/UI_Flow_Controllers/ScenarioIntroController.cs","writePolicy":"shared-dev-read-only"},
+        {"path":"Assets/Dev/Scripts/Zones/HighRiskManager.cs","writePolicy":"shared-dev-read-only"},
+        {"path":"Assets/Game/Features/UI/Scripts/UI_Advisor_Scripts/AdvisorMainController.cs","writePolicy":"game-protected"}
+      ],
+      "required": [
+        "Make GameIntroOutroSequenceController the shared briefing visibility and transition owner. Remove competing visibility writes and delayed reopening from ScenarioIntroController and AdvisorMainController while preserving their needed initialization, accepted risk request, small-advisor restoration and weather/event behavior. Audit the existing dynamically added AdvisorMainController before transferring or retiring any responsibilities.",
+        "Inspect advances and starts weather only after the risk action has actually been accepted. Establish a real success result where the current `ShowBaselineRiskOverlay()` void call provides none. Close completes the fade once. An early dismissal cancels reopening."
+      ],
+      "acceptance": [
+        "Exercise immediate and delayed Inspect and Close, failed/missing risk inputs, visible fade before HUD reveal, small-advisor restoration and single weather notification. The briefing stays dismissed."
+      ],
+      "sources": ["Dev_Wave6FixPlan.md#opening-briefing-ownership"]
+    },
+    {
+      "id": "FLOW-02",
+      "group": "Briefing, weather, Score and notification",
+      "title": "Constrain weather binding and clean up its lifetime",
+      "status": "approved-pending",
+      "dependencies": ["FLOW-01"],
+      "targets": [
+        {"path":"Assets/Game/Features/UI/Scripts/UI_Controller_Scripts/WeatherController/WeatherSequenceController.cs","writePolicy":"game-protected"},
+        {"path":"Assets/Game/Features/UI/Scripts/UI_Controller_Scripts/WeatherController/LightningController.cs","writePolicy":"game-protected"},
+        {"path":"Assets/Game/Content/Scenes/PlayableTilemap.unity","writePolicy":"game-protected"},
+        {"path":"Assets/Dev/Scripts/Main_UI/UI_Flow_Controllers/ScenarioIntroController.cs","writePolicy":"shared-dev-read-only"}
+      ],
+      "required": [
+        "Require the intended `Rainfall` particle system. Reject unrelated fallback and ambiguous discovery, diagnose missing setup, and bind lightning deliberately. Resolve and validate rain and capture authored defaults before calculating transition targets. Schedule lightning only after successful heavy-rain entry.",
+        "On disable cancel rain blends and delayed lightning, stop active rain and the owned lightning loop, and return to Clear. Check spawned-strike cleanup and leave unrelated effects alone."
+      ],
+      "acceptance": [
+        "Missing or ambiguous rain does not affect unrelated particles. Late binding uses authored emission. Rapid transitions, failed heavy-rain entry, disable during a storm and re-enable leave correct rain, lightning and spawned strike state."
+      ]
+    },
+    {
+      "id": "SCORE-01",
+      "group": "Briefing, weather, Score and notification",
+      "title": "Wire and verify both temporary Score exits",
+      "status": "approved-pending",
+      "dependencies": ["UI-01"],
+      "targets": [
+        {"path":"Assets/Dev/Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Scripts/GameIntroOutroSequenceController.cs","writePolicy":"shared-dev-read-only"},
+        {"path":"Assets/Dev/Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Scripts/UIVisibilityGroupController.cs","writePolicy":"shared-dev-read-only"},
+        {"path":"Assets/Dev/Dev_UINavigation/Scripts/UIManager.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/ScorePanel.uxml","writePolicy":"game-protected"}
+      ],
+      "required": [
+        "Bind the authored X `sp_close_btn` and Continue `sp_continue_btn` to the same guarded exit in `GameIntroOutroSequenceController`. Capture the current `Time.timeScale` once per Score entry, including `0`, and restore it exactly once on exit or disable cleanup. Hide Score, restore gameplay HUD and navigation/focus, and handle an open Preparation or Extra Info popup without leaving a stale popup stack.",
+        "Detach the old callbacks on disable or document replacement and bind once to each current button on remount. Repeated clicks and repeated cleanup are idempotent. Keep this flow temporary until Phase/Time owns scoring and pause."
+      ],
+      "acceptance": [
+        "Open Score manually in the integrated fixture and exercise X and Continue separately before enabling the Water-driven timer. For each, verify one exit, restored HUD/navigation and the captured time scale, including `0` and a nondefault positive value. Repeat with double clicks, a popup open, disable while open, and remount."
+      ],
+      "sources": ["L1-spec.md","Dev_DeferredReviewWork.md#d-w6-05--score-panel-has-no-working-player-exit"]
+    },
+    {
+      "id": "WATER-03",
+      "group": "Briefing, weather, Score and notification",
+      "title": "Publish a successful modern Water start signal",
+      "status": "approved-pending",
+      "dependencies": ["BARRIER-02"],
+      "targets": [
+        {"path":"Assets/Dev/WaterSystemRefactor/Scripts/WaterController.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/WaterSystemRefactor/Scripts/WaterLifecycleCoordinator.cs","writePolicy":"feature-dev"}
+      ],
+      "required": [
+        "Publish an explicit successful-start C# notification after `BeginSimulation` commits the first real start for the run. Keep a passive way for late subscribers to catch up once, including auto-start. Use the run/reset boundary to scope deduplication and reset the start marker only on a successful new-run reset. Failure, reset alone, repeated begin and pause/resume do not publish another first start. Water retains reset and step as separate notifications."
+      ],
+      "acceptance": [
+        "Observe a single start on successful automatic/manual first start, no start on failures, initialization/reset alone or pause/resume, and a new start following a successful reset and start. Early and late subscribers can each react once per run."
+      ],
+      "sources": ["Dev_Wave6FixPlan.md#remove-legacy-score-trigger"]
+    },
+    {
+      "id": "SCORE-02",
+      "group": "Briefing, weather, Score and notification",
+      "title": "Arm the temporary Score timer from modern Water",
+      "status": "approved-pending",
+      "values": {
+        "reviewedScoreDelaySeconds": 20,
+        "codeDefaultScoreDelaySeconds": 7
+      },
+      "dependencies": ["SCORE-01","WATER-03"],
+      "targets": [
+        {"path":"Assets/Dev/Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Scripts/GameIntroOutroSequenceController.cs","writePolicy":"shared-dev-read-only"},
+        {"path":"Assets/Dev/WaterSystemRefactor/Scripts/WaterController.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Game/Content/Scenes/PlayableTilemap.unity","writePolicy":"game-protected"}
+      ],
+      "required": [
+        "After `SCORE-01` passes both exits, replace the legacy `WaterSimulator.OnSimulationStarted` subscription, lookup, serialized references and legacy flood-start path with the successful modern start signal. Audit serialized and code callers before retiring public entry points. Keep the configured delay (20 seconds in the reviewed scene, with the 7-second code default preserved), bind and detach with enable/disable, and handle late enable, reset and resume without duplicate or stale timers. Hand long-term scheduling to Phase/Time."
+      ],
+      "acceptance": [
+        "With the legacy simulator inactive, a successful modern start arms one Score countdown, including configured late catch-up. Pause/resume cannot arm another. Disable and reset do not leave a stale countdown. The new run shows Score and both exits still work."
+      ]
+    },
+    {
+      "id": "ADVISOR-01",
+      "group": "Briefing, weather, Score and notification",
+      "title": "Announce modern flood start once",
+      "status": "approved-pending",
+      "dependencies": ["WATER-03"],
+      "targets": [
+        {"path":"Assets/Game/Features/UI/Scripts/UI_Advisor_Scripts/AdvisorPanelController.cs","writePolicy":"game-protected"},
+        {"path":"Assets/Game/Content/Scenes/PlayableTilemap.unity","writePolicy":"game-protected"},
+        {"path":"Assets/Dev/WaterSystemRefactor/Scripts/WaterController.cs","writePolicy":"feature-dev"}
+      ],
+      "required": [
+        "Replace the Advisor's legacy WaterSimulator field, resolution and subscription with the same modern successful-start contract. Reconcile late enable/startup, unsubscribe the exact publisher, and scope message deduplication to the run."
+      ],
+      "acceptance": [
+        "With modern-only automatic or manual start, the notice appears once. Failure, reset alone and resume do not duplicate it. Late enable and disable/re-enable honor catch-up and cleanup."
+      ]
+    },
+    {
+      "id": "BARRIER-04",
+      "group": "Briefing, weather, Score and notification",
+      "title": "Provide a Barrier toast document in the Dev fixture",
+      "status": "approved-pending",
+      "protectedContext": "Use production scene and NpcToastController read-only in the Dev fixture. Handoff covers production scene wiring.",
+      "dependencies": ["BARRIER-01"],
+      "targets": [
+        {"path":"Assets/Dev/Dev_BarrierNotifications/","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/Dev_BarrierSystem/Scripts/BarrierSystem/BarrierController.cs","writePolicy":"feature-dev"},
+        {"path":"Assets/Game/Features/UI/Scripts/UI_Advisor_Scripts/NpcToastController.cs","writePolicy":"game-protected"},
+        {"path":"Assets/Game/Content/Scenes/PlayableTilemap.unity","writePolicy":"game-protected"}
+      ],
+      "required": [
+        "Author Dev UXML and USS with `npc_toast`, `npc_toast_text`, optional `npc_toast_name`, and `hidden`, `npc-toast-bottom`, `npc-toast-top`. Use gameplay HUD styling and input passthrough.",
+        "In a Dev-owned copy of PlayableTilemap, attach a `UIDocument` to the active `NpcSystem` GameObject so the existing `GetComponent<UIDocument>()` binds. Assign Dev UXML and gameplay Panel Settings, choose document sort order against HUD/popups/briefing/Score, retain timings and a single `NpcToastController` instance.",
+        "Hand production `PlayableTilemap` wiring to the authorized scene owner. The owner assigns the accepted template and Panel Settings to a same-object UIDocument and transfers the verified sort order."
+      ],
+      "acceptance": [
+        "Clean import and Play Mode have no missing-document or missing-element error. An actual Barrier action produces delay, typing, hold and hide. Check repeated notices, both anchors, empty speaker, scaling, overlay order, input passthrough and disable/re-enable."
+      ],
+      "sources": ["Dev_Wave6FixPlan.md#barrier-notification-document--first-round"]
+    },
+    {
+      "id": "HYGIENE-01",
+      "group": "Repository hygiene and final verification",
+      "title": "Drop the three tracked editor-session changes",
+      "status": "approved-pending",
+      "dependencies": [],
+      "targets": [
+        {"path":"UserSettings/EditorUserSettings.asset","writePolicy":"repository-protected"},
+        {"path":"UserSettings/Layouts/CurrentMaximizeLayout.dwlt","writePolicy":"repository-protected"},
+        {"path":"UserSettings/Layouts/default-6000.dwlt","writePolicy":"repository-protected"}
+      ],
+      "required": [
+        "Restore these three tracked paths to the reviewed base content on the PR. Preserve the existing ignore policy and tracking rules. The repository owner prepares this change while preserving unrelated editor state."
+      ],
+      "acceptance": [
+        "The three paths have no diff against the reviewed base. Existing `.gitignore` rules and tracking scope are preserved."
+      ],
+      "sources": ["P4-standards.md"]
+    },
+    {
+      "id": "HYGIENE-02",
+      "group": "Repository hygiene and final verification",
+      "title": "Drop merge artifacts and empty folder metadata",
+      "status": "approved-pending",
+      "dependencies": [],
+      "targets": [
+        {"path":"merge-conflicts.txt","writePolicy":"repository-protected"},
+        {"path":"mono_crash.44484ba24.0.json","writePolicy":"repository-protected"},
+        {"path":"Assets/Dark UI.meta","writePolicy":"repository-protected"},
+        {"path":"Assets/IsoTools.meta","writePolicy":"repository-protected"},
+        {"path":"Assets/IsoTools/Examples.meta","writePolicy":"repository-protected"},
+        {"path":"Assets/LeanTween.meta","writePolicy":"repository-protected"},
+        {"path":"Assets/TextMesh Pro.meta","writePolicy":"repository-protected"},
+        {"path":"Assets/_Project.meta","writePolicy":"repository-protected"},
+        {"path":"Assets/_Project/Models.meta","writePolicy":"repository-protected"},
+        {"path":"Assets/_Project/Models/tempIsoFiles.meta","writePolicy":"repository-protected"}
+      ],
+      "required": [
+        "Remove the two added root artifacts and the eight incoming empty-folder metadata identities from the PR. Preserve the existing populated `Assets/Third Party/` folders and GUIDs. `Assets/Dark UI.meta` is an incoming identity, even though rename detection pairs it with retired `Assets/Dev/Ash_dev/ash_dev_scripts.meta`."
+      ],
+      "acceptance": [
+        "With rename detection disabled, the ten incoming additions are gone and no populated third-party folder identity is removed. Check that the retired Dev folder metadata remains retired."
+      ],
+      "sources": ["P4-standards.md#folder-identity"]
+    },
+    {
+      "id": "MINIMAP-01",
+      "group": "Repository hygiene and final verification",
+      "title": "Keep the inactive minimap inactive",
+      "status": "preserve-current",
+      "protectedContext": "Production scene instruction for the authorized owner only.",
+      "dependencies": [],
+      "targets": [
+        {"path":"Assets/Game/Content/Scenes/PlayableTilemap.unity","writePolicy":"game-protected"}
+      ],
+      "required": [
+        "Preserve `Minimap` with `m_IsActive: 0`. If an authorized scene cleanup is already touching the inactive object, confirm it is unused and remove stale missing-script or retired `MiniMapPanel.uxml` bindings where present."
+      ],
+      "acceptance": [
+        "The integrated fixture leaves Minimap inactive. A scene cleanup touching it leaves no stale binding on the edited object."
+      ],
+      "sources": ["Dev_DeferredReviewWork.md#d-w7-01--minimap-remains-disabled-until-its-ui-is-restored"]
+    },
+    {
+      "id": "VERIFY-01",
+      "group": "Repository hygiene and final verification",
+      "title": "Import and exercise the integrated Dev fixture",
+      "status": "accepted-with-documented-gaps",
+      "protectedContext": "Use the production scene as the read-only fixture template.",
+      "dependencies": ["ZONE-01","ZONE-02","ZONE-03","ZONE-04","WATER-01","WATER-02","BARRIER-01","BARRIER-02","BARRIER-03","SHELTER-01","COMMS-01","COMMS-02","COMMS-03","EVAC-01","EVAC-02","EVAC-03","EVAC-04","EVAC-05","IMPACT-01","IMPACT-02","IMPACT-03","IMPACT-04","IMPACT-05","UI-01","UI-02","UI-03","HUD-01","HUD-02","HUD-03","HUD-04","HUD-05","HUD-06","ALERTS-01","ALERTS-02","FLOW-01","FLOW-02","SCORE-01","WATER-03","SCORE-02","ADVISOR-01","BARRIER-04"],
+      "targets": [
+        {"path":"Assets/Dev/Dev_BarrierNotifications/","writePolicy":"feature-dev"},
+        {"path":"Assets/Game/Content/Scenes/PlayableTilemap.unity","writePolicy":"game-protected"}
+      ],
+      "required": [
+        "Use an approved integrated Dev fixture, preferably the Dev-owned PlayableTilemap copy for the toast, and record revision, editor version (project pin `6000.0.63f1`), scene, serialized bindings and actual results. Fresh import and compile are pending. Existing Dev scenes do not establish the integrated chain.",
+        "Trace delayed readiness and enable/disable, then a small Barrier, Shelter, Communication and Evacuation action chain through Water step and reset. Compare known dry/land and wet readings at identical absolute cells in modern and legacy water. Capture Barrier state and Water edges, action/event counts, mitigation, F1 impact, HUD and A2 JSON at the step/reset boundaries.",
+        "Exercise rejected mid-batch placement, failed and successful-empty rebuilds, selection/confirmation callback re-entry, popup re-entry, route display/hit agreement, and modal click/tool switching while Barrier activation is pending. Record tool contention under the existing Tool FSM deferral. Run both manual Score exits before enabling the modern timer, then rerun the full Score flow. Confirm toast and modern flood notice.",
+        "After the small trace is reproducible, record CPU, allocations, frame spikes, event counts and object counts at larger load. Compare shared operations at both reviewed pins with matched fixture/settings and record any differences in setup."
+      ],
+      "acceptance": [
+        "A fresh import and compile succeed and records name the exact run and fixture. The successful chain, reset, failures, callbacks and both Score exits have observable results. Load evidence follows the reproducible small trace. Keep Unity verification pending until the integrated checks run."
+      ],
+      "sources": ["wave8-checkpoint.md#runtime-evidence-and-pending-follow-up","review-plan.md#x1-focused-cross-system-stress-plan"]
+    },
+    {
+      "id": "PREFIX-01",
+      "group": "Repository hygiene and final verification",
+      "title": "Run one final PR-wide filename-prefix cleanup",
+      "status": "safe-dev-complete-owner-moves-deferred",
+      "inventory": {
+        "source": "inventory.csv",
+        "filter": "Select matching batch and change rows under Assets/Dev/ whose basename lacks Dev_ and does not end in .meta. Follow the paired .meta for every asset. These rows are reviewed starting points for the final PR-wide re-inventory.",
+        "groups": [
+          {
+            "batches": [
+              "Z1",
+              "Z3",
+              "Z4"
+            ],
+            "changes": [
+              "A"
+            ],
+            "payloads": 10
+          },
+          {
+            "batches": [
+              "B1",
+              "B2",
+              "S1",
+              "S2",
+              "S3"
+            ],
+            "changes": [
+              "A"
+            ],
+            "payloads": 19
+          },
+          {
+            "batches": [
+              "C1",
+              "C3",
+              "E1",
+              "E3"
+            ],
+            "changes": [
+              "A"
+            ],
+            "payloads": 12
+          },
+          {
+            "batches": [
+              "F1",
+              "F2",
+              "Z5",
+              "A2"
+            ],
+            "changes": [
+              "A"
+            ],
+            "payloads": 5
+          },
+          {
+            "batches": [
+              "P1"
+            ],
+            "changes": [
+              "A"
+            ],
+            "payloads": 3
+          },
+          {
+            "batches": [
+              "P2"
+            ],
+            "changes": [
+              "A"
+            ],
+            "payloads": 22
+          },
+          {
+            "batches": [
+              "P3"
+            ],
+            "changes": [
+              "A",
+              "R100"
+            ],
+            "payloads": 126
+          },
+          {
+            "batches": [
+              "D1"
+            ],
+            "changes": [
+              "A"
+            ],
+            "payloads": 1
+          }
+        ],
+        "pendingPolicy": {
+          "batches": [
+            "DOC"
+          ],
+          "changes": [
+            "A"
+          ],
+          "payloads": 79
+        }
+      },
+      "protectedContext": "The write rules apply individually to every selected payload, sidecar and referencing asset, including shared Dev and protected production/repository paths.",
+      "dependencies": ["HYGIENE-01","HYGIENE-02","VERIFY-01"],
+      "targets": [
+        {"path":"Assets/Dev/","writePolicy":"feature-dev"},
+        {"path":"Assets/Dev/AgentRef/Reviews/PR24/inventory.csv","writePolicy":"agentref-read-only"}
+      ],
+      "required": [
+        "Re-inventory the final PR diff in one pass after implementation and integrated verification. Start with the pinned packet selectors recorded here, including Wave 2 and 3. Include only agreed applicable Dev files and preserve the pending decision on AgentRef record/mockup naming. Route protected/shared moves to their owners.",
+        "Move each applicable payload with its existing `.meta`; preserve the GUID, fileID and Unity component identity. Coordinate type/class changes where Unity requires matching filenames. Update path-based and serialized references with the moves, including protected consumers via the authorized owner. Record the old-to-new map."
+      ],
+      "acceptance": [
+        "All agreed pairs move once with their existing GUIDs. Check unique metadata owners, class/asset imports, script and prefab/scene bindings and path references after a fresh import/compile. No unrelated names or review archive files change."
+      ],
+      "sources": ["Dev_DeferredReviewWork.md#d-w7-04--final-filename-prefix-and-asset-cleanup","inventory.csv"]
+    }
+  ],
+  "otherDispositions": [
+    {
+      "status": "pending decision",
+      "item": "Settings button action and Settings UI",
+      "owner": "Menu/UI",
+      "source": "Dev_DeferredReviewWork.md#d-w6-04--settings-button-has-no-action"
+    },
+    {
+      "status": "pending decision",
+      "item": "Baseline-risk presentation ownership, including authored colors and limits and Advisor fallback migration",
+      "owner": "Baseline Risk and UI",
+      "source": "Dev_Wave1FixPlan.md#4-z4-ownership-information-for-a-human-decision"
+    },
+    {
+      "status": "deferred",
+      "item": "Legacy Zone, Barrier, Communication and Evacuation input migration, tool arbitration and shared hover/tooltip mounting and document ownership",
+      "owner": "New Input System and Tool State FSM",
+      "source": "Dev_DeferredReviewWork.md#d-w4-01--u2-tool-mode-arbitration"
+    },
+    {
+      "status": "deferred",
+      "item": "HUD turn accounting, A2 authoritative phase/turn, long-term navigation/scoring/pause and population authority",
+      "owner": "Phase/Time and Resources",
+      "source": "Dev_DeferredReviewWork.md#d-w6-01--phase-driven-navigation-and-scoring"
+    },
+    {
+      "status": "deferred",
+      "item": "Remaining live-water migration for damage, route passability, Shelter candidate checks and placement safety, and legacy scene trigger retirement",
+      "owner": "Water and consuming subsystem owners",
+      "source": "Dev_DeferredReviewWork.md#d-w7-03--migrate-remaining-live-water-consumers-to-watercontroller-refactor"
+    },
+    {
+      "status": "pending approval",
+      "item": "Disabled Actions late resubscription guard",
+      "owner": "Actions/UI",
+      "source": "Dev_Wave4FixPlan.md#u2-follow-ups"
+    },
+    {
+      "status": "pending",
+      "item": "Unapproved Zone visibility, Barrier static-event policy, Shelter origin/recovery, Communication/Evacuation asset lookup, helper callback direction and other checkpoint findings",
+      "owner": "Respective subsystem owners",
+      "source": "wave3-checkpoint.md#pending-follow-ups-and-next-wave-contract"
+    },
+    {
+      "status": "pending",
+      "item": "F1 immediate resume refresh cadence, F2 cold readiness policy and unapproved Z4 evacuation-adjusted risk refresh ownership",
+      "owner": "Water, Flood Impact, Zone and Editor owners",
+      "source": "wave5-checkpoint.md#verification-and-pending-work"
+    },
+    {
+      "status": "no follow-up",
+      "item": "Z5 overlay manager consolidation and A2 publisher replacement",
+      "owner": "Review owner",
+      "source": "wave5-checkpoint.md#developer-review-decisions"
+    },
+    {
+      "status": "optional",
+      "item": "Deterministic systematic display labels",
+      "owner": "Presentation",
+      "source": "Dev_DeferredReviewWork.md#d-w6-02--optional-systematic-display-labels"
+    },
+    {
+      "status": "deferred",
+      "item": "Small Advisor X typing cleanup",
+      "owner": "Advisor/UI",
+      "source": "Dev_DeferredReviewWork.md#d-w6-06--small-advisor-close-does-not-stop-typing"
+    },
+    {
+      "status": "pending decision",
+      "item": "Whether the tower activation artwork's 2× rendered size is intentional (32 versus 64 PPU)",
+      "owner": "Communication visuals",
+      "source": "Dev_DeferredReviewWork.md#d-w7-05--confirm-tower-activation-artwork-scale"
+    },
+    {
+      "status": "conditional only",
+      "item": "Stale serialized asset URLs with resolving GUIDs and fallback Shelter artwork require observed import/reference or fallback failure",
+      "owner": "UI/asset owners",
+      "source": "Dev_Wave7FixPlan.md#deferred-to-final-cleanup"
+    },
+    {
+      "status": "ignored",
+      "item": "Possible duplicate UI code and Ash_dev README provenance",
+      "owner": "Review owner",
+      "source": "Dev_Wave7FixPlan.md#deferred-to-final-cleanup"
+    },
+    {
+      "status": "excluded",
+      "item": "AgentRef filenames are excluded from PREFIX-01 by user decision. Other unapproved findings retain their archived status.",
+      "owner": "Review/repository owners",
+      "source": "DOC-standards.md"
+    }
+  ]
+}

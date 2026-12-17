@@ -59,6 +59,11 @@ public sealed class WaterState
         return IsLogicalSimCell(simX, simY) && _map != null && _map.IsSimulationCell(simX, simY);
     }
 
+    public bool HasAuthoredMapCellAtSim(int simX, int simY)
+    {
+        return IsLogicalSimCell(simX, simY) && _map != null && _map.TryGetCell(simX, simY, out _);
+    }
+
     public bool TryTileToSim(Vector2Int tileCell, out int simX, out int simY)
     {
         simX = tileCell.x - Origin.x + 1;

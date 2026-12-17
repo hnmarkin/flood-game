@@ -1,0 +1,36 @@
+# GameIntroOutroSequenceController (L1) Standards review
+
+[Review plan](review-plan.md) | [Wave 6 checkpoint](wave6-checkpoint.md) | [GameIntroOutroSequenceController (L1) Spec](L1-spec.md)
+
+Pinned `d2956f773a717cbafa03419472bd094e6c617ea3...b4cebc30f4bae389a7086cbe8161d0a0ced05e9b`. Commits `b4cebc3 b905838 4780006 bf289f7 e388ac8 4eefb6a 6562749`.
+
+## Findings
+
+- **P2: Phase transitions bypass navigation.** Intro and Score hide `actions_root` directly. The pinned scene shares that document with U1, whose visibility query still reports Actions visible and whose sibling PopupLayer retains Preparation or Extra Info. Route phase changes through navigation so the stack, focus, and visibility state agree. Stage 1 explicitly deferred this integration. [Architecture:217–218](../../../../Game/Core/Architecture/architecture.md#L217) · [Visibility:90–122](../../../Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Scripts/UIVisibilityGroupController.cs#L90) · [Visibility:178–183](../../../Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Scripts/UIVisibilityGroupController.cs#L178) · [UIManager:269–301](../../../Dev_UINavigation/Scripts/UIManager.cs#L269) · [Scene:1803–1837](../../../../Game/Content/Scenes/PlayableTilemap.unity#L1803) · [Scene:26953–26969](../../../../Game/Content/Scenes/PlayableTilemap.unity#L26953) · [Setup:77](../../../Dev_UINavigation/Dev_Setup.md#L77)
+- **P2: Score follows a legacy timer and controls the global clock.** GameIntroOutroSequenceController (L1) listens to legacy flood start, waits a fixed delay, then pauses the game directly. The pinned modern controller starts on play, while the legacy object is inactive and its serialized debug entry is disabled. The modern route therefore supplies no score trigger. Derive scoring and pause from the owning phase and flow systems. [Architecture:32–50](../../../../Game/Core/Architecture/architecture.md#L32) · [Architecture:217](../../../../Game/Core/Architecture/architecture.md#L217) · [Sequence:448–455](../../../Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Scripts/GameIntroOutroSequenceController.cs#L448) · [Sequence:540–579](../../../Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Scripts/GameIntroOutroSequenceController.cs#L540) · [Modern scene:79474–79486](../../../../Game/Content/Scenes/PlayableTilemap.unity#L79474) · [Legacy scene:33223–33238](../../../../Game/Content/Scenes/PlayableTilemap.unity#L33223) · [Legacy flag:33256](../../../../Game/Content/Scenes/PlayableTilemap.unity#L33256) · [Legacy callback:95–104](../../../../Game/Features/LegacyWaterSystem/WaterSimulator.cs#L95)
+- **P2: Intro has competing button and visibility owners.** ScenarioIntroController (L2) bootstraps AdvisorMainController (A1), and both controllers bind the briefing buttons. GameIntroOutroSequenceController (L1) advances on Inspect even if AdvisorMainController (A1) rejects the risk action, and L2’s pending opening can reopen an early dismissal. Let the briefing report successful completion to one presentation owner. [Architecture:218](../../../../Game/Core/Architecture/architecture.md#L218) · [GameIntroOutroSequenceController (L1):343–365](../../../Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Scripts/GameIntroOutroSequenceController.cs#L343) · [GameIntroOutroSequenceController (L1):395–400](../../../Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Scripts/GameIntroOutroSequenceController.cs#L395) · [ScenarioIntroController (L2):39–71](../../../Scripts/Main_UI/UI_Flow_Controllers/ScenarioIntroController.cs#L39) · [ScenarioIntroController (L2):119–131](../../../Scripts/Main_UI/UI_Flow_Controllers/ScenarioIntroController.cs#L119) · [ScenarioIntroController (L2):164–178](../../../Scripts/Main_UI/UI_Flow_Controllers/ScenarioIntroController.cs#L164) · [AdvisorMainController (A1):157–190](../../../../Game/Features/UI/Scripts/UI_Advisor_Scripts/AdvisorMainController.cs#L157)
+
+**Possible Duplicated Code.** Two literal lists contain the same eleven briefing button aliases. Keep one source while retaining Inspector overrides. [Sequence:44–59](../../../Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Scripts/GameIntroOutroSequenceController.cs#L44) · [Sequence:608–637](../../../Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Scripts/GameIntroOutroSequenceController.cs#L608)
+
+**Interface.** GameIntroOutroSequenceController (L1) owns intro, gameplay and score presentation. U1 owns navigation state, U2 consumes its visibility notifications, and F1 publishes modern water-derived results through `FloodImpactRefreshed`. GameIntroOutroSequenceController (L1) uses the separate legacy start signal. [U1 Spec](U1-spec.md) · [U2 Spec](U2-spec.md) · [Wave 4 verification](wave4-checkpoint.md#verification) · [F1 interface:76](../../../Scripts/Flood/FloodImpactController.cs#L76)
+
+**Verification.** Static pinned diff (+1008), source, scene and GUID tracing. Each new script GUID has one metadata owner and a PlayableTilemap binding. Compilation and Play Mode were not run. P0 can exercise early Inspect and dismissal, score during Extra Info, both score exits and disabling GameIntroOutroSequenceController (L1) mid-delay.
+
+## Owned paths reviewed
+
+- [GameIntroOutroSequenceController.cs](../../../Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Scripts/GameIntroOutroSequenceController.cs)
+- [GameIntroOutroSequenceController.cs.meta](../../../Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Scripts/GameIntroOutroSequenceController.cs.meta)
+- [UIVisibilityGroupController.cs](../../../Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Scripts/UIVisibilityGroupController.cs)
+- [UIVisibilityGroupController.cs.meta](../../../Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Scripts/UIVisibilityGroupController.cs.meta)
+
+## Secondary reads by owner
+
+- [AGENTS.md](../../../../../AGENTS.md) · [Guidelines](../../guidelines.md) · [Assets README](../../../../README.md) · [Architecture](../../../../Game/Core/Architecture/architecture.md) · [UI architecture reference](../../UIArchitectureReference.md)
+- U1 [UIManager.cs](../../../Dev_UINavigation/Scripts/UIManager.cs) and [Stage 1 setup](../../../Dev_UINavigation/Dev_Setup.md)
+- U2 [ActionsPanelController.cs](../../../Scripts/PanelController/ActionsPanelController.cs)
+- P1 [PlayableTilemap.unity](../../../../Game/Content/Scenes/PlayableTilemap.unity)
+- P3 [AdvisorMain.uxml](../../../../Game/Features/UI/UI_Documents/UI_Panels_Tooltips/AdvisorMain.uxml) and [ScorePanel.uxml](../../../../Game/Features/UI/UI_Documents/UI_Panels_Tooltips/ScorePanel.uxml)
+- ScenarioIntroController (L2) [ScenarioIntroController.cs](../../../Scripts/Main_UI/UI_Flow_Controllers/ScenarioIntroController.cs) and [UIToolkitFadeTransition.cs](../../../Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Scripts/UIToolkitFadeTransition.cs)
+- AdvisorMainController (A1) [AdvisorMainController.cs](../../../../Game/Features/UI/Scripts/UI_Advisor_Scripts/AdvisorMainController.cs)
+- W1 [WaterSimulator.cs](../../../../Game/Features/LegacyWaterSystem/WaterSimulator.cs) and the modern [WaterController.cs](../../../WaterSystemRefactor/Scripts/WaterController.cs) event surface
+- F1 [FloodImpactController.cs](../../../Scripts/Flood/FloodImpactController.cs) event surface only

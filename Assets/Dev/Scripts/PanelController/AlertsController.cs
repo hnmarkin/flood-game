@@ -24,7 +24,6 @@ public class AlertsController : MonoBehaviour
     private Label _barrierUnitsLabel;
     private Label _timeBeforeFloodLabel;
     private Coroutine _bindRoutine;
-    private bool _uiBound;
 
     private void Awake()
     {
@@ -37,9 +36,9 @@ public class AlertsController : MonoBehaviour
 
     private void OnEnable()
     {
-        BindUI();
+        BindMissingLabels();
 
-        if (!_uiBound && _bindRoutine == null)
+        if (!AreAllLabelsBound() && _bindRoutine == null)
             _bindRoutine = StartCoroutine(BindUIWhenReady());
 
         if (baselineRiskController != null)
@@ -62,14 +61,10 @@ public class AlertsController : MonoBehaviour
         _highRiskZonesLabel = null;
         _barrierUnitsLabel = null;
         _timeBeforeFloodLabel = null;
-        _uiBound = false;
     }
 
     public void RefreshAlerts()
     {
-        if (!_uiBound && !BindUI())
-            return;
-
         SetAlertText(_highRiskZonesLabel, BuildHighRiskZonesText(GetRiskResults()));
         SetAlertText(_barrierUnitsLabel, $"Barrier units available: {Mathf.Max(0, barrierUnitsAvailable)}");
         SetAlertText(_timeBeforeFloodLabel, BuildTurnsText(Mathf.Max(0, turnsBeforeFlood)));
@@ -95,35 +90,62 @@ public class AlertsController : MonoBehaviour
         const int maxFramesToWait = 30;
         int waitedFrames = 0;
 
-        while (!_uiBound && waitedFrames < maxFramesToWait)
+        while (!AreAllLabelsBound() && waitedFrames < maxFramesToWait)
         {
-            if (BindUI())
-                break;
-
+            BindMissingLabels();
             waitedFrames++;
             yield return null;
         }
 
-        if (!_uiBound)
-            Debug.LogWarning("[AlertsController] Could not bind the alerts labels from the assigned UIDocument.");
+        BindMissingLabels();
+        LogMissingLabels();
 
         _bindRoutine = null;
     }
 
-    private bool BindUI()
+    private void BindMissingLabels()
     {
-        if (_uiBound || alertsUIDocument == null)
-            return _uiBound;
+        if (alertsUIDocument == null)
+            return;
 
         VisualElement root = alertsUIDocument.rootVisualElement;
 
         if (root == null)
-            return false;
+            return;
 
-        _highRiskZonesLabel = root.Q<Label>(HighRiskZonesLabelName);
-        _barrierUnitsLabel = root.Q<Label>(BarrierUnitsLabelName);
-        _timeBeforeFloodLabel = root.Q<Label>(TimeBeforeFloodLabelName);
+        bool boundAnyLabel = false;
 
+        if (_highRiskZonesLabel == null)
+        {
+            _highRiskZonesLabel = root.Q<Label>(HighRiskZonesLabelName);
+            boundAnyLabel |= _highRiskZonesLabel != null;
+        }
+
+        if (_barrierUnitsLabel == null)
+        {
+            _barrierUnitsLabel = root.Q<Label>(BarrierUnitsLabelName);
+            boundAnyLabel |= _barrierUnitsLabel != null;
+        }
+
+        if (_timeBeforeFloodLabel == null)
+        {
+            _timeBeforeFloodLabel = root.Q<Label>(TimeBeforeFloodLabelName);
+            boundAnyLabel |= _timeBeforeFloodLabel != null;
+        }
+
+        if (boundAnyLabel)
+            RefreshAlerts();
+    }
+
+    private bool AreAllLabelsBound()
+    {
+        return _highRiskZonesLabel != null &&
+               _barrierUnitsLabel != null &&
+               _timeBeforeFloodLabel != null;
+    }
+
+    private void LogMissingLabels()
+    {
         if (_highRiskZonesLabel == null)
             Debug.LogWarning($"[AlertsController] Could not find Label named '{HighRiskZonesLabelName}'.");
 
@@ -132,9 +154,6 @@ public class AlertsController : MonoBehaviour
 
         if (_timeBeforeFloodLabel == null)
             Debug.LogWarning($"[AlertsController] Could not find Label named '{TimeBeforeFloodLabelName}'.");
-
-        _uiBound = _highRiskZonesLabel != null || _barrierUnitsLabel != null || _timeBeforeFloodLabel != null;
-        return _uiBound;
     }
 
     private IReadOnlyList<ZoneBaselineRiskData> GetRiskResults()
@@ -142,10 +161,9 @@ public class AlertsController : MonoBehaviour
         if (baselineRiskController == null)
             return null;
 
-        if (!baselineRiskController.EnsureBaselineRiskCalculated())
-            return null;
-
-        return baselineRiskController.GetAllRiskResults();
+        return baselineRiskController.TryGetCompletedBaselineRiskResults(out IReadOnlyList<ZoneBaselineRiskData> results)
+            ? results
+            : null;
     }
 
     private string BuildHighRiskZonesText(IReadOnlyList<ZoneBaselineRiskData> riskResults)

@@ -369,7 +369,8 @@ public sealed class BarrierController : MonoBehaviour, IBarrierProvider
             return;
         }
 
-        if (!_placementState.CanStoreBoundaryEdges(boundaryEdges, out string legacyError))
+        if (!_placementState.CanRecordCommittedZone(
+                geoid, boundaryEdges, barrierHeight, seepage, out string legacyError))
         {
             ShowMessage($"Barrier placement rejected: {legacyError}");
             return;
@@ -385,12 +386,7 @@ public sealed class BarrierController : MonoBehaviour, IBarrierProvider
         if (!physicsResult.Succeeded)
         {
             string message = $"Barrier placement rejected: {physicsResult.Message}";
-            if (physicsResult.Status == BarrierPhysicsRegistrationStatus.PartialCommit)
-            {
-                message = $"Partial barrier commit error: {physicsResult.Message}";
-                Debug.LogError($"[BarrierController] {message}");
-            }
-            else if (debugLogs)
+            if (debugLogs)
             {
                 Debug.LogWarning($"[BarrierController] {message}");
             }
@@ -399,19 +395,8 @@ public sealed class BarrierController : MonoBehaviour, IBarrierProvider
             return;
         }
 
-        if (!_placementState.TryRecordCommittedZone(
-                geoid,
-                boundaryEdges,
-                barrierHeight,
-                seepage,
-                out int blockedEdges,
-                out string recordError))
-        {
-            string message = $"Barrier placement failed after water registration: {recordError}. WaterController has no rollback API.";
-            Debug.LogError($"[BarrierController] {message}");
-            ShowMessage(message);
-            return;
-        }
+        int blockedEdges = _placementState.CommitPreparedZone(
+            geoid, boundaryEdges, barrierHeight, seepage);
 
         UpdateGlobalHUDBarrierProgress();
         visuals.PaintCommittedZoneOutline(geoid, zoneController);
@@ -642,7 +627,7 @@ public sealed class BarrierController : MonoBehaviour, IBarrierProvider
         }
 
         if (physicsAdapter != null)
-            physicsAdapter.Configure(waterController, terrainTilemap, debugLogs);
+            physicsAdapter.Configure(waterController, terrainTilemap);
     }
 
     private void SetZoneBoundaryModeActive(bool isActive)

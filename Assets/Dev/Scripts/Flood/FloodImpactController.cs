@@ -6,6 +6,7 @@ using UnityEngine;
 public struct ZoneFloodImpactResult
 {
     public string geoid;
+    public float floodedDepthThreshold;
     public RiskLevel riskLevel;
     public int totalTileCount;
     public int floodedTileCount;
@@ -67,13 +68,19 @@ public class FloodImpactController : MonoBehaviour
     [Header("Debug")]
     [SerializeField] private bool debugLogs = true;
 
-    private readonly Dictionary<string, ZoneFloodImpactResult> _impactByGeoid = new Dictionary<string, ZoneFloodImpactResult>();
-    private readonly List<ZoneFloodImpactResult> _sortedImpactResults = new List<ZoneFloodImpactResult>();
+    private Dictionary<string, ZoneFloodImpactResult> _impactByGeoid = new Dictionary<string, ZoneFloodImpactResult>();
+    private IReadOnlyList<ZoneFloodImpactResult> _sortedImpactResults = Array.AsReadOnly(Array.Empty<ZoneFloodImpactResult>());
+    private readonly HashSet<string> _reportedUnavailableSamples = new HashSet<string>(StringComparer.Ordinal);
     private bool _isSubscribedToShelterController;
+    private bool _isSubscribedToEvacuationController;
+    private bool _isRecalculating;
+    private bool _shelterRefreshPending;
 
     public bool HasCalculatedLiveImpact { get; private set; }
+    public bool HasPendingShelterImpactRefresh => _shelterRefreshPending;
 
     public event Action FloodImpactRefreshed;
+    public event Action FloodImpactInvalidated;
 
     private void Awake()
     {
@@ -108,8 +115,14 @@ public class FloodImpactController : MonoBehaviour
 
     private void OnEnable()
     {
+        if (waterController == null)
+            waterController = FindFirstObjectByType<WaterController>();
+
         if (shelterController == null)
             shelterController = FindFirstObjectByType<ShelterController>();
+
+        if (evacuationController == null)
+            evacuationController = FindFirstObjectByType<EvacuationController>();
 
         if (shelterController != null && !_isSubscribedToShelterController)
         {
@@ -117,11 +130,29 @@ public class FloodImpactController : MonoBehaviour
             _isSubscribedToShelterController = true;
         }
 
+        if (evacuationController != null && !_isSubscribedToEvacuationController)
+        {
+            evacuationController.OnEvacuationMitigationChanged += RefreshEvacuationAdjustedImpact;
+            _isSubscribedToEvacuationController = true;
+        }
+
         if (waterController != null)
         {
             waterController.OnWaterSimulationReset += OnWaterSimulationReset;
             waterController.OnWaterSimulationStepped += OnWaterSimulationStepped;
         }
+
+        RecalculateFloodImpact();
+    }
+
+    private void LateUpdate()
+    {
+        if (!_shelterRefreshPending)
+            return;
+
+        _shelterRefreshPending = false;
+        if (!HasCurrentMitigationSnapshot())
+            RecalculateFloodImpact();
     }
 
     private void OnDisable()
@@ -132,11 +163,20 @@ public class FloodImpactController : MonoBehaviour
             _isSubscribedToShelterController = false;
         }
 
+        if (evacuationController != null && _isSubscribedToEvacuationController)
+        {
+            evacuationController.OnEvacuationMitigationChanged -= RefreshEvacuationAdjustedImpact;
+            _isSubscribedToEvacuationController = false;
+        }
+
         if (waterController != null)
         {
             waterController.OnWaterSimulationReset -= OnWaterSimulationReset;
             waterController.OnWaterSimulationStepped -= OnWaterSimulationStepped;
         }
+
+        _shelterRefreshPending = false;
+        ClearCachedImpactResultsAndNotify();
     }
 
     private void OnValidate()
@@ -207,29 +247,63 @@ public class FloodImpactController : MonoBehaviour
 
     private void OnSheltersChanged()
     {
-        if (!HasCalculatedLiveImpact)
-            return;
+        _shelterRefreshPending = true;
+    }
 
-        RefreshFloodImpact();
+    private bool HasCurrentMitigationSnapshot()
+    {
+        if (!HasCalculatedLiveImpact || shelterController == null || evacuationController == null)
+            return false;
 
-        if (debugLogs)
-            Debug.Log("[FloodImpactController] Live flood impact adjusted after shelter placement.");
+        foreach (KeyValuePair<string, ZoneFloodImpactResult> pair in _impactByGeoid)
+        {
+            float shelterMitigation = Mathf.Clamp01(shelterController.GetShelterMitigationForZone(pair.Key));
+            float evacuationMitigation = Mathf.Clamp01(evacuationController.GetEvacuationMitigationForZone(pair.Key));
+            if (!Mathf.Approximately(pair.Value.shelterMitigationApplied, shelterMitigation) ||
+                !Mathf.Approximately(pair.Value.evacuationMitigationApplied, evacuationMitigation))
+            {
+                return false;
+            }
+        }
+
+        return _impactByGeoid.Count > 0;
     }
 
     private void RecalculateFloodImpact()
     {
+        if (Application.isPlaying && !isActiveAndEnabled)
+            return;
+
+        if (_isRecalculating)
+            return;
+
+        _isRecalculating = true;
+        try
+        {
+            RecalculateFloodImpactOnce();
+        }
+        finally
+        {
+            _isRecalculating = false;
+        }
+    }
+
+    private void RecalculateFloodImpactOnce()
+    {
+        float appliedFloodedDepthThreshold = Mathf.Max(0f, floodedDepthThreshold);
+
         if (evacuationController == null)
             evacuationController = FindFirstObjectByType<EvacuationController>();
 
         if (!ValidateReferences())
         {
-            ClearCachedImpactResults();
+            ClearCachedImpactResultsAndNotify();
             return;
         }
 
         if (!zoneController.EnsureZoneIndexReadyForExternalUse())
         {
-            ClearCachedImpactResults();
+            ClearCachedImpactResultsAndNotify();
             Debug.LogWarning("[FloodImpactController] Zone data is not ready, so flood impact could not be calculated yet.");
             return;
         }
@@ -237,19 +311,25 @@ public class FloodImpactController : MonoBehaviour
         IReadOnlyDictionary<string, HashSet<Vector2Int>> zoneLookup = zoneController.GetAllZoneTiles();
         if (zoneLookup == null || zoneLookup.Count == 0)
         {
-            ClearCachedImpactResults();
+            ClearCachedImpactResultsAndNotify();
             Debug.LogWarning("[FloodImpactController] No zone tiles were available for live flood impact calculation.");
+            return;
+        }
+
+        // Water may initialize after F1. Stay passive and let reset/step callbacks retry.
+        if (waterController == null || !waterController.IsInitialized)
+        {
+            ClearCachedImpactResultsAndNotify();
             return;
         }
 
         if (baselineRiskController != null)
             baselineRiskController.EnsureBaselineRiskCalculated();
 
-        _impactByGeoid.Clear();
-        _sortedImpactResults.Clear();
-
         int maxPopulationAcrossZones = 0;
 
+        Dictionary<string, ZoneFloodImpactResult> stagedLookup = new Dictionary<string, ZoneFloodImpactResult>();
+        List<ZoneFloodImpactResult> stagedResults = new List<ZoneFloodImpactResult>();
         foreach (KeyValuePair<string, HashSet<Vector2Int>> pair in zoneLookup)
         {
             string geoid = NormalizeGeoid(pair.Key);
@@ -285,9 +365,16 @@ public class FloodImpactController : MonoBehaviour
 
             foreach (Vector2Int tile in zoneTiles)
             {
-                float waterDepth = GetWaterDepth(tile);
+                if (!TrySampleWaterDepth(tile, out float waterDepth, out Vector2Int waterCell))
+                {
+                    string sampleKey = $"{geoid}:{waterCell.x}:{waterCell.y}";
+                    if (_reportedUnavailableSamples.Add(sampleKey))
+                        Debug.LogWarning($"[FloodImpactController] Water depth sample unavailable for GEOID={geoid}, mapped cell={waterCell}.");
+                    ClearCachedImpactResultsAndNotify();
+                    return;
+                }
 
-                if (waterDepth < floodedDepthThreshold)
+                if (waterDepth < appliedFloodedDepthThreshold)
                     continue;
 
                 floodedTileCount++;
@@ -366,6 +453,7 @@ public class FloodImpactController : MonoBehaviour
             ZoneFloodImpactResult result = new ZoneFloodImpactResult
             {
                 geoid = geoid,
+                floodedDepthThreshold = appliedFloodedDepthThreshold,
                 riskLevel = GetRiskLevel(liveFloodRisk),
                 totalTileCount = totalTileCount,
                 floodedTileCount = floodedTileCount,
@@ -394,21 +482,33 @@ public class FloodImpactController : MonoBehaviour
                 worldCenter = worldCenter,
             };
 
-            _impactByGeoid[geoid] = result;
-            _sortedImpactResults.Add(result);
+            stagedLookup[geoid] = result;
+            stagedResults.Add(result);
         }
 
-        _sortedImpactResults.Sort((a, b) =>
+        stagedResults.Sort((a, b) =>
         {
             int scoreCompare = b.liveFloodRisk.CompareTo(a.liveFloodRisk);
             return scoreCompare != 0 ? scoreCompare : string.CompareOrdinal(a.geoid, b.geoid);
         });
 
-        HasCalculatedLiveImpact = _sortedImpactResults.Count > 0;
+        if (stagedResults.Count == 0)
+        {
+            ClearCachedImpactResultsAndNotify();
+            return;
+        }
+
+        if (Application.isPlaying && !isActiveAndEnabled)
+            return;
+
+        _impactByGeoid = stagedLookup;
+        _sortedImpactResults = Array.AsReadOnly(stagedResults.ToArray());
+        HasCalculatedLiveImpact = stagedResults.Count > 0;
+        _reportedUnavailableSamples.Clear();
         FloodImpactRefreshed?.Invoke();
 
         if (debugLogs)
-            Debug.Log($"[FloodImpactController] Refreshed live flood impact for {_sortedImpactResults.Count} zones.");
+            Debug.Log($"[FloodImpactController] Refreshed live flood impact for {stagedResults.Count} zones.");
     }
 
     private bool ValidateReferences()
@@ -432,9 +532,18 @@ public class FloodImpactController : MonoBehaviour
 
     private void ClearCachedImpactResults()
     {
-        _impactByGeoid.Clear();
-        _sortedImpactResults.Clear();
+        _impactByGeoid = new Dictionary<string, ZoneFloodImpactResult>();
+        _sortedImpactResults = Array.AsReadOnly(Array.Empty<ZoneFloodImpactResult>());
         HasCalculatedLiveImpact = false;
+    }
+
+    private void ClearCachedImpactResultsAndNotify()
+    {
+        bool wasAvailable = HasCalculatedLiveImpact;
+        ClearCachedImpactResults();
+
+        if (wasAvailable)
+            FloodImpactInvalidated?.Invoke();
     }
 
     private int GetZonePopulation(string geoid, HashSet<Vector2Int> zoneTiles)
@@ -457,20 +566,13 @@ public class FloodImpactController : MonoBehaviour
         return Mathf.Max(0, maxPopulation);
     }
 
-   private float GetWaterDepth(Vector2Int normalizedTile)
+    private bool TrySampleWaterDepth(Vector2Int normalizedTile, out float depth, out Vector2Int waterCell)
     {
-        if (waterController == null || !waterController.IsInitialized)
-            return 0f;
-
-        // Convert zone-local coordinates to actual Tilemap coordinates.
+        depth = 0f;
         Vector3Int cell = zoneController.NormalizedTileToCell(normalizedTile);
-
-        Vector2Int waterTile = new Vector2Int(cell.x, cell.y);
-
-        return Mathf.Max(
-            0f,
-            waterController.GetWaterDepth(waterTile)
-        );
+        waterCell = new Vector2Int(cell.x, cell.y);
+        return waterController.TryGetWaterDepth(waterCell, out depth) &&
+               !float.IsNaN(depth) && !float.IsInfinity(depth) && depth >= 0f;
     }
 
     private TileInstance TryGetTileInstance(Vector2Int normalizedTile)
@@ -593,7 +695,11 @@ public class FloodImpactController : MonoBehaviour
                 Vector2Int waterTile =
                     new Vector2Int(cell.x, cell.y);
 
-                float depth = waterController.GetWaterDepth(waterTile);
+                if (!waterController.TryGetWaterDepth(waterTile, out float depth))
+                {
+                    Debug.LogWarning($"[FloodImpactController] Water depth sample unavailable for GEOID={zone.Key}, mapped cell={waterTile}.");
+                    return;
+                }
 
                 Debug.Log(
                     $"[FloodImpactController] GEOID={zone.Key}, " +

@@ -405,7 +405,7 @@ public class ShelterController : MonoBehaviour
         return _state.TryGetActiveShelterForZone(geoid, out shelter);
     }
 
-    public bool RegisterShelter(
+    public bool TryRegisterShelter(
         ShelterTypeDefinition shelterType,
         Vector3Int tileCell,
         Vector3 worldPosition,
@@ -415,6 +415,13 @@ public class ShelterController : MonoBehaviour
         out PlacedShelterData shelterData)
     {
         EnsureServices();
+        if (!CanPlaceShelterOnCell(tileCell, out _, out string invalidReason))
+        {
+            shelterData = null;
+            Debug.LogWarning($"[ShelterController] Cannot register shelter: {invalidReason}");
+            return false;
+        }
+
         bool registered = _placement.TryRegisterShelter(
             shelterType,
             tileCell,

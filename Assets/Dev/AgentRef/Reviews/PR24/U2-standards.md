@@ -1,0 +1,28 @@
+# U2 Standards review
+
+[Review plan](review-plan.md) | [Wave 4 checkpoint](wave4-checkpoint.md) | [U2 Spec](U2-spec.md)
+
+Pinned base `d2956f773a717cbafa03419472bd094e6c617ea3` and head `b4cebc30f4bae389a7086cbe8161d0a0ced05e9b`. Seven commits `b4cebc3 b905838 4780006 bf289f7 e388ac8 4eefb6a 6562749`.
+
+## Findings
+
+- **P2 · Barrier and communication tools can stay active together.** `ActionsPanelController` lets buttons 1 and 6 activate barrier and communication input independently. Selecting the legacy Sandbag card can also enter barrier mode while communication input remains active. Enforce mutual exclusion at the gameplay gateway so every entry point follows the Tool State Machine’s rules for which tool owns player input. [Architecture:28–30](../../../../Game/Core/Architecture/architecture.md#L28) · [Actions:119–138](../../../Scripts/PanelController/ActionsPanelController.cs#L119) · [Actions:179–202](../../../Scripts/PanelController/ActionsPanelController.cs#L179) · [Legacy:388–420](../../../Scripts/Main_UI/UI_Controller_Scripts/PreparationCardsController.cs#L388) · [B1:284–304](../../../Dev_BarrierSystem/Scripts/BarrierSystem/BarrierController.cs#L284) · [C2:112–119](../../../Dev_CommunicationSystem/CommunicationController.cs#L112) · [C2:139–166](../../../Dev_CommunicationSystem/CommunicationController.cs#L139)
+- **P2 · The disabled Actions panel can resubscribe to gameplay events.** Calling `ToggleEvacuationPreview` after `OnDisable` can reattach listeners the controller just removed. The enabled check protects only navigation subscriptions. Guard the gameplay subscription path too. [Event rules 1–2](../../guidelines.md#L40) · [Actions:65–75](../../../Scripts/PanelController/ActionsPanelController.cs#L65) · [Actions:154–167](../../../Scripts/PanelController/ActionsPanelController.cs#L154) · [Actions:433–460](../../../Scripts/PanelController/ActionsPanelController.cs#L433)
+- **P2 · Stale active classes in the Actions panel.** When `ActionsPanelController` binds its buttons after startup, it subscribes to panel visibility changes but does not check whether Preparation is already open. The Preparation button can therefore keep the wrong active style until another visibility change occurs. There is also a re-entrant case: when another listener closes Preparation in response to an externally initiated open, Actions can receive the nested “closed” notification first and then the original “open” notification, leaving the button styled as active while the screen is closed. Initialize the button style from the current visibility when binding, and have each notification handler use the manager’s current visibility so an older notification cannot overwrite newer state. [Controller rule 10](../../guidelines.md#L60) · [Actions:272–285](../../../Scripts/PanelController/ActionsPanelController.cs#L272) · [Actions:525–539](../../../Scripts/PanelController/ActionsPanelController.cs#L525) · [U1:296–301](../../../Dev_UINavigation/Scripts/UIManager.cs#L296)
+- **P2 · Disabling legacy Preparation leaves its UI and button out of sync.** `PreparationCardsController.OnDisable` clears its visibility flag but leaves the UI root visible and sends no close event. An Actions panel that stays enabled can keep its Preparation button highlighted. [Controller rule 12](../../guidelines.md#L62) · [Legacy:89–103](../../../Scripts/Main_UI/UI_Controller_Scripts/PreparationCardsController.cs#L89) · [Legacy:456–466](../../../Scripts/Main_UI/UI_Controller_Scripts/PreparationCardsController.cs#L456)
+
+**Advisories.** Actions creates a communication gameplay controller when one is missing, putting gameplay setup in a UI component. Renamed card IDs can also break saved overrides. The `sandbag` alias still dispatches the action, but it does not preserve override lookup. [Actions:251–269](../../../Scripts/PanelController/ActionsPanelController.cs#L251) · [Legacy:423–454](../../../Scripts/Main_UI/UI_Controller_Scripts/PreparationCardsController.cs#L423) · [Cards:85](../../../cards.json#L85)
+
+**Ownership.** `UIManager` controls the Preparation popup. Button 7 falls back to the legacy controller only when no manager is assigned. The barrier controller owns pending entry and cancellation. Shelter candidate highlights and shelter placement are separate states. Starting placement exits active barrier mode and hides the evacuation preview. [U1 toggle](../../../Dev_UINavigation/Scripts/UIManager.cs#L174) · [U1 preparation callbacks](../../../Dev_UINavigation/Scripts/PreparationCardsPanelController.cs#L55) · [B1](../../../Dev_BarrierSystem/Scripts/BarrierSystem/BarrierController.cs#L141) · [S2](../../../Dev_Shelter/Scripts/ShelterController.cs#L184) · [E2](../../../Dev_EvacuationSystem/EvacuationController.cs#L240)
+
+**Static verification.** PlayableTilemap assigns the Actions panel a `UIManager` and leaves its legacy Preparation reference empty. The legacy controller has no serialized scene binding.
+
+**Play Mode checks.** Check button highlighting after remount and popup close, and whether calling the evacuation toggle while disabled restores subscriptions. Exercise tool switching across barriers, shelter, evacuation, and communication, including click propagation, Escape, and refused or deferred activation.
+
+## Owned paths reviewed
+
+- [ActionsPanelController.cs](../../../Scripts/PanelController/ActionsPanelController.cs)
+- [ActionsPanelController.cs.meta](../../../Scripts/PanelController/ActionsPanelController.cs.meta)
+- [PreparationCardsController.cs](../../../Scripts/Main_UI/UI_Controller_Scripts/PreparationCardsController.cs)
+- [PreparationCardsController.cs.meta](../../../Scripts/Main_UI/UI_Controller_Scripts/PreparationCardsController.cs.meta)
+- [cards.json](../../../cards.json)

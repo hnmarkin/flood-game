@@ -44,7 +44,6 @@ public class MapHoverTooltipController : MonoBehaviour
     [SerializeField] private UIDocument tooltipUIDocument;
     [SerializeField] private VisualTreeAsset evacRouteTooltipUxml;
     [SerializeField] private VisualTreeAsset communicationTowerTooltipUxml;
-    [SerializeField] private CommunicationController communicationTowerController;
 
     [Header("Tooltip Settings")]
     [SerializeField] private Vector2 tooltipOffset = new(18f, 18f);
@@ -112,11 +111,6 @@ public class MapHoverTooltipController : MonoBehaviour
         EnsureTooltipRoots();
     }
 
-    public void SetCommunicationTowerController(CommunicationController controller)
-    {
-        communicationTowerController = controller;
-    }
-
     public void SetDebugLogs(bool enableDebugLogs)
     {
         debugLogs = enableDebugLogs;
@@ -166,34 +160,22 @@ public class MapHoverTooltipController : MonoBehaviour
         _isEvacTooltipVisible = false;
     }
 
-    public void ShowCommunicationTowerTooltip(CommunicationTowerData tower, Vector2 screenPosition)
+    public void ShowCommunicationTowerTooltip(CommunicationTowerTooltipSummary summary, Vector2 screenPosition)
     {
-        if (tower == null)
-        {
-            HideCommunicationTowerTooltip();
-            return;
-        }
-
         if (!EnsureCommunicationTooltip())
             return;
 
-        string towerId = string.IsNullOrWhiteSpace(tower.towerId) ? "Unknown Tower" : tower.towerId.Trim();
-        string towerDisplayId = DemoDisplayIdFormatter.GetTowerDisplayId(tower.towerId);
-        int zoneRange = tower.associatedZoneGeoids != null ? tower.associatedZoneGeoids.Count : 0;
-        GetTowerStatusSummary(
-            tower,
-            out string statusText,
-            out int warnedCount,
-            out int pendingCount,
-            out int unreachedCount);
+        string towerId = SafeText(summary.TowerId, "Unknown Tower");
+        string towerDisplayId = DemoDisplayIdFormatter.GetTowerDisplayId(summary.TowerId);
+        string statusText = GetTowerStatusText(summary.OverallStatus);
 
         SetLabelText(_towerIdLabel, $"Tower ID: {towerDisplayId}");
-        SetLabelText(_towerRangeLabel, $"Tower Zone Range: {zoneRange}");
+        SetLabelText(_towerRangeLabel, $"Tower Zone Range: {summary.ServedCount}");
         SetLabelText(_towerStatusLabel, $"Tower Status: {statusText}");
-        SetLabelText(_towerWarnedCountLabel, $"Warned: {warnedCount}");
-        SetLabelText(_towerPendingCountLabel, $"Pending: {pendingCount}");
-        SetLabelText(_towerUnreachedCountLabel, $"Unreached: {unreachedCount}");
-        SetLabelText(_towerServedZonesLabel, BuildServedZonesText(tower));
+        SetLabelText(_towerWarnedCountLabel, $"Warned: {summary.WarnedCount}");
+        SetLabelText(_towerPendingCountLabel, $"Pending: {summary.PendingCount}");
+        SetLabelText(_towerUnreachedCountLabel, $"Unreached: {summary.UnreachedCount}");
+        SetLabelText(_towerServedZonesLabel, BuildServedZonesText(summary));
 
         bool isNewTooltipTarget = _visibleTowerId != towerId;
         _visibleTowerId = towerId;
@@ -331,9 +313,6 @@ public class MapHoverTooltipController : MonoBehaviour
     {
         if (tooltipUIDocument == null)
             tooltipUIDocument = ResolveTooltipUIDocument();
-
-        if (communicationTowerController == null)
-            communicationTowerController = FindFirstObjectByType<CommunicationController>();
 
         ResolveTooltipAssets();
     }
@@ -495,74 +474,31 @@ public class MapHoverTooltipController : MonoBehaviour
         return Mathf.Max(1f, fallback);
     }
 
-    private void GetTowerStatusSummary(
-        CommunicationTowerData tower,
-        out string statusText,
-        out int warnedCount,
-        out int pendingCount,
-        out int unreachedCount)
+    private string GetTowerStatusText(CommunicationTowerOverallStatus status)
     {
-        warnedCount = 0;
-        pendingCount = 0;
-        unreachedCount = 0;
-
-        int zoneCount = tower != null && tower.associatedZoneGeoids != null
-            ? tower.associatedZoneGeoids.Count
-            : 0;
-
-        if (tower == null || !tower.isActive)
+        switch (status)
         {
-            unreachedCount = zoneCount;
-            statusText = "Unreached";
-            return;
+            case CommunicationTowerOverallStatus.Warned:
+                return "Warned";
+            case CommunicationTowerOverallStatus.Pending:
+                return "Pending";
+            default:
+                return "Unreached";
         }
-
-        if (communicationTowerController == null)
-            communicationTowerController = FindFirstObjectByType<CommunicationController>();
-
-        for (int i = 0; i < zoneCount; i++)
-        {
-            string geoid = tower.associatedZoneGeoids[i];
-
-            if (communicationTowerController == null ||
-                !communicationTowerController.TryGetCommunicationStatus(geoid, out ZoneCommunicationStatus status))
-            {
-                status = ZoneCommunicationStatus.Pending;
-            }
-
-            switch (status)
-            {
-                case ZoneCommunicationStatus.Warned:
-                    warnedCount++;
-                    break;
-
-                case ZoneCommunicationStatus.Pending:
-                    pendingCount++;
-                    break;
-
-                default:
-                    unreachedCount++;
-                    break;
-            }
-        }
-
-        statusText = zoneCount > 0 && warnedCount == zoneCount
-            ? "Warned"
-            : "Pending";
     }
 
-    private string BuildServedZonesText(CommunicationTowerData tower)
+    private string BuildServedZonesText(CommunicationTowerTooltipSummary summary)
     {
-        if (tower == null || tower.associatedZoneGeoids == null || tower.associatedZoneGeoids.Count == 0)
+        if (summary.ServedCount <= 0 || summary.ServedGeoids == null)
             return "Served Zones: 0";
 
-        if (tower.associatedZoneGeoids.Count > 4)
-            return $"Served Zones: {tower.associatedZoneGeoids.Count}";
+        if (summary.ServedCount > 4)
+            return $"Served Zones: {summary.ServedCount}";
 
         List<string> displayIds = new();
 
-        for (int i = 0; i < tower.associatedZoneGeoids.Count; i++)
-            displayIds.Add(DemoDisplayIdFormatter.GetZoneDisplayId(tower.associatedZoneGeoids[i]));
+        for (int i = 0; i < summary.ServedCount; i++)
+            displayIds.Add(DemoDisplayIdFormatter.GetZoneDisplayId(summary.ServedGeoids[i]));
 
         return $"Served Zones: {string.Join(", ", displayIds)}";
     }

@@ -148,10 +148,11 @@ public class ZoneController : MonoBehaviour
     /// <summary>
     /// Compatibility API. Returns the mutable legacy lookup until callers migrate
     /// to read-only zone queries.
+    /// This query is passive and returns null until a nonempty index is ready.
     /// </summary>
     public IReadOnlyDictionary<string, HashSet<Vector2Int>> GetAllZoneTiles()
     {
-        if (!EnsureZoneIndexReadyForExternalUse())
+        if (!_zoneIndex.IsInitialized || _zoneIndex.ZoneCount == 0)
             return null;
 
         return _zoneIndex.AllZoneTiles;

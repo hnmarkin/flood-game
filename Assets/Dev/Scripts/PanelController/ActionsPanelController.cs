@@ -19,7 +19,6 @@ public class ActionsPanelController : MonoBehaviour
     [SerializeField] private ShelterController shelterController;
     [SerializeField] private EvacuationController evacuationController;
     [SerializeField] private CommunicationController communicationTowerController;
-    [SerializeField] private PreparationCardsController preparationCardsController;
     [SerializeField] private NavigationUIManager uiManager;
 
     [Header("Debug")]
@@ -39,7 +38,6 @@ public class ActionsPanelController : MonoBehaviour
     private bool _isSubscribedToBarrierMode;
     private bool _isSubscribedToEvacuationPreview;
     private bool _isSubscribedToCommunicationMode;
-    private bool _isSubscribedToCardsUI;
     private NavigationUIManager _subscribedUIManager;
     private VisualElement _panelRoot;
     private bool _isEnabled;
@@ -201,37 +199,27 @@ public class ActionsPanelController : MonoBehaviour
             Debug.Log("[ActionsPanelController] action_Button6 toggled Communication mode.");
     }
 
-    public void TogglePreparationCardsUI()
+    public bool TogglePreparationCardsUI()
     {
-        // Keep an unmigrated scene working until a configured manager injects
-        // the shared Actions root. Once assigned, navigation has one owner.
-        if (uiManager != null)
+        if (uiManager == null)
         {
-            SubscribeToExternalState();
-            if (!uiManager.TogglePanel(UIPanelId.PreparationCards) && !uiManager.IsInitialized)
-                Debug.LogWarning("[ActionsPanelController] UIManager is not ready. Check the shared root and template assignments.");
-
-            RefreshButtonStates();
-            return;
+            Debug.LogWarning("[ActionsPanelController] UIManager is not assigned. Configure the shared UI root and templates before opening Preparation Cards.");
+            return false;
         }
 
-        if (preparationCardsController == null)
+        if (!uiManager.IsInitialized)
         {
-            preparationCardsController = FindFirstObjectByType<PreparationCardsController>();
-            SubscribeToExternalState();
+            Debug.LogWarning("[ActionsPanelController] UIManager is not ready. Check the shared root and template assignments.");
+            return false;
         }
 
-        if (preparationCardsController == null)
-        {
-            Debug.LogWarning("[ActionsPanelController] PreparationCardsController is not assigned.");
-            return;
-        }
-
-        preparationCardsController.ToggleCardsUI();
+        bool toggled = uiManager.TogglePanel(UIPanelId.PreparationCards);
         RefreshButtonStates();
 
-        if (debugLogs)
+        if (toggled && debugLogs)
             Debug.Log("[ActionsPanelController] action_Button7 toggled PreparationCards UI.");
+
+        return toggled;
     }
 
     private void ResolveReferences()
@@ -253,9 +241,6 @@ public class ActionsPanelController : MonoBehaviour
 
         if (communicationTowerController == null)
             communicationTowerController = CreateRuntimeCommunicationTowerController();
-
-        if (preparationCardsController == null)
-            preparationCardsController = FindFirstObjectByType<PreparationCardsController>();
     }
 
     private CommunicationController CreateRuntimeCommunicationTowerController()
@@ -365,6 +350,8 @@ public class ActionsPanelController : MonoBehaviour
                 communicationTowerController?.NotifyActionButtonConnected();
             }
         }
+
+        RefreshPreparationCardsButtonState();
     }
 
     private void UnbindButtons()
@@ -460,28 +447,15 @@ public class ActionsPanelController : MonoBehaviour
             return;
 
         if (_subscribedUIManager != uiManager)
-        {
-            if (_subscribedUIManager != null)
-                _subscribedUIManager.PanelVisibilityChanged -= OnPanelVisibilityChanged;
-            _subscribedUIManager = null;
-        }
+            UnsubscribeFromNavigationState();
 
         if (uiManager != null)
         {
-            if (_isSubscribedToCardsUI && preparationCardsController != null)
-                preparationCardsController.CardsUIVisibilityChanged -= OnCardsUIVisibilityChanged;
-            _isSubscribedToCardsUI = false;
-
             if (_subscribedUIManager == null)
             {
                 uiManager.PanelVisibilityChanged += OnPanelVisibilityChanged;
                 _subscribedUIManager = uiManager;
             }
-        }
-        else if (!_isSubscribedToCardsUI && preparationCardsController != null)
-        {
-            preparationCardsController.CardsUIVisibilityChanged += OnCardsUIVisibilityChanged;
-            _isSubscribedToCardsUI = true;
         }
     }
 
@@ -514,12 +488,6 @@ public class ActionsPanelController : MonoBehaviour
         if (_subscribedUIManager != null)
             _subscribedUIManager.PanelVisibilityChanged -= OnPanelVisibilityChanged;
         _subscribedUIManager = null;
-
-        if (_isSubscribedToCardsUI && preparationCardsController != null)
-        {
-            preparationCardsController.CardsUIVisibilityChanged -= OnCardsUIVisibilityChanged;
-            _isSubscribedToCardsUI = false;
-        }
     }
 
     private void OnZoneBoundaryModeChanged(bool isActive)
@@ -527,15 +495,10 @@ public class ActionsPanelController : MonoBehaviour
         SetButtonActive(_placeBarrierButton, isActive);
     }
 
-    private void OnCardsUIVisibilityChanged(bool isVisible)
-    {
-        SetButtonActive(_preparationCardsButton, isVisible);
-    }
-
-    private void OnPanelVisibilityChanged(UIPanelId panelId, bool isVisible)
+    private void OnPanelVisibilityChanged(UIPanelId panelId, bool _)
     {
         if (panelId == UIPanelId.PreparationCards)
-            SetButtonActive(_preparationCardsButton, isVisible);
+            RefreshPreparationCardsButtonState();
     }
 
     private void OnCommunicationModeChanged(bool isActive)
@@ -558,12 +521,7 @@ public class ActionsPanelController : MonoBehaviour
             barrierController != null && barrierController.IsZoneBoundaryModeActive
         );
 
-        SetButtonActive(
-            _preparationCardsButton,
-            uiManager != null
-                ? uiManager.GetPanelVisibility(UIPanelId.PreparationCards)
-                : preparationCardsController != null && preparationCardsController.IsCardsUIVisible
-        );
+        RefreshPreparationCardsButtonState();
 
         SetButtonActive(
             _evacuationButton,
@@ -585,6 +543,14 @@ public class ActionsPanelController : MonoBehaviour
             button.AddToClassList(ActiveButtonClassName);
         else
             button.RemoveFromClassList(ActiveButtonClassName);
+    }
+
+    private void RefreshPreparationCardsButtonState()
+    {
+        SetButtonActive(
+            _preparationCardsButton,
+            uiManager != null && uiManager.GetPanelVisibility(UIPanelId.PreparationCards)
+        );
     }
 
     private bool AreButtonsBound()

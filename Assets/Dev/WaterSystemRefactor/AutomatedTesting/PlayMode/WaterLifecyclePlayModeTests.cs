@@ -7,7 +7,83 @@ using UnityEngine.TestTools;
 [Category("WaterLifecycle")]
 public sealed class WaterLifecyclePlayModeTests : WaterPlayModeFixture
 {
+    [UnityTest]
+    public IEnumerator SuccessfulStartsAndRunIdentity_FollowSuccessfulResetOnly()
+    {
+        WaterControllerFixture fixture = CreateControllerFixture(initialize: false);
+        WaterController controller = fixture.Controller;
+        int starts = 0;
+        controller.OnWaterSimulationStarted += publisher => { Assert.That(publisher, Is.SameAs(controller)); starts++; };
+        ulong initialRun = controller.SimulationRunId;
+        Assert.That(controller.InitializeRuntimeState(), Is.True);
+        Assert.That(controller.SimulationRunId, Is.EqualTo(initialRun));
+        Assert.That(controller.HasStartedSimulationThisRun, Is.False);
+        Assert.That(controller.BeginSimulation(), Is.True);
+        Assert.That(controller.BeginSimulation(), Is.False);
+        controller.PauseSimulation();
+        Assert.That(controller.ResumeSimulation(), Is.True);
+        Assert.That(starts, Is.EqualTo(1));
+        Assert.That(controller.HasStartedSimulationThisRun, Is.True);
+        Assert.That(controller.ResetSimulation(), Is.True);
+        Assert.That(controller.SimulationRunId, Is.Not.EqualTo(initialRun));
+        Assert.That(controller.HasStartedSimulationThisRun, Is.False);
+        Assert.That(starts, Is.EqualTo(1));
+        Assert.That(controller.BeginSimulation(), Is.True);
+        Assert.That(starts, Is.EqualTo(2));
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator FailedStartAndReset_DoNotPublishStartOrAdvanceRun()
+    {
+        WaterControllerFixture fixture = CreateControllerFixture(
+            WaterConfigurationMode.Production, includeScenario: false, initialize: false);
+        WaterController controller = fixture.Controller;
+        int starts = 0;
+        controller.OnWaterSimulationStarted += _ => starts++;
+        ulong run = controller.SimulationRunId;
+        LogAssert.Expect(LogType.Error, "[WaterController] Production automatic stepping requires Gameplay and Crisis lifecycle states.");
+        Assert.That(controller.BeginSimulation(), Is.False);
+        LogAssert.Expect(LogType.Error, "[WaterController] Production configuration rejected scenario data: scenario definition is missing");
+        Assert.That(controller.ResetSimulation(), Is.False);
+        Assert.That(controller.SimulationRunId, Is.EqualTo(run));
+        Assert.That(controller.HasStartedSimulationThisRun, Is.False);
+        Assert.That(starts, Is.Zero);
+        yield return null;
+    }
+
     // Tests: configuration and initialization
+
+    [UnityTest]
+    public IEnumerator TryGetWaterDepth_ReportsAvailabilityAndPreservesDryZero()
+    {
+        WaterControllerFixture fixture = CreateControllerFixture(
+            initialize: false,
+            initialDepths: new[] { 0f, 0f, 0.75f },
+            mapOrigin: new Vector2Int(10, -4),
+            existingCells: new[] { true, false, true });
+
+        WaterAssert.Multiple(() =>
+        {
+            Assert.That(fixture.Controller.TryGetWaterDepth(new Vector2Int(10, -4), out float coldDepth), Is.False);
+            Assert.That(coldDepth, Is.Zero);
+            Assert.That(fixture.Controller.IsInitialized, Is.False);
+        });
+
+        Assert.That(fixture.Controller.InitializeRuntimeState(), Is.True);
+        WaterAssert.Multiple(() =>
+        {
+            Assert.That(fixture.Controller.TryGetWaterDepth(new Vector2Int(10, -4), out float dryDepth), Is.True);
+            Assert.That(dryDepth, Is.Zero.Within(Tolerance));
+            Assert.That(fixture.Controller.TryGetWaterDepth(new Vector2Int(11, -4), out float missingDepth), Is.False);
+            Assert.That(missingDepth, Is.Zero);
+            Assert.That(fixture.Controller.TryGetWaterDepth(new Vector2Int(12, -4), out float wetDepth), Is.True);
+            Assert.That(wetDepth, Is.EqualTo(0.75f).Within(Tolerance));
+            Assert.That(fixture.Controller.TryGetWaterDepth(new Vector2Int(13, -4), out float outsideDepth), Is.False);
+            Assert.That(outsideDepth, Is.Zero);
+        });
+        yield return null;
+    }
 
     [UnityTest]
     public IEnumerator Initialization_ProductionWithoutScenario_RejectsConfiguration()

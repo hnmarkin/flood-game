@@ -52,6 +52,7 @@ public class ZoneBaselineRiskController : MonoBehaviour
     private sealed class ZoneComputationState
     {
         public int rawPopulation;
+        public bool populationOverflowed;
         public int tileCount;
         public HashSet<Vector2Int> zoneTiles;
         public float elevationSum;
@@ -108,6 +109,7 @@ public class ZoneBaselineRiskController : MonoBehaviour
 
     private readonly Dictionary<string, ZoneBaselineRiskData> _riskByGeoid = new();
     private readonly List<ZoneBaselineRiskData> _sortedRiskData = new();
+    private IReadOnlyList<ZoneBaselineRiskData> _riskResultsView;
 
     private Coroutine _startupRoutine;
     private bool _hasCalculatedRisk;
@@ -122,6 +124,8 @@ public class ZoneBaselineRiskController : MonoBehaviour
 
     private void Awake()
     {
+        _riskResultsView = _sortedRiskData.AsReadOnly();
+
         if (jsonMapLoader == null)
             jsonMapLoader = FindFirstObjectByType<JsonMapLoader>();
 
@@ -290,7 +294,18 @@ public class ZoneBaselineRiskController : MonoBehaviour
 
     public IReadOnlyList<ZoneBaselineRiskData> GetAllRiskResults()
     {
-        return _sortedRiskData;
+        return _riskResultsView ?? _sortedRiskData.AsReadOnly();
+    }
+
+    public bool TryGetCompletedBaselineRiskResults(out IReadOnlyList<ZoneBaselineRiskData> results)
+    {
+        results = null;
+
+        if (!_hasCalculatedRisk)
+            return false;
+
+        results = _riskResultsView ?? _sortedRiskData.AsReadOnly();
+        return true;
     }
 
     public bool EnsureBaselineRiskCalculated()
@@ -550,6 +565,8 @@ public class ZoneBaselineRiskController : MonoBehaviour
                 continue;
 
             ZoneComputationState state = BuildZoneComputationState(zoneTiles, distanceMap, foundWaterSources);
+            if (state.populationOverflowed)
+                Debug.LogWarning($"[ZoneBaselineRiskController] Population for zone {geoid} exceeded Int32.MaxValue and was saturated.");
             stateByGeoid[geoid] = state;
 
             if (state.rawPopulation > maxPopulationAcrossZones)
@@ -622,17 +639,16 @@ public class ZoneBaselineRiskController : MonoBehaviour
             return scoreCompare != 0 ? scoreCompare : string.CompareOrdinal(a.geoid, b.geoid);
         });
 
-        _hasCalculatedRisk = _sortedRiskData.Count > 0;
+        _hasCalculatedRisk = true;
 
-        if (_hasCalculatedRisk)
+        if (_sortedRiskData.Count > 0)
             ApplyShelterAdjustedRisk(false);
 
         LogCalculationSummary();
 
-        if (_hasCalculatedRisk)
-            BaselineRiskCalculated?.Invoke();
+        BaselineRiskCalculated?.Invoke();
 
-        return _hasCalculatedRisk;
+        return true;
     }
 
     private bool ValidateReferences()
@@ -723,7 +739,14 @@ public class ZoneBaselineRiskController : MonoBehaviour
             switch (populationAggregationMode)
             {
                 case PopulationAggregationMode.SumPerTile:
-                    state.rawPopulation += population;
+                    long sum = (long)state.rawPopulation + population;
+                    if (sum > int.MaxValue)
+                    {
+                        state.rawPopulation = int.MaxValue;
+                        state.populationOverflowed = true;
+                    }
+                    else
+                        state.rawPopulation = (int)sum;
                     break;
 
                 case PopulationAggregationMode.MaxPerZone:
@@ -1026,6 +1049,9 @@ public class ZoneBaselineRiskController : MonoBehaviour
 
         if (debugLogs)
             Debug.Log($"[ZoneBaselineRiskController] Baseline risk calculated for {_sortedRiskData.Count} zones.");
+
+        if (_sortedRiskData.Count == 0)
+            return;
 
         if (!debugPrintTopZones)
             return;

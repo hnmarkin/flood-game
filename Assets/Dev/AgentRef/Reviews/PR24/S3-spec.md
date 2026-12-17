@@ -1,0 +1,21 @@
+# S3 Spec Review
+
+[Review plan](review-plan.md) | [Wave 2 checkpoint](wave2-checkpoint.md) | [Counterpart report](S3-standards.md)
+
+Scope: `d2956f773a717cbafa03419472bd094e6c617ea3..b4cebc30f4bae389a7086cbe8161d0a0ced05e9b` (HEAD verified at pinned head). Reviewed only `ShelterPlacementInput.cs/.meta` and `ShelterPresentation.cs/.meta` in [Assets/Dev/Dev_Shelter/Scripts](../../../Dev_Shelter/Scripts), plus narrow direct-caller and outline-API excerpts.
+
+## Findings
+
+No mismatch found against the stated S3 behavior claims. The input path is: `Update()` samples New Input System devices; `TryGetPointerTileCell()` converts the mouse screen position through the camera into a world point, then uses `placementTilemap.WorldToCell()` to produce the tile cell. The bridge sends that cell to `ShelterController.HandlePlacementHover()`, and on a left click sends it to `HandlePlacementClick()`; Escape and an unavailable pointer also become controller requests ([ShelterPlacementInput.cs:25-45,60-81](../../../Dev_Shelter/Scripts/ShelterPlacementInput.cs#L25)). The controller owns the decision: its hover/click handlers check placement validity and pass the candidate plus validity result to presentation ([ShelterController.cs:281-327](../../../Dev_Shelter/Scripts/ShelterController.cs#L281)). `ShelterPresentation` uses supplied predicates to filter invalid candidates, colors the ghost from the controller result, and owns labels, ghost/sprite setup, and outline requests ([ShelterPresentation.cs:129-191,268-329,395-535](../../../Dev_Shelter/Scripts/ShelterPresentation.cs#L129)). No UI Toolkit interaction is present in either S3 script.
+
+Reference readiness edge: `ShelterPlacementInput.Awake()` and `OnEnable()` each call `ResolveReferences()`, which tries to find a missing `ShelterController`. If both attempts happen before a controller exists, `Update()` returns at its null-controller guard and does not retry the lookup. Likewise, `ShelterPresentation.ResolveZoneController()` records that it attempted resolution before searching; if no active same-scene `ZoneController` is found, a later resolve call will not search again. Those conditional late-readiness cases are the advisory described in the standards review, not a confirmed mismatch with the available behavior claims.
+
+Outline integration uses [ZoneController](../../../Dev_ZoneSystem/Scripts/ZoneSystem/ZoneController.cs) channels; candidate tile requests pass `result.tileCell` unchanged ([ShelterPresentation.cs:158,180-188](../../../Dev_Shelter/Scripts/ShelterPresentation.cs#L158)). The Z3 API documents tile cells as absolute and owns outline set/clear operations ([Assets/Dev/Dev_ZoneSystem/Scripts/ZoneSystem/ZoneController.cs:290-323](../../../Dev_ZoneSystem/Scripts/ZoneSystem/ZoneController.cs#L290)).
+
+## Ownership, contracts, and open edges
+
+[ShelterController](../../../Dev_Shelter/Scripts/ShelterController.cs) is the actual public request and placement-decision owner. S1 owns candidate generation; S2 owns placement service/controller APIs and events; Z3 owns the outline API. The reviewed `.cs` and `.meta` files cover the complete S3 path set. Player placement checks valid candidates through the controller path; cancellation is a controller request. Presentation hides `isValid == false` candidates ([ShelterPresentation.cs:148-157](../../../Dev_Shelter/Scripts/ShelterPresentation.cs#L148)).
+
+Acceptance remains unknown beyond the PR's broad six-system statement; no linked issue or detailed acceptance criteria were available. Known integration edges outside S3: S2's public `RegisterShelter` can bypass the player-placement invariant; S1 may return invalid groups if no eligible tile exists. Z3 can reject outline requests while map/renderer data is unavailable; S3 logs that result and continues other visuals ([ShelterPresentation.cs:117-126](../../../Dev_Shelter/Scripts/ShelterPresentation.cs#L117)). These are conditional owner/readiness concerns, not S3 spec mismatches.
+
+Advisory verification: manually exercise valid/invalid hover and clicks, Escape cancellation, used-tile/capacity limits, and outline readiness/retry. Executed: HEAD check, scoped diff review, current-source and direct-caller review. Not executed: compilation, Unity/runtime checks, or tests.
