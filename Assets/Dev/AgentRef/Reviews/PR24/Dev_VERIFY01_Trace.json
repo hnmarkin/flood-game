@@ -1,0 +1,1614 @@
+{
+  "context": "Unity 6000.0.63f1 Dev_PlayableTilemap, working tree at 4a8f7fc, 2026-12-17; private commit and activation methods; direct shelter and route APIs",
+  "samples": [
+    {
+      "cell": "(0, 63, 0)",
+      "modernAvailable": true,
+      "modern": 0,
+      "legacyGrid": null,
+      "legacyTile": 0
+    },
+    {
+      "cell": "(30, 63, 0)",
+      "modernAvailable": true,
+      "modern": 5.19410133,
+      "legacyGrid": null,
+      "legacyTile": 0
+    }
+  ],
+  "before": {
+    "game": {
+      "phase": "PreCrisis",
+      "turn": 1,
+      "lastPlayerAction": "VERIFY-01 before step",
+      "summaryGeneratedAt": "2026-12-17 15:23"
+    },
+    "risk": {
+      "totalZones": 23,
+      "criticalZones": 2,
+      "highRiskZones": 5,
+      "topRiskZones": [
+        {
+          "displayId": "Z-01",
+          "geoid": "01097001100",
+          "population": 2153,
+          "riskLevel": "Critical",
+          "riskScore": 0.7319999933242798
+        },
+        {
+          "displayId": "Z-02",
+          "geoid": "01003010707",
+          "population": 5905,
+          "riskLevel": "Critical",
+          "riskScore": 0.7279999852180481
+        },
+        {
+          "displayId": "Z-03",
+          "geoid": "01097001200",
+          "population": 2318,
+          "riskLevel": "High",
+          "riskScore": 0.6859999895095825
+        },
+        {
+          "displayId": "Z-04",
+          "geoid": "01097000600",
+          "population": 1452,
+          "riskLevel": "High",
+          "riskScore": 0.6729999780654907
+        },
+        {
+          "displayId": "Z-05",
+          "geoid": "01097000500",
+          "population": 1291,
+          "riskLevel": "High",
+          "riskScore": 0.6700000166893005
+        }
+      ]
+    },
+    "floodImpact": {
+      "floodActive": true,
+      "totalZones": 23,
+      "floodedZones": 16,
+      "affectedPopulation": 15762,
+      "estimatedDamage": 9605242,
+      "topLiveRiskZones": [
+        {
+          "displayId": "Z-02",
+          "geoid": "01003010707",
+          "population": 5905,
+          "riskLevel": "Critical",
+          "liveFloodRisk": 1,
+          "floodedFraction": 1,
+          "affectedPopulation": 5905,
+          "estimatedDamage": 2959500.25
+        },
+        {
+          "displayId": "Z-06",
+          "geoid": "01097000402",
+          "population": 861,
+          "riskLevel": "Critical",
+          "liveFloodRisk": 0.8650000095367432,
+          "floodedFraction": 0.7450000047683716,
+          "affectedPopulation": 642,
+          "estimatedDamage": 361918.1875
+        },
+        {
+          "displayId": "Z-12",
+          "geoid": "01097000802",
+          "population": 1038,
+          "riskLevel": "Critical",
+          "liveFloodRisk": 0.8429999947547913,
+          "floodedFraction": 0.6819999814033508,
+          "affectedPopulation": 708,
+          "estimatedDamage": 398863.625
+        },
+        {
+          "displayId": "Z-05",
+          "geoid": "01097000500",
+          "population": 1291,
+          "riskLevel": "Critical",
+          "liveFloodRisk": 0.8420000076293945,
+          "floodedFraction": 0.6700000166893005,
+          "affectedPopulation": 865,
+          "estimatedDamage": 560586.375
+        },
+        {
+          "displayId": "Z-04",
+          "geoid": "01097000600",
+          "population": 1452,
+          "riskLevel": "Critical",
+          "liveFloodRisk": 0.8370000123977661,
+          "floodedFraction": 0.6539999842643738,
+          "affectedPopulation": 949,
+          "estimatedDamage": 576692.3125
+        }
+      ]
+    },
+    "shelters": {
+      "activeShelters": 1,
+      "maxShelters": 2,
+      "shelters": [
+        {
+          "displayId": "S-01",
+          "shelterId": "54bd8056b75943a89bc878caa992d562",
+          "shelterType": "Community Shelter",
+          "capacity": 250,
+          "associatedZones": [
+            "Z-17",
+            "Z-15",
+            "Z-18",
+            "Z-20",
+            "Z-23",
+            "Z-19",
+            "Z-21",
+            "Z-08",
+            "Z-14"
+          ],
+          "associatedZoneGeoids": [
+            "01097000903",
+            "01097000902",
+            "01097001002",
+            "01097001400",
+            "01097002501",
+            "01097001302",
+            "01097002400",
+            "01097001001",
+            "01097000901"
+          ]
+        }
+      ]
+    },
+    "evacuation": {
+      "previewActive": true,
+      "availableRoutes": 8,
+      "selectedRoutes": 1,
+      "totalEvacuatedPopulation": 250,
+      "routes": [
+        {
+          "displayId": "E-01",
+          "routeId": "01097000902_to_54bd8056b75943a89bc878caa992d562",
+          "sourceZone": "Z-15",
+          "sourceZoneGeoid": "01097000902",
+          "sourceZonePopulation": 1843,
+          "destinationShelter": "S-01",
+          "destinationShelterId": "54bd8056b75943a89bc878caa992d562",
+          "destinationShelterCapacity": 250,
+          "estimatedRemainingShelterCapacity": 0,
+          "estimatedProspectiveEvacuees": 0,
+          "isSelected": true,
+          "distanceTiles": 8,
+          "evacuatedPopulation": 250,
+          "evacuationMitigation": 0.13600000739097595,
+          "remainingPopulationAfterEvacuation": 1593
+        },
+        {
+          "displayId": "E-02",
+          "routeId": "01097001002_to_54bd8056b75943a89bc878caa992d562",
+          "sourceZone": "Z-18",
+          "sourceZoneGeoid": "01097001002",
+          "sourceZonePopulation": 1495,
+          "destinationShelter": "S-01",
+          "destinationShelterId": "54bd8056b75943a89bc878caa992d562",
+          "destinationShelterCapacity": 250,
+          "estimatedRemainingShelterCapacity": 0,
+          "estimatedProspectiveEvacuees": 0,
+          "isSelected": false,
+          "distanceTiles": 14,
+          "evacuatedPopulation": 0,
+          "evacuationMitigation": 0,
+          "remainingPopulationAfterEvacuation": 1495
+        },
+        {
+          "displayId": "E-03",
+          "routeId": "01097001400_to_54bd8056b75943a89bc878caa992d562",
+          "sourceZone": "Z-20",
+          "sourceZoneGeoid": "01097001400",
+          "sourceZonePopulation": 2242,
+          "destinationShelter": "S-01",
+          "destinationShelterId": "54bd8056b75943a89bc878caa992d562",
+          "destinationShelterCapacity": 250,
+          "estimatedRemainingShelterCapacity": 0,
+          "estimatedProspectiveEvacuees": 0,
+          "isSelected": false,
+          "distanceTiles": 17,
+          "evacuatedPopulation": 0,
+          "evacuationMitigation": 0,
+          "remainingPopulationAfterEvacuation": 2242
+        },
+        {
+          "displayId": "E-04",
+          "routeId": "01097002501_to_54bd8056b75943a89bc878caa992d562",
+          "sourceZone": "Z-23",
+          "sourceZoneGeoid": "01097002501",
+          "sourceZonePopulation": 3614,
+          "destinationShelter": "S-01",
+          "destinationShelterId": "54bd8056b75943a89bc878caa992d562",
+          "destinationShelterCapacity": 250,
+          "estimatedRemainingShelterCapacity": 0,
+          "estimatedProspectiveEvacuees": 0,
+          "isSelected": false,
+          "distanceTiles": 16,
+          "evacuatedPopulation": 0,
+          "evacuationMitigation": 0,
+          "remainingPopulationAfterEvacuation": 3614
+        },
+        {
+          "displayId": "E-05",
+          "routeId": "01097001302_to_54bd8056b75943a89bc878caa992d562",
+          "sourceZone": "Z-19",
+          "sourceZoneGeoid": "01097001302",
+          "sourceZonePopulation": 2421,
+          "destinationShelter": "S-01",
+          "destinationShelterId": "54bd8056b75943a89bc878caa992d562",
+          "destinationShelterCapacity": 250,
+          "estimatedRemainingShelterCapacity": 0,
+          "estimatedProspectiveEvacuees": 0,
+          "isSelected": false,
+          "distanceTiles": 18,
+          "evacuatedPopulation": 0,
+          "evacuationMitigation": 0,
+          "remainingPopulationAfterEvacuation": 2421
+        },
+        {
+          "displayId": "E-06",
+          "routeId": "01097002400_to_54bd8056b75943a89bc878caa992d562",
+          "sourceZone": "Z-21",
+          "sourceZoneGeoid": "01097002400",
+          "sourceZonePopulation": 3420,
+          "destinationShelter": "S-01",
+          "destinationShelterId": "54bd8056b75943a89bc878caa992d562",
+          "destinationShelterCapacity": 250,
+          "estimatedRemainingShelterCapacity": 0,
+          "estimatedProspectiveEvacuees": 0,
+          "isSelected": false,
+          "distanceTiles": 21,
+          "evacuatedPopulation": 0,
+          "evacuationMitigation": 0,
+          "remainingPopulationAfterEvacuation": 3420
+        },
+        {
+          "displayId": "E-07",
+          "routeId": "01097001001_to_54bd8056b75943a89bc878caa992d562",
+          "sourceZone": "Z-08",
+          "sourceZoneGeoid": "01097001001",
+          "sourceZonePopulation": 1322,
+          "destinationShelter": "S-01",
+          "destinationShelterId": "54bd8056b75943a89bc878caa992d562",
+          "destinationShelterCapacity": 250,
+          "estimatedRemainingShelterCapacity": 0,
+          "estimatedProspectiveEvacuees": 0,
+          "isSelected": false,
+          "distanceTiles": 20,
+          "evacuatedPopulation": 0,
+          "evacuationMitigation": 0,
+          "remainingPopulationAfterEvacuation": 1322
+        },
+        {
+          "displayId": "E-08",
+          "routeId": "01097000901_to_54bd8056b75943a89bc878caa992d562",
+          "sourceZone": "Z-14",
+          "sourceZoneGeoid": "01097000901",
+          "sourceZonePopulation": 1437,
+          "destinationShelter": "S-01",
+          "destinationShelterId": "54bd8056b75943a89bc878caa992d562",
+          "destinationShelterCapacity": 250,
+          "estimatedRemainingShelterCapacity": 0,
+          "estimatedProspectiveEvacuees": 0,
+          "isSelected": false,
+          "distanceTiles": 24,
+          "evacuatedPopulation": 0,
+          "evacuationMitigation": 0,
+          "remainingPopulationAfterEvacuation": 1437
+        }
+      ]
+    },
+    "communication": {
+      "activeTowers": 1,
+      "warnedZones": 0,
+      "pendingZones": 3,
+      "unreachedZones": 20,
+      "towers": [
+        {
+          "displayId": "T-01",
+          "towerId": "tower_01",
+          "isActive": true,
+          "associatedZones": [
+            "Z-02",
+            "Z-03",
+            "Z-06"
+          ],
+          "associatedZoneGeoids": [
+            "01003010707",
+            "01097001200",
+            "01097000402"
+          ]
+        },
+        {
+          "displayId": "T-02",
+          "towerId": "tower_02",
+          "isActive": false,
+          "associatedZones": [
+            "Z-07",
+            "Z-08",
+            "Z-09"
+          ],
+          "associatedZoneGeoids": [
+            "01097000200",
+            "01097001001",
+            "01097000401"
+          ]
+        },
+        {
+          "displayId": "T-03",
+          "towerId": "tower_03",
+          "isActive": false,
+          "associatedZones": [
+            "Z-05",
+            "Z-04",
+            "Z-10"
+          ],
+          "associatedZoneGeoids": [
+            "01097000500",
+            "01097000600",
+            "01097000701"
+          ]
+        },
+        {
+          "displayId": "T-04",
+          "towerId": "tower_04",
+          "isActive": false,
+          "associatedZones": [
+            "Z-11",
+            "Z-12",
+            "Z-13"
+          ],
+          "associatedZoneGeoids": [
+            "01097000702",
+            "01097000802",
+            "01097000801"
+          ]
+        },
+        {
+          "displayId": "T-05",
+          "towerId": "tower_05",
+          "isActive": false,
+          "associatedZones": [
+            "Z-14",
+            "Z-15",
+            "Z-16"
+          ],
+          "associatedZoneGeoids": [
+            "01097000901",
+            "01097000902",
+            "01097002502"
+          ]
+        },
+        {
+          "displayId": "T-06",
+          "towerId": "tower_06",
+          "isActive": false,
+          "associatedZones": [
+            "Z-17",
+            "Z-18",
+            "Z-19"
+          ],
+          "associatedZoneGeoids": [
+            "01097000903",
+            "01097001002",
+            "01097001302"
+          ]
+        },
+        {
+          "displayId": "T-07",
+          "towerId": "tower_07",
+          "isActive": false,
+          "associatedZones": [
+            "Z-01",
+            "Z-20",
+            "Z-21"
+          ],
+          "associatedZoneGeoids": [
+            "01097001100",
+            "01097001400",
+            "01097002400"
+          ]
+        },
+        {
+          "displayId": "T-08",
+          "towerId": "tower_08",
+          "isActive": false,
+          "associatedZones": [
+            "Z-22",
+            "Z-23"
+          ],
+          "associatedZoneGeoids": [
+            "01097002302",
+            "01097002501"
+          ]
+        }
+      ],
+      "zoneStatuses": [
+        {
+          "zone": "Z-02",
+          "geoid": "01003010707",
+          "status": "Pending"
+        },
+        {
+          "zone": "Z-07",
+          "geoid": "01097000200",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-09",
+          "geoid": "01097000401",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-06",
+          "geoid": "01097000402",
+          "status": "Pending"
+        },
+        {
+          "zone": "Z-05",
+          "geoid": "01097000500",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-04",
+          "geoid": "01097000600",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-10",
+          "geoid": "01097000701",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-11",
+          "geoid": "01097000702",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-13",
+          "geoid": "01097000801",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-12",
+          "geoid": "01097000802",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-14",
+          "geoid": "01097000901",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-15",
+          "geoid": "01097000902",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-17",
+          "geoid": "01097000903",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-08",
+          "geoid": "01097001001",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-18",
+          "geoid": "01097001002",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-01",
+          "geoid": "01097001100",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-03",
+          "geoid": "01097001200",
+          "status": "Pending"
+        },
+        {
+          "zone": "Z-19",
+          "geoid": "01097001302",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-20",
+          "geoid": "01097001400",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-22",
+          "geoid": "01097002302",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-21",
+          "geoid": "01097002400",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-23",
+          "geoid": "01097002501",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-16",
+          "geoid": "01097002502",
+          "status": "Unreached"
+        }
+      ]
+    }
+  },
+  "step": {
+    "game": {
+      "phase": "PreCrisis",
+      "turn": 1,
+      "lastPlayerAction": "VERIFY-01 after step",
+      "summaryGeneratedAt": "2026-12-17 15:23"
+    },
+    "risk": {
+      "totalZones": 23,
+      "criticalZones": 2,
+      "highRiskZones": 5,
+      "topRiskZones": [
+        {
+          "displayId": "Z-01",
+          "geoid": "01097001100",
+          "population": 2153,
+          "riskLevel": "Critical",
+          "riskScore": 0.7319999933242798
+        },
+        {
+          "displayId": "Z-02",
+          "geoid": "01003010707",
+          "population": 5905,
+          "riskLevel": "Critical",
+          "riskScore": 0.7279999852180481
+        },
+        {
+          "displayId": "Z-03",
+          "geoid": "01097001200",
+          "population": 2318,
+          "riskLevel": "High",
+          "riskScore": 0.6859999895095825
+        },
+        {
+          "displayId": "Z-04",
+          "geoid": "01097000600",
+          "population": 1452,
+          "riskLevel": "High",
+          "riskScore": 0.6729999780654907
+        },
+        {
+          "displayId": "Z-05",
+          "geoid": "01097000500",
+          "population": 1291,
+          "riskLevel": "High",
+          "riskScore": 0.6700000166893005
+        }
+      ]
+    },
+    "floodImpact": {
+      "floodActive": true,
+      "totalZones": 23,
+      "floodedZones": 16,
+      "affectedPopulation": 16009,
+      "estimatedDamage": 9706238,
+      "topLiveRiskZones": [
+        {
+          "displayId": "Z-02",
+          "geoid": "01003010707",
+          "population": 5905,
+          "riskLevel": "Critical",
+          "liveFloodRisk": 1,
+          "floodedFraction": 1,
+          "affectedPopulation": 5905,
+          "estimatedDamage": 2959500.25
+        },
+        {
+          "displayId": "Z-06",
+          "geoid": "01097000402",
+          "population": 861,
+          "riskLevel": "Critical",
+          "liveFloodRisk": 0.8360000252723694,
+          "floodedFraction": 0.6729999780654907,
+          "affectedPopulation": 579,
+          "estimatedDamage": 326609.09375
+        },
+        {
+          "displayId": "Z-12",
+          "geoid": "01097000802",
+          "population": 1038,
+          "riskLevel": "Critical",
+          "liveFloodRisk": 0.8339999914169312,
+          "floodedFraction": 0.6970000267028809,
+          "affectedPopulation": 723,
+          "estimatedDamage": 407727.28125
+        },
+        {
+          "displayId": "Z-05",
+          "geoid": "01097000500",
+          "population": 1291,
+          "riskLevel": "Critical",
+          "liveFloodRisk": 0.8309999704360962,
+          "floodedFraction": 0.6439999938011169,
+          "affectedPopulation": 831,
+          "estimatedDamage": 538688.5
+        },
+        {
+          "displayId": "Z-04",
+          "geoid": "01097000600",
+          "population": 1452,
+          "riskLevel": "Critical",
+          "liveFloodRisk": 0.8240000009536743,
+          "floodedFraction": 0.621999979019165,
+          "affectedPopulation": 903,
+          "estimatedDamage": 548423.0625
+        }
+      ]
+    },
+    "shelters": {
+      "activeShelters": 1,
+      "maxShelters": 2,
+      "shelters": [
+        {
+          "displayId": "S-01",
+          "shelterId": "54bd8056b75943a89bc878caa992d562",
+          "shelterType": "Community Shelter",
+          "capacity": 250,
+          "associatedZones": [
+            "Z-17",
+            "Z-15",
+            "Z-18",
+            "Z-20",
+            "Z-23",
+            "Z-19",
+            "Z-21",
+            "Z-08",
+            "Z-14"
+          ],
+          "associatedZoneGeoids": [
+            "01097000903",
+            "01097000902",
+            "01097001002",
+            "01097001400",
+            "01097002501",
+            "01097001302",
+            "01097002400",
+            "01097001001",
+            "01097000901"
+          ]
+        }
+      ]
+    },
+    "evacuation": {
+      "previewActive": true,
+      "availableRoutes": 8,
+      "selectedRoutes": 1,
+      "totalEvacuatedPopulation": 250,
+      "routes": [
+        {
+          "displayId": "E-01",
+          "routeId": "01097000902_to_54bd8056b75943a89bc878caa992d562",
+          "sourceZone": "Z-15",
+          "sourceZoneGeoid": "01097000902",
+          "sourceZonePopulation": 1843,
+          "destinationShelter": "S-01",
+          "destinationShelterId": "54bd8056b75943a89bc878caa992d562",
+          "destinationShelterCapacity": 250,
+          "estimatedRemainingShelterCapacity": 0,
+          "estimatedProspectiveEvacuees": 0,
+          "isSelected": true,
+          "distanceTiles": 8,
+          "evacuatedPopulation": 250,
+          "evacuationMitigation": 0.13600000739097595,
+          "remainingPopulationAfterEvacuation": 1593
+        },
+        {
+          "displayId": "E-02",
+          "routeId": "01097001002_to_54bd8056b75943a89bc878caa992d562",
+          "sourceZone": "Z-18",
+          "sourceZoneGeoid": "01097001002",
+          "sourceZonePopulation": 1495,
+          "destinationShelter": "S-01",
+          "destinationShelterId": "54bd8056b75943a89bc878caa992d562",
+          "destinationShelterCapacity": 250,
+          "estimatedRemainingShelterCapacity": 0,
+          "estimatedProspectiveEvacuees": 0,
+          "isSelected": false,
+          "distanceTiles": 14,
+          "evacuatedPopulation": 0,
+          "evacuationMitigation": 0,
+          "remainingPopulationAfterEvacuation": 1495
+        },
+        {
+          "displayId": "E-03",
+          "routeId": "01097001400_to_54bd8056b75943a89bc878caa992d562",
+          "sourceZone": "Z-20",
+          "sourceZoneGeoid": "01097001400",
+          "sourceZonePopulation": 2242,
+          "destinationShelter": "S-01",
+          "destinationShelterId": "54bd8056b75943a89bc878caa992d562",
+          "destinationShelterCapacity": 250,
+          "estimatedRemainingShelterCapacity": 0,
+          "estimatedProspectiveEvacuees": 0,
+          "isSelected": false,
+          "distanceTiles": 17,
+          "evacuatedPopulation": 0,
+          "evacuationMitigation": 0,
+          "remainingPopulationAfterEvacuation": 2242
+        },
+        {
+          "displayId": "E-04",
+          "routeId": "01097002501_to_54bd8056b75943a89bc878caa992d562",
+          "sourceZone": "Z-23",
+          "sourceZoneGeoid": "01097002501",
+          "sourceZonePopulation": 3614,
+          "destinationShelter": "S-01",
+          "destinationShelterId": "54bd8056b75943a89bc878caa992d562",
+          "destinationShelterCapacity": 250,
+          "estimatedRemainingShelterCapacity": 0,
+          "estimatedProspectiveEvacuees": 0,
+          "isSelected": false,
+          "distanceTiles": 16,
+          "evacuatedPopulation": 0,
+          "evacuationMitigation": 0,
+          "remainingPopulationAfterEvacuation": 3614
+        },
+        {
+          "displayId": "E-05",
+          "routeId": "01097001302_to_54bd8056b75943a89bc878caa992d562",
+          "sourceZone": "Z-19",
+          "sourceZoneGeoid": "01097001302",
+          "sourceZonePopulation": 2421,
+          "destinationShelter": "S-01",
+          "destinationShelterId": "54bd8056b75943a89bc878caa992d562",
+          "destinationShelterCapacity": 250,
+          "estimatedRemainingShelterCapacity": 0,
+          "estimatedProspectiveEvacuees": 0,
+          "isSelected": false,
+          "distanceTiles": 18,
+          "evacuatedPopulation": 0,
+          "evacuationMitigation": 0,
+          "remainingPopulationAfterEvacuation": 2421
+        },
+        {
+          "displayId": "E-06",
+          "routeId": "01097002400_to_54bd8056b75943a89bc878caa992d562",
+          "sourceZone": "Z-21",
+          "sourceZoneGeoid": "01097002400",
+          "sourceZonePopulation": 3420,
+          "destinationShelter": "S-01",
+          "destinationShelterId": "54bd8056b75943a89bc878caa992d562",
+          "destinationShelterCapacity": 250,
+          "estimatedRemainingShelterCapacity": 0,
+          "estimatedProspectiveEvacuees": 0,
+          "isSelected": false,
+          "distanceTiles": 21,
+          "evacuatedPopulation": 0,
+          "evacuationMitigation": 0,
+          "remainingPopulationAfterEvacuation": 3420
+        },
+        {
+          "displayId": "E-07",
+          "routeId": "01097001001_to_54bd8056b75943a89bc878caa992d562",
+          "sourceZone": "Z-08",
+          "sourceZoneGeoid": "01097001001",
+          "sourceZonePopulation": 1322,
+          "destinationShelter": "S-01",
+          "destinationShelterId": "54bd8056b75943a89bc878caa992d562",
+          "destinationShelterCapacity": 250,
+          "estimatedRemainingShelterCapacity": 0,
+          "estimatedProspectiveEvacuees": 0,
+          "isSelected": false,
+          "distanceTiles": 20,
+          "evacuatedPopulation": 0,
+          "evacuationMitigation": 0,
+          "remainingPopulationAfterEvacuation": 1322
+        },
+        {
+          "displayId": "E-08",
+          "routeId": "01097000901_to_54bd8056b75943a89bc878caa992d562",
+          "sourceZone": "Z-14",
+          "sourceZoneGeoid": "01097000901",
+          "sourceZonePopulation": 1437,
+          "destinationShelter": "S-01",
+          "destinationShelterId": "54bd8056b75943a89bc878caa992d562",
+          "destinationShelterCapacity": 250,
+          "estimatedRemainingShelterCapacity": 0,
+          "estimatedProspectiveEvacuees": 0,
+          "isSelected": false,
+          "distanceTiles": 24,
+          "evacuatedPopulation": 0,
+          "evacuationMitigation": 0,
+          "remainingPopulationAfterEvacuation": 1437
+        }
+      ]
+    },
+    "communication": {
+      "activeTowers": 1,
+      "warnedZones": 0,
+      "pendingZones": 3,
+      "unreachedZones": 20,
+      "towers": [
+        {
+          "displayId": "T-01",
+          "towerId": "tower_01",
+          "isActive": true,
+          "associatedZones": [
+            "Z-02",
+            "Z-03",
+            "Z-06"
+          ],
+          "associatedZoneGeoids": [
+            "01003010707",
+            "01097001200",
+            "01097000402"
+          ]
+        },
+        {
+          "displayId": "T-02",
+          "towerId": "tower_02",
+          "isActive": false,
+          "associatedZones": [
+            "Z-07",
+            "Z-08",
+            "Z-09"
+          ],
+          "associatedZoneGeoids": [
+            "01097000200",
+            "01097001001",
+            "01097000401"
+          ]
+        },
+        {
+          "displayId": "T-03",
+          "towerId": "tower_03",
+          "isActive": false,
+          "associatedZones": [
+            "Z-05",
+            "Z-04",
+            "Z-10"
+          ],
+          "associatedZoneGeoids": [
+            "01097000500",
+            "01097000600",
+            "01097000701"
+          ]
+        },
+        {
+          "displayId": "T-04",
+          "towerId": "tower_04",
+          "isActive": false,
+          "associatedZones": [
+            "Z-11",
+            "Z-12",
+            "Z-13"
+          ],
+          "associatedZoneGeoids": [
+            "01097000702",
+            "01097000802",
+            "01097000801"
+          ]
+        },
+        {
+          "displayId": "T-05",
+          "towerId": "tower_05",
+          "isActive": false,
+          "associatedZones": [
+            "Z-14",
+            "Z-15",
+            "Z-16"
+          ],
+          "associatedZoneGeoids": [
+            "01097000901",
+            "01097000902",
+            "01097002502"
+          ]
+        },
+        {
+          "displayId": "T-06",
+          "towerId": "tower_06",
+          "isActive": false,
+          "associatedZones": [
+            "Z-17",
+            "Z-18",
+            "Z-19"
+          ],
+          "associatedZoneGeoids": [
+            "01097000903",
+            "01097001002",
+            "01097001302"
+          ]
+        },
+        {
+          "displayId": "T-07",
+          "towerId": "tower_07",
+          "isActive": false,
+          "associatedZones": [
+            "Z-01",
+            "Z-20",
+            "Z-21"
+          ],
+          "associatedZoneGeoids": [
+            "01097001100",
+            "01097001400",
+            "01097002400"
+          ]
+        },
+        {
+          "displayId": "T-08",
+          "towerId": "tower_08",
+          "isActive": false,
+          "associatedZones": [
+            "Z-22",
+            "Z-23"
+          ],
+          "associatedZoneGeoids": [
+            "01097002302",
+            "01097002501"
+          ]
+        }
+      ],
+      "zoneStatuses": [
+        {
+          "zone": "Z-02",
+          "geoid": "01003010707",
+          "status": "Pending"
+        },
+        {
+          "zone": "Z-07",
+          "geoid": "01097000200",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-09",
+          "geoid": "01097000401",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-06",
+          "geoid": "01097000402",
+          "status": "Pending"
+        },
+        {
+          "zone": "Z-05",
+          "geoid": "01097000500",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-04",
+          "geoid": "01097000600",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-10",
+          "geoid": "01097000701",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-11",
+          "geoid": "01097000702",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-13",
+          "geoid": "01097000801",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-12",
+          "geoid": "01097000802",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-14",
+          "geoid": "01097000901",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-15",
+          "geoid": "01097000902",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-17",
+          "geoid": "01097000903",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-08",
+          "geoid": "01097001001",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-18",
+          "geoid": "01097001002",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-01",
+          "geoid": "01097001100",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-03",
+          "geoid": "01097001200",
+          "status": "Pending"
+        },
+        {
+          "zone": "Z-19",
+          "geoid": "01097001302",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-20",
+          "geoid": "01097001400",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-22",
+          "geoid": "01097002302",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-21",
+          "geoid": "01097002400",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-23",
+          "geoid": "01097002501",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-16",
+          "geoid": "01097002502",
+          "status": "Unreached"
+        }
+      ]
+    }
+  },
+  "reset": {
+    "game": {
+      "phase": "PreCrisis",
+      "turn": 1,
+      "lastPlayerAction": "VERIFY-01 after reset",
+      "summaryGeneratedAt": "2026-12-17 15:23"
+    },
+    "risk": {
+      "totalZones": 23,
+      "criticalZones": 2,
+      "highRiskZones": 5,
+      "topRiskZones": [
+        {
+          "displayId": "Z-01",
+          "geoid": "01097001100",
+          "population": 2153,
+          "riskLevel": "Critical",
+          "riskScore": 0.7319999933242798
+        },
+        {
+          "displayId": "Z-02",
+          "geoid": "01003010707",
+          "population": 5905,
+          "riskLevel": "Critical",
+          "riskScore": 0.7279999852180481
+        },
+        {
+          "displayId": "Z-03",
+          "geoid": "01097001200",
+          "population": 2318,
+          "riskLevel": "High",
+          "riskScore": 0.6859999895095825
+        },
+        {
+          "displayId": "Z-04",
+          "geoid": "01097000600",
+          "population": 1452,
+          "riskLevel": "High",
+          "riskScore": 0.6729999780654907
+        },
+        {
+          "displayId": "Z-05",
+          "geoid": "01097000500",
+          "population": 1291,
+          "riskLevel": "High",
+          "riskScore": 0.6700000166893005
+        }
+      ]
+    },
+    "floodImpact": {
+      "floodActive": true,
+      "totalZones": 23,
+      "floodedZones": 13,
+      "affectedPopulation": 16008,
+      "estimatedDamage": 10393943,
+      "topLiveRiskZones": [
+        {
+          "displayId": "Z-02",
+          "geoid": "01003010707",
+          "population": 5905,
+          "riskLevel": "Critical",
+          "liveFloodRisk": 1,
+          "floodedFraction": 1,
+          "affectedPopulation": 5905,
+          "estimatedDamage": 2959500.25
+        },
+        {
+          "displayId": "Z-03",
+          "geoid": "01097001200",
+          "population": 2318,
+          "riskLevel": "Critical",
+          "liveFloodRisk": 0.9729999899864197,
+          "floodedFraction": 0.9739999771118164,
+          "affectedPopulation": 2257,
+          "estimatedDamage": 2909583.25
+        },
+        {
+          "displayId": "Z-04",
+          "geoid": "01097000600",
+          "population": 1452,
+          "riskLevel": "Critical",
+          "liveFloodRisk": 0.9369999766349792,
+          "floodedFraction": 0.9039999842643738,
+          "affectedPopulation": 1312,
+          "estimatedDamage": 797192.3125
+        },
+        {
+          "displayId": "Z-06",
+          "geoid": "01097000402",
+          "population": 861,
+          "riskLevel": "Critical",
+          "liveFloodRisk": 0.9229999780654907,
+          "floodedFraction": 0.890999972820282,
+          "affectedPopulation": 767,
+          "estimatedDamage": 432536.375
+        },
+        {
+          "displayId": "Z-01",
+          "geoid": "01097001100",
+          "population": 2153,
+          "riskLevel": "Critical",
+          "liveFloodRisk": 0.8980000019073486,
+          "floodedFraction": 0.7879999876022339,
+          "affectedPopulation": 1698,
+          "estimatedDamage": 930778.875
+        }
+      ]
+    },
+    "shelters": {
+      "activeShelters": 1,
+      "maxShelters": 2,
+      "shelters": [
+        {
+          "displayId": "S-01",
+          "shelterId": "54bd8056b75943a89bc878caa992d562",
+          "shelterType": "Community Shelter",
+          "capacity": 250,
+          "associatedZones": [
+            "Z-17",
+            "Z-15",
+            "Z-18",
+            "Z-20",
+            "Z-23",
+            "Z-19",
+            "Z-21",
+            "Z-08",
+            "Z-14"
+          ],
+          "associatedZoneGeoids": [
+            "01097000903",
+            "01097000902",
+            "01097001002",
+            "01097001400",
+            "01097002501",
+            "01097001302",
+            "01097002400",
+            "01097001001",
+            "01097000901"
+          ]
+        }
+      ]
+    },
+    "evacuation": {
+      "previewActive": true,
+      "availableRoutes": 8,
+      "selectedRoutes": 1,
+      "totalEvacuatedPopulation": 250,
+      "routes": [
+        {
+          "displayId": "E-01",
+          "routeId": "01097000902_to_54bd8056b75943a89bc878caa992d562",
+          "sourceZone": "Z-15",
+          "sourceZoneGeoid": "01097000902",
+          "sourceZonePopulation": 1843,
+          "destinationShelter": "S-01",
+          "destinationShelterId": "54bd8056b75943a89bc878caa992d562",
+          "destinationShelterCapacity": 250,
+          "estimatedRemainingShelterCapacity": 0,
+          "estimatedProspectiveEvacuees": 0,
+          "isSelected": true,
+          "distanceTiles": 8,
+          "evacuatedPopulation": 250,
+          "evacuationMitigation": 0.13600000739097595,
+          "remainingPopulationAfterEvacuation": 1593
+        },
+        {
+          "displayId": "E-02",
+          "routeId": "01097001002_to_54bd8056b75943a89bc878caa992d562",
+          "sourceZone": "Z-18",
+          "sourceZoneGeoid": "01097001002",
+          "sourceZonePopulation": 1495,
+          "destinationShelter": "S-01",
+          "destinationShelterId": "54bd8056b75943a89bc878caa992d562",
+          "destinationShelterCapacity": 250,
+          "estimatedRemainingShelterCapacity": 0,
+          "estimatedProspectiveEvacuees": 0,
+          "isSelected": false,
+          "distanceTiles": 14,
+          "evacuatedPopulation": 0,
+          "evacuationMitigation": 0,
+          "remainingPopulationAfterEvacuation": 1495
+        },
+        {
+          "displayId": "E-03",
+          "routeId": "01097001400_to_54bd8056b75943a89bc878caa992d562",
+          "sourceZone": "Z-20",
+          "sourceZoneGeoid": "01097001400",
+          "sourceZonePopulation": 2242,
+          "destinationShelter": "S-01",
+          "destinationShelterId": "54bd8056b75943a89bc878caa992d562",
+          "destinationShelterCapacity": 250,
+          "estimatedRemainingShelterCapacity": 0,
+          "estimatedProspectiveEvacuees": 0,
+          "isSelected": false,
+          "distanceTiles": 17,
+          "evacuatedPopulation": 0,
+          "evacuationMitigation": 0,
+          "remainingPopulationAfterEvacuation": 2242
+        },
+        {
+          "displayId": "E-04",
+          "routeId": "01097002501_to_54bd8056b75943a89bc878caa992d562",
+          "sourceZone": "Z-23",
+          "sourceZoneGeoid": "01097002501",
+          "sourceZonePopulation": 3614,
+          "destinationShelter": "S-01",
+          "destinationShelterId": "54bd8056b75943a89bc878caa992d562",
+          "destinationShelterCapacity": 250,
+          "estimatedRemainingShelterCapacity": 0,
+          "estimatedProspectiveEvacuees": 0,
+          "isSelected": false,
+          "distanceTiles": 16,
+          "evacuatedPopulation": 0,
+          "evacuationMitigation": 0,
+          "remainingPopulationAfterEvacuation": 3614
+        },
+        {
+          "displayId": "E-05",
+          "routeId": "01097001302_to_54bd8056b75943a89bc878caa992d562",
+          "sourceZone": "Z-19",
+          "sourceZoneGeoid": "01097001302",
+          "sourceZonePopulation": 2421,
+          "destinationShelter": "S-01",
+          "destinationShelterId": "54bd8056b75943a89bc878caa992d562",
+          "destinationShelterCapacity": 250,
+          "estimatedRemainingShelterCapacity": 0,
+          "estimatedProspectiveEvacuees": 0,
+          "isSelected": false,
+          "distanceTiles": 18,
+          "evacuatedPopulation": 0,
+          "evacuationMitigation": 0,
+          "remainingPopulationAfterEvacuation": 2421
+        },
+        {
+          "displayId": "E-06",
+          "routeId": "01097002400_to_54bd8056b75943a89bc878caa992d562",
+          "sourceZone": "Z-21",
+          "sourceZoneGeoid": "01097002400",
+          "sourceZonePopulation": 3420,
+          "destinationShelter": "S-01",
+          "destinationShelterId": "54bd8056b75943a89bc878caa992d562",
+          "destinationShelterCapacity": 250,
+          "estimatedRemainingShelterCapacity": 0,
+          "estimatedProspectiveEvacuees": 0,
+          "isSelected": false,
+          "distanceTiles": 21,
+          "evacuatedPopulation": 0,
+          "evacuationMitigation": 0,
+          "remainingPopulationAfterEvacuation": 3420
+        },
+        {
+          "displayId": "E-07",
+          "routeId": "01097001001_to_54bd8056b75943a89bc878caa992d562",
+          "sourceZone": "Z-08",
+          "sourceZoneGeoid": "01097001001",
+          "sourceZonePopulation": 1322,
+          "destinationShelter": "S-01",
+          "destinationShelterId": "54bd8056b75943a89bc878caa992d562",
+          "destinationShelterCapacity": 250,
+          "estimatedRemainingShelterCapacity": 0,
+          "estimatedProspectiveEvacuees": 0,
+          "isSelected": false,
+          "distanceTiles": 20,
+          "evacuatedPopulation": 0,
+          "evacuationMitigation": 0,
+          "remainingPopulationAfterEvacuation": 1322
+        },
+        {
+          "displayId": "E-08",
+          "routeId": "01097000901_to_54bd8056b75943a89bc878caa992d562",
+          "sourceZone": "Z-14",
+          "sourceZoneGeoid": "01097000901",
+          "sourceZonePopulation": 1437,
+          "destinationShelter": "S-01",
+          "destinationShelterId": "54bd8056b75943a89bc878caa992d562",
+          "destinationShelterCapacity": 250,
+          "estimatedRemainingShelterCapacity": 0,
+          "estimatedProspectiveEvacuees": 0,
+          "isSelected": false,
+          "distanceTiles": 24,
+          "evacuatedPopulation": 0,
+          "evacuationMitigation": 0,
+          "remainingPopulationAfterEvacuation": 1437
+        }
+      ]
+    },
+    "communication": {
+      "activeTowers": 1,
+      "warnedZones": 0,
+      "pendingZones": 3,
+      "unreachedZones": 20,
+      "towers": [
+        {
+          "displayId": "T-01",
+          "towerId": "tower_01",
+          "isActive": true,
+          "associatedZones": [
+            "Z-02",
+            "Z-03",
+            "Z-06"
+          ],
+          "associatedZoneGeoids": [
+            "01003010707",
+            "01097001200",
+            "01097000402"
+          ]
+        },
+        {
+          "displayId": "T-02",
+          "towerId": "tower_02",
+          "isActive": false,
+          "associatedZones": [
+            "Z-07",
+            "Z-08",
+            "Z-09"
+          ],
+          "associatedZoneGeoids": [
+            "01097000200",
+            "01097001001",
+            "01097000401"
+          ]
+        },
+        {
+          "displayId": "T-03",
+          "towerId": "tower_03",
+          "isActive": false,
+          "associatedZones": [
+            "Z-05",
+            "Z-04",
+            "Z-10"
+          ],
+          "associatedZoneGeoids": [
+            "01097000500",
+            "01097000600",
+            "01097000701"
+          ]
+        },
+        {
+          "displayId": "T-04",
+          "towerId": "tower_04",
+          "isActive": false,
+          "associatedZones": [
+            "Z-11",
+            "Z-12",
+            "Z-13"
+          ],
+          "associatedZoneGeoids": [
+            "01097000702",
+            "01097000802",
+            "01097000801"
+          ]
+        },
+        {
+          "displayId": "T-05",
+          "towerId": "tower_05",
+          "isActive": false,
+          "associatedZones": [
+            "Z-14",
+            "Z-15",
+            "Z-16"
+          ],
+          "associatedZoneGeoids": [
+            "01097000901",
+            "01097000902",
+            "01097002502"
+          ]
+        },
+        {
+          "displayId": "T-06",
+          "towerId": "tower_06",
+          "isActive": false,
+          "associatedZones": [
+            "Z-17",
+            "Z-18",
+            "Z-19"
+          ],
+          "associatedZoneGeoids": [
+            "01097000903",
+            "01097001002",
+            "01097001302"
+          ]
+        },
+        {
+          "displayId": "T-07",
+          "towerId": "tower_07",
+          "isActive": false,
+          "associatedZones": [
+            "Z-01",
+            "Z-20",
+            "Z-21"
+          ],
+          "associatedZoneGeoids": [
+            "01097001100",
+            "01097001400",
+            "01097002400"
+          ]
+        },
+        {
+          "displayId": "T-08",
+          "towerId": "tower_08",
+          "isActive": false,
+          "associatedZones": [
+            "Z-22",
+            "Z-23"
+          ],
+          "associatedZoneGeoids": [
+            "01097002302",
+            "01097002501"
+          ]
+        }
+      ],
+      "zoneStatuses": [
+        {
+          "zone": "Z-02",
+          "geoid": "01003010707",
+          "status": "Pending"
+        },
+        {
+          "zone": "Z-07",
+          "geoid": "01097000200",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-09",
+          "geoid": "01097000401",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-06",
+          "geoid": "01097000402",
+          "status": "Pending"
+        },
+        {
+          "zone": "Z-05",
+          "geoid": "01097000500",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-04",
+          "geoid": "01097000600",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-10",
+          "geoid": "01097000701",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-11",
+          "geoid": "01097000702",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-13",
+          "geoid": "01097000801",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-12",
+          "geoid": "01097000802",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-14",
+          "geoid": "01097000901",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-15",
+          "geoid": "01097000902",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-17",
+          "geoid": "01097000903",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-08",
+          "geoid": "01097001001",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-18",
+          "geoid": "01097001002",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-01",
+          "geoid": "01097001100",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-03",
+          "geoid": "01097001200",
+          "status": "Pending"
+        },
+        {
+          "zone": "Z-19",
+          "geoid": "01097001302",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-20",
+          "geoid": "01097001400",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-22",
+          "geoid": "01097002302",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-21",
+          "geoid": "01097002400",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-23",
+          "geoid": "01097002501",
+          "status": "Unreached"
+        },
+        {
+          "zone": "Z-16",
+          "geoid": "01097002502",
+          "status": "Unreached"
+        }
+      ]
+    }
+  },
+  "eventCounts": {
+    "steps": 1,
+    "resets": 1,
+    "impactRefresh": 2
+  }
+}

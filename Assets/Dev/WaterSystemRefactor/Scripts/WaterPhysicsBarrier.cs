@@ -42,6 +42,9 @@ public sealed class WaterPhysicsBarrier
         return TrySetBarrier(simX, simY, height, seepage, _blockedY, _barrierHeightY, _seepageY, "Y");
     }
 
+    internal bool CanSetBarrier(int simX, int simY, float height, float seepage = 0f) =>
+        IsInBounds(simX, simY) && IsFinitePositive(height) && IsFiniteNonNegative(seepage);
+
     public bool TryClearBarrierX(int simX, int simY)
     {
         return TryClearBarrier(simX, simY, _blockedX, _barrierHeightX, _seepageX, "X");

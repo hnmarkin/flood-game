@@ -1,0 +1,920 @@
+batch,path,previous_path,change,kind,added,deleted,verification,status
+P4,Assets/Dark UI.meta,Assets/Dev/Ash_dev/ash_dev_scripts.meta,R077,metadata,1,1,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Mockups/top-resource-bar.html,,A,documentation,297,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Mockups/top-resource-bar.html.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-05-28-minimap-panel-and-controller.md,,A,documentation,1,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-05-28-minimap-panel-and-controller.md.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-05-29-top-resource-bar-styling.md,,A,documentation,3,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-05-29-top-resource-bar-styling.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-06-25-zone-baseline-risk-controller.md,,A,documentation,3,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-06-25-zone-baseline-risk-controller.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-06-28-advisor-panel-controller.md,,A,documentation,3,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-06-28-advisor-panel-controller.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-06-28-high-risk-manager.md,,A,documentation,3,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-06-28-high-risk-manager.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-06-29-hud-panel-controls-and-alerts.md,,A,documentation,5,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-06-29-hud-panel-controls-and-alerts.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-07-09-live-flood-impact-controller.md,,A,documentation,3,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-07-09-live-flood-impact-controller.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-07-09-zone-risk-overlay.md,,A,documentation,3,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-07-09-zone-risk-overlay.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-07-13-shelter-candidate-controller.md,,A,documentation,3,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-07-13-shelter-candidate-controller.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-07-15-shelter-placement-mitigation.md,,A,documentation,3,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-07-15-shelter-placement-mitigation.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-07-16-inventory-shelter-ghost-debug.md,,A,documentation,3,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-07-16-inventory-shelter-ghost-debug.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-07-17-evacuation-controller.md,,A,documentation,3,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-07-17-evacuation-controller.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-07-24-evacuation-route-visuals.md,,A,documentation,3,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-07-24-evacuation-route-visuals.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-07-24-preparation-cards-controller.md,,A,documentation,1,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-07-24-preparation-cards-controller.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-08-08-evacuation-route-visual-debug.md,,A,documentation,3,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-08-08-evacuation-route-visual-debug.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-08-09-simple-evacuation-route-preview.md,,A,documentation,3,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-08-09-simple-evacuation-route-preview.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-08-10-associated-zone-evacuation-routes.md,,A,documentation,1,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-08-10-associated-zone-evacuation-routes.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-08-10-minimal-evacuation-route-prototype.md,,A,documentation,1,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-08-10-minimal-evacuation-route-prototype.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-08-11-all-active-shelter-evacuation-routes.md,,A,documentation,1,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-08-11-all-active-shelter-evacuation-routes.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-08-11-evacuation-route-hover-select.md,,A,documentation,3,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-08-11-evacuation-route-hover-select.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-08-11-evacuation-route-tooltip.md,,A,documentation,3,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-08-11-evacuation-route-tooltip.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-08-11-hud-collapse-bindings.md,,A,documentation,3,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-08-11-hud-collapse-bindings.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-08-12-communication-tower-controller.md,,A,documentation,1,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-08-12-communication-tower-controller.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-08-12-map-hover-tooltips.md,,A,documentation,1,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-08-12-map-hover-tooltips.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-08-24-communication-panel-controller.md,,A,documentation,5,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-08-24-communication-panel-controller.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-08-31-game-state-summary-builder.md,,A,documentation,3,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-08-31-game-state-summary-builder.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-09-03-evacuation-controller-refinement.md,,A,documentation,3,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-09-03-evacuation-controller-refinement.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-09-04-advisor-panel-link.md,,A,documentation,1,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-09-04-advisor-panel-link.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-09-11-opening-gameplay-sequence.md,,A,documentation,3,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-09-11-opening-gameplay-sequence.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-09-13-route-resourcebar-runtime.md,,A,documentation,3,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-09-13-route-resourcebar-runtime.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-09-13-ui-intro-outro-sequence.md,,A,documentation,3,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-09-13-ui-intro-outro-sequence.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-10-01-dev-shelter-refactor.md,,A,documentation,1,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-10-01-dev-shelter-refactor.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-10-12-barrier-controller-stage-2.md,,A,documentation,13,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-10-12-barrier-controller-stage-2.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-10-12-flood-impact-validator.md,,A,documentation,7,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-10-12-flood-impact-validator.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-10-12-zone-controller-stage-1.md,,A,documentation,9,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-10-12-zone-controller-stage-1.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-10-14-ui-navigation-stage-1.md,,A,documentation,1,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/2026-10-14-ui-navigation-stage-1.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/CommunicationSystem_HelperFilenameCleanup.md,,A,documentation,103,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/CommunicationSystem_HelperFilenameCleanup.md.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/CommunicationSystem_StageC1_DependencyAudit.md,,A,documentation,472,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/CommunicationSystem_StageC1_DependencyAudit.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/CommunicationSystem_StageC2_GenerationStateExtraction.md,,A,documentation,158,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/CommunicationSystem_StageC2_GenerationStateExtraction.md.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/CommunicationSystem_StageC3_VisualInputPresentationExtraction.md,,A,documentation,185,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/CommunicationSystem_StageC3_VisualInputPresentationExtraction.md.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/CommunicationSystem_StageC4_PublicControllerMigration.md,,A,documentation,228,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/CommunicationSystem_StageC4_PublicControllerMigration.md.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/CommunicationSystem_StageC5_FinalArchitectureAndRetirement.md,,A,documentation,268,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/CommunicationSystem_StageC5_FinalArchitectureAndRetirement.md.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/EvacuationSystem_StageE1_DependencyAudit.md,,A,documentation,577,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/EvacuationSystem_StageE1_DependencyAudit.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/EvacuationSystem_StageE2_RouteGenerationPathfindingExtraction.md,,A,documentation,212,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/EvacuationSystem_StageE2_RouteGenerationPathfindingExtraction.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/EvacuationSystem_StageE3_StateMitigationExtraction.md,,A,documentation,233,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/EvacuationSystem_StageE3_StateMitigationExtraction.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/EvacuationSystem_StageE4_InputPresentationExtraction.md,,A,documentation,230,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/EvacuationSystem_StageE4_InputPresentationExtraction.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/EvacuationSystem_StageE5_FinalArchitectureAndLegacyReview.md,,A,documentation,396,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/EvacuationSystem_StageE5_FinalArchitectureAndLegacyReview.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ShelterSystem_Legacy_Dependency_Audit.md,,A,documentation,154,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ShelterSystem_Legacy_Dependency_Audit.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ShelterSystem_StageS1_SharedDataExtraction.md,,A,documentation,18,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ShelterSystem_StageS1_SharedDataExtraction.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ShelterSystem_StageS2_ResourceBarMigration.md,,A,documentation,22,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ShelterSystem_StageS2_ResourceBarMigration.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ShelterSystem_StageS3_LegacySceneRetirement.md,,A,documentation,42,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ShelterSystem_StageS3_LegacySceneRetirement.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ShelterSystem_StageS4_LegacyScriptRemoval.md,,A,documentation,27,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ShelterSystem_StageS4_LegacyScriptRemoval.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Audit_A_Outline_Dependencies.md,,A,documentation,69,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Audit_A_Outline_Dependencies.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage1_Renderer_Extraction.md,,A,documentation,17,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage1_Renderer_Extraction.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage2_Controller_Integration.md,,A,documentation,61,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage2_Controller_Integration.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage3_Hover_Migration.md,,A,documentation,33,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage3_Hover_Migration.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage4A_HighRiskManager_Migration.md,,A,documentation,17,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage4A_HighRiskManager_Migration.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage4B_FloodImpactOverlayManager_Migration.md,,A,documentation,15,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage4B_FloodImpactOverlayManager_Migration.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage4C_CommunicationTowerController_Migration.md,,A,documentation,17,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage4C_CommunicationTowerController_Migration.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage4D_ShelterPresentation_Migration.md,,A,documentation,23,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage4D_ShelterPresentation_Migration.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage4E_ZoneBaselineRiskController_Migration.md,,A,documentation,19,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage4E_ZoneBaselineRiskController_Migration.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5A_Legacy_Dependency_Audit.md,,A,documentation,334,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5A_Legacy_Dependency_Audit.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5B_SharedOutlineContracts.md,,A,documentation,19,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5B_SharedOutlineContracts.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5C_LegacyConsumerFieldCleanup.md,,A,documentation,32,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5C_LegacyConsumerFieldCleanup.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5D1_RendererOwnership.md,,A,documentation,71,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5D1_RendererOwnership.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5D2_RendererBridgeRemoval.md,,A,documentation,76,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5D2_RendererBridgeRemoval.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5E1_HoverInputExtraction.md,,A,documentation,99,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5E1_HoverInputExtraction.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5E2_VisibilityPolicyMigration.md,,A,documentation,100,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5E2_VisibilityPolicyMigration.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5FG_LegacyOutlineRetirement.md,,A,documentation,93,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5FG_LegacyOutlineRetirement.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5H1_FloodImpactZoneMigration.md,,A,documentation,70,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5H1_FloodImpactZoneMigration.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5H23_BaselineCommunicationMigration.md,,A,documentation,99,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5H23_BaselineCommunicationMigration.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5H45_EvacuationShelterMigration.md,,A,documentation,116,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5H45_EvacuationShelterMigration.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5I12_BarrierControlsMigration.md,,A,documentation,110,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5I12_BarrierControlsMigration.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5I34_BarrierEventsAndRetirementAudit.md,,A,documentation,159,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5I34_BarrierEventsAndRetirementAudit.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5J12_FinalDependencies.md,,A,documentation,163,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5J12_FinalDependencies.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5J34_FinalStampRetirement.md,,A,documentation,125,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5J34_FinalStampRetirement.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5J3A_StartupGridSafety.md,,A,documentation,74,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5J3A_StartupGridSafety.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5J4_FinalLegacyRetirement.md,,A,documentation,109,0,Check claims against current files; do not inherit historical test sign-off,Reviewed
+DOC,Assets/Dev/AgentRef/Records/ZoneSystem_Stage5J4_FinalLegacyRetirement.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Ash_dev/Pixel_Font/PixelifySans-VariableFont_wght SDF.asset,Assets/Dev/Old_UI_Ref/Fonts/PixelifySans-VariableFont_wght SDF.asset,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+D1,Assets/Dev/Ash_dev/Pixel_Font/PixelifySans-VariableFont_wght SDF.asset.meta,Assets/Dev/Old_UI_Ref/Fonts/PixelifySans-VariableFont_wght SDF.asset.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Ash_dev/Pixel_Font/PixelifySans-VariableFont_wght.ttf,Assets/Dev/Old_UI_Ref/Fonts/PixelifySans-VariableFont_wght.ttf,R100,asset-or-config,-,-,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Ash_dev/Pixel_Font/PixelifySans-VariableFont_wght.ttf.meta,Assets/Dev/Old_UI_Ref/Fonts/PixelifySans-VariableFont_wght.ttf.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Ash_dev/Pixel_Font/PublicPixel SDF.asset,,M,asset-or-config,1157,9,"Check scoped bindings, configuration or import results",Reviewed
+D1,Assets/Dev/Ash_dev/ReadME.md,,A,asset-or-config,49,0,"Check scoped bindings, configuration or import results",Reviewed
+D1,Assets/Dev/Ash_dev/ReadME.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Ash_dev/ash_prefabs/LightningPrefabs.meta,Assets/Dev/Ash_dev/dev_imgs.meta,R077,metadata,1,1,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P1,Assets/Dev/Ash_dev/ash_prefabs/LightningPrefabs/LightningStrikePrefab_01.prefab,Assets/Dev/Ash_dev/ash_prefabs/LightningStrikePrefab_01.prefab,R100,scene-or-prefab,0,0,Inspect serialized changes and native scene wiring,Reviewed
+P1,Assets/Dev/Ash_dev/ash_prefabs/LightningPrefabs/LightningStrikePrefab_01.prefab.meta,Assets/Dev/Ash_dev/ash_prefabs/LightningStrikePrefab_01.prefab.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P1,Assets/Dev/Ash_dev/ash_prefabs/LightningPrefabs/LightningStrikePrefab_02.prefab,Assets/Dev/Ash_dev/ash_prefabs/LightningStrikePrefab_02.prefab,R100,scene-or-prefab,0,0,Inspect serialized changes and native scene wiring,Reviewed
+P1,Assets/Dev/Ash_dev/ash_prefabs/LightningPrefabs/LightningStrikePrefab_02.prefab.meta,Assets/Dev/Ash_dev/ash_prefabs/LightningStrikePrefab_02.prefab.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P1,Assets/Dev/Ash_dev/ash_prefabs/PF_RiskWarningMarker.prefab,,A,scene-or-prefab,299,0,Inspect serialized changes and native scene wiring,Reviewed
+P1,Assets/Dev/Ash_dev/ash_prefabs/PF_RiskWarningMarker.prefab.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P1,Assets/Dev/Ash_dev/ash_prefabs/PF_ShelterGhost.prefab,,A,scene-or-prefab,89,0,Inspect serialized changes and native scene wiring,Reviewed
+P1,Assets/Dev/Ash_dev/ash_prefabs/PF_ShelterGhost.prefab.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P1,Assets/Dev/Ash_dev/ash_prefabs/PlacedShelter_Prefab.prefab,,A,scene-or-prefab,89,0,Inspect serialized changes and native scene wiring,Reviewed
+P1,Assets/Dev/Ash_dev/ash_prefabs/PlacedShelter_Prefab.prefab.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Ash_dev/ash_prefabs/ZoneLineMaterial.mat,,A,asset-or-config,143,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Ash_dev/ash_prefabs/ZoneLineMaterial.mat.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Ash_dev/dev_imgs/NpcScripts/NpcIntroOnStart.cs,,D,code,0,68,Read bounded diff and relevant callers,Reviewed
+D1,Assets/Dev/Ash_dev/dev_imgs/NpcScripts/NpcIntroOnStart.cs.meta,,D,metadata,0,2,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Ash_dev/dev_imgs/NpcScripts/NpcOutroOnEnd.cs,,D,code,0,88,Read bounded diff and relevant callers,Reviewed
+D1,Assets/Dev/Ash_dev/dev_imgs/NpcScripts/NpcOutroOnEnd.cs.meta,,D,metadata,0,2,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Ash_dev/dev_imgs/UI_imgs/UI buttons.meta,,D,metadata,0,8,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Ash_dev/dev_imgs/UI_imgs/UI buttons/Blue_Button_01.png,,D,asset-or-config,0,3,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Ash_dev/dev_imgs/UI_imgs/UI buttons/Exit_Button_03.png,,D,asset-or-config,0,3,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Ash_dev/dev_video/ExampleVideo.mp4,Assets/Dev/Ash_dev/dev_video/Preparing for Severe Weather - The University of Alabama_1080p.mp4,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Ash_dev/dev_video/ExampleVideo.mp4.meta,Assets/Dev/Ash_dev/dev_video/Preparing for Severe Weather - The University of Alabama_1080p.mp4.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+B1,Assets/Dev/Dev_BarrierSystem.meta,Assets/Dev/Ash_dev/dev_imgs/NpcScripts.meta,R077,metadata,1,1,"Compare GUID ownership, rename identity and serialized references",Reviewed
+B1,Assets/Dev/Dev_BarrierSystem/AutomatedTesting.meta,Assets/Dev/Ash_dev/dev_imgs/UI_imgs.meta,R077,metadata,1,1,"Compare GUID ownership, rename identity and serialized references",Reviewed
+B1,Assets/Dev/Dev_BarrierSystem/AutomatedTesting/EditMode.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+B1,Assets/Dev/Dev_BarrierSystem/AutomatedTesting/EditMode/Editor.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+B1,Assets/Dev/Dev_BarrierSystem/AutomatedTesting/EditMode/Editor/BarrierPlacementStateTests.cs,,A,existing-test,86,0,Read bounded diff and relevant callers,Reviewed
+B1,Assets/Dev/Dev_BarrierSystem/AutomatedTesting/EditMode/Editor/BarrierPlacementStateTests.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+B1,Assets/Dev/Dev_BarrierSystem/Scripts.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+B1,Assets/Dev/Dev_BarrierSystem/Scripts/BarrierSystem.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+B1,Assets/Dev/Dev_BarrierSystem/Scripts/BarrierSystem/BarrierController.cs,,A,code,683,0,Read bounded diff and relevant callers,Reviewed
+B1,Assets/Dev/Dev_BarrierSystem/Scripts/BarrierSystem/BarrierController.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+B2,Assets/Dev/Dev_BarrierSystem/Scripts/BarrierSystem/BarrierPhysicsAdapter.cs,,A,code,239,0,Read bounded diff and relevant callers,Reviewed
+B2,Assets/Dev/Dev_BarrierSystem/Scripts/BarrierSystem/BarrierPhysicsAdapter.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+B2,Assets/Dev/Dev_BarrierSystem/Scripts/BarrierSystem/BarrierPlacementInput.cs,,A,code,47,0,Read bounded diff and relevant callers,Reviewed
+B2,Assets/Dev/Dev_BarrierSystem/Scripts/BarrierSystem/BarrierPlacementInput.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+B1,Assets/Dev/Dev_BarrierSystem/Scripts/BarrierSystem/BarrierPlacementState.cs,,A,code,194,0,Read bounded diff and relevant callers,Reviewed
+B1,Assets/Dev/Dev_BarrierSystem/Scripts/BarrierSystem/BarrierPlacementState.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+B1,Assets/Dev/Dev_BarrierSystem/Scripts/BarrierSystem/BarrierSystem.md,,A,asset-or-config,37,0,"Check scoped bindings, configuration or import results",Reviewed
+B1,Assets/Dev/Dev_BarrierSystem/Scripts/BarrierSystem/BarrierSystem.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+B2,Assets/Dev/Dev_BarrierSystem/Scripts/BarrierSystem/BarrierVisuals.cs,,A,code,103,0,Read bounded diff and relevant callers,Reviewed
+B2,Assets/Dev/Dev_BarrierSystem/Scripts/BarrierSystem/BarrierVisuals.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+C2,Assets/Dev/Dev_CommunicationSystem.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+C2,Assets/Dev/Dev_CommunicationSystem/CommunicationController.cs,,A,code,558,0,Read bounded diff and relevant callers,Reviewed
+C2,Assets/Dev/Dev_CommunicationSystem/CommunicationController.cs.meta,Assets/Dev/Scripts/FloodDefenseBoxStamp.cs.meta,R075,metadata,2,2,"Compare GUID ownership, rename identity and serialized references",Reviewed
+C3,Assets/Dev/Dev_CommunicationSystem/CommunicationInputController.cs,,A,code,48,0,Read bounded diff and relevant callers,Reviewed
+C3,Assets/Dev/Dev_CommunicationSystem/CommunicationInputController.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+C3,Assets/Dev/Dev_CommunicationSystem/CommunicationPanelController.cs,,A,code,945,0,Read bounded diff and relevant callers,Reviewed
+C3,Assets/Dev/Dev_CommunicationSystem/CommunicationPanelController.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+C3,Assets/Dev/Dev_CommunicationSystem/CommunicationPresentation.cs,,A,code,215,0,Read bounded diff and relevant callers,Reviewed
+C3,Assets/Dev/Dev_CommunicationSystem/CommunicationPresentation.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+C1,Assets/Dev/Dev_CommunicationSystem/CommunicationState.cs,,A,code,138,0,Read bounded diff and relevant callers,Reviewed
+C1,Assets/Dev/Dev_CommunicationSystem/CommunicationState.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+C1,Assets/Dev/Dev_CommunicationSystem/CommunicationTowerGenerator.cs,,A,code,495,0,Read bounded diff and relevant callers,Reviewed
+C1,Assets/Dev/Dev_CommunicationSystem/CommunicationTowerGenerator.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+C3,Assets/Dev/Dev_CommunicationSystem/CommunicationTowerVisuals.cs,,A,code,121,0,Read bounded diff and relevant callers,Reviewed
+C3,Assets/Dev/Dev_CommunicationSystem/CommunicationTowerVisuals.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+E2,Assets/Dev/Dev_EvacuationSystem.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+E2,Assets/Dev/Dev_EvacuationSystem/EvacuationController.cs,,A,code,916,0,Read bounded diff and relevant callers,Reviewed
+E2,Assets/Dev/Dev_EvacuationSystem/EvacuationController.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+E3,Assets/Dev/Dev_EvacuationSystem/EvacuationInputController.cs,,A,code,47,0,Read bounded diff and relevant callers,Reviewed
+E3,Assets/Dev/Dev_EvacuationSystem/EvacuationInputController.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+E2,Assets/Dev/Dev_EvacuationSystem/EvacuationMitigationCalculator.cs,,A,code,160,0,Read bounded diff and relevant callers,Reviewed
+E2,Assets/Dev/Dev_EvacuationSystem/EvacuationMitigationCalculator.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+E1,Assets/Dev/Dev_EvacuationSystem/EvacuationPathfinder.cs,,A,code,318,0,Read bounded diff and relevant callers,Reviewed
+E1,Assets/Dev/Dev_EvacuationSystem/EvacuationPathfinder.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+E3,Assets/Dev/Dev_EvacuationSystem/EvacuationPresentation.cs,,A,code,136,0,Read bounded diff and relevant callers,Reviewed
+E3,Assets/Dev/Dev_EvacuationSystem/EvacuationPresentation.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+E1,Assets/Dev/Dev_EvacuationSystem/EvacuationRouteGenerator.cs,,A,code,371,0,Read bounded diff and relevant callers,Reviewed
+E1,Assets/Dev/Dev_EvacuationSystem/EvacuationRouteGenerator.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+E3,Assets/Dev/Dev_EvacuationSystem/EvacuationRouteTooltipController.cs,,A,code,245,0,Read bounded diff and relevant callers,Reviewed
+E3,Assets/Dev/Dev_EvacuationSystem/EvacuationRouteTooltipController.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+E3,Assets/Dev/Dev_EvacuationSystem/EvacuationRouteVisualizer.cs,,A,code,580,0,Read bounded diff and relevant callers,Reviewed
+E3,Assets/Dev/Dev_EvacuationSystem/EvacuationRouteVisualizer.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+E2,Assets/Dev/Dev_EvacuationSystem/EvacuationState.cs,,A,code,297,0,Read bounded diff and relevant callers,Reviewed
+E2,Assets/Dev/Dev_EvacuationSystem/EvacuationState.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+F2,Assets/Dev/Dev_Scripts/Editor.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+F2,Assets/Dev/Dev_Scripts/Editor/FloodImpactValidationWindow.cs,,A,code,788,0,Read bounded diff and relevant callers,Reviewed
+F2,Assets/Dev/Dev_Scripts/Editor/FloodImpactValidationWindow.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Dev_Scripts/UI_Scripts/QuizPopupController.cs,,D,code,0,207,Read bounded diff and relevant callers,Reviewed
+D1,Assets/Dev/Dev_Scripts/UI_Scripts/QuizPopupController.cs.meta,,D,metadata,0,2,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Dev_Scripts/UI_Scripts/QuizTestTrigger.cs,,D,code,0,42,Read bounded diff and relevant callers,Reviewed
+D1,Assets/Dev/Dev_Scripts/UI_Scripts/QuizTestTrigger.cs.meta,,D,metadata,0,2,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Dev_Scripts/UI_UXML_USS/UI Editor/Quiz.uss,,D,ui,0,42,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Dev_Scripts/UI_UXML_USS/UI Editor/Quiz.uxml,,D,ui,0,21,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Dev_Scripts/UI_UXML_USS/UI Editor/ScoringScene.uss,,D,ui,0,456,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Dev_Scripts/UI_UXML_USS/UI Editor/ScoringScene.uxml,,D,ui,0,186,"Check scoped bindings, configuration or import results",Reviewed
+S2,Assets/Dev/Dev_Shelter.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+S2,Assets/Dev/Dev_Shelter/Scripts.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+S2,Assets/Dev/Dev_Shelter/Scripts/PlacedShelterData.cs,,A,code,22,0,Read bounded diff and relevant callers,Reviewed
+S2,Assets/Dev/Dev_Shelter/Scripts/PlacedShelterData.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+S1,Assets/Dev/Dev_Shelter/Scripts/ShelterCandidateResolver.cs,,A,code,867,0,Read bounded diff and relevant callers,Reviewed
+S1,Assets/Dev/Dev_Shelter/Scripts/ShelterCandidateResolver.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+S2,Assets/Dev/Dev_Shelter/Scripts/ShelterController.cs,,A,code,822,0,Read bounded diff and relevant callers,Reviewed
+S2,Assets/Dev/Dev_Shelter/Scripts/ShelterController.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+S2,Assets/Dev/Dev_Shelter/Scripts/ShelterMetrics.cs,,A,code,177,0,Read bounded diff and relevant callers,Reviewed
+S2,Assets/Dev/Dev_Shelter/Scripts/ShelterMetrics.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+S2,Assets/Dev/Dev_Shelter/Scripts/ShelterPlacement.cs,,A,code,103,0,Read bounded diff and relevant callers,Reviewed
+S2,Assets/Dev/Dev_Shelter/Scripts/ShelterPlacement.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+S3,Assets/Dev/Dev_Shelter/Scripts/ShelterPlacementInput.cs,,A,code,83,0,Read bounded diff and relevant callers,Reviewed
+S3,Assets/Dev/Dev_Shelter/Scripts/ShelterPlacementInput.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+S3,Assets/Dev/Dev_Shelter/Scripts/ShelterPresentation.cs,,A,code,536,0,Read bounded diff and relevant callers,Reviewed
+S3,Assets/Dev/Dev_Shelter/Scripts/ShelterPresentation.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+S2,Assets/Dev/Dev_Shelter/Scripts/ShelterState.cs,,A,code,180,0,Read bounded diff and relevant callers,Reviewed
+S2,Assets/Dev/Dev_Shelter/Scripts/ShelterState.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+S1,Assets/Dev/Dev_Shelter/Scripts/ShelterTypeDefinition.cs,,A,code,13,0,Read bounded diff and relevant callers,Reviewed
+S1,Assets/Dev/Dev_Shelter/Scripts/ShelterTypeDefinition.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+S1,Assets/Dev/Dev_Shelter/Scripts/ShelterTypes.cs,,A,code,136,0,Read bounded diff and relevant callers,Reviewed
+S1,Assets/Dev/Dev_Shelter/Scripts/ShelterTypes.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+S2,Assets/Dev/Dev_Shelter/Shelter.md,,A,asset-or-config,44,0,"Check scoped bindings, configuration or import results",Reviewed
+S2,Assets/Dev/Dev_Shelter/Shelter.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+S2,Assets/Dev/Dev_Shelter/ShelterSystemRefactor.md,,A,asset-or-config,55,0,"Check scoped bindings, configuration or import results",Reviewed
+S2,Assets/Dev/Dev_Shelter/ShelterSystemRefactor.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Dev_UINavigation.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+U1,Assets/Dev/Dev_UINavigation/Dev_Setup.md,,A,asset-or-config,99,0,"Check scoped bindings, configuration or import results",Reviewed
+U1,Assets/Dev/Dev_UINavigation/Dev_Setup.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+U1,Assets/Dev/Dev_UINavigation/Scenes.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+U1,Assets/Dev/Dev_UINavigation/Scripts.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+U1,Assets/Dev/Dev_UINavigation/Scripts/ExtraInfoPanelController.cs,,A,code,57,0,Read bounded diff and relevant callers,Reviewed
+U1,Assets/Dev/Dev_UINavigation/Scripts/ExtraInfoPanelController.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+U1,Assets/Dev/Dev_UINavigation/Scripts/PreparationCardsPanelController.cs,,A,code,72,0,Read bounded diff and relevant callers,Reviewed
+U1,Assets/Dev/Dev_UINavigation/Scripts/PreparationCardsPanelController.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+U1,Assets/Dev/Dev_UINavigation/Scripts/UIManager.cs,,A,code,342,0,Read bounded diff and relevant callers,Reviewed
+U1,Assets/Dev/Dev_UINavigation/Scripts/UIManager.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+U1,Assets/Dev/Dev_UINavigation/Scripts/UIPanelId.cs,,A,code,14,0,Read bounded diff and relevant callers,Reviewed
+U1,Assets/Dev/Dev_UINavigation/Scripts/UIPanelId.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+U1,Assets/Dev/Dev_UINavigation/UI.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+U1,Assets/Dev/Dev_UINavigation/UI/Dev_SharedUIRoot.uss,,A,ui,22,0,"Check scoped bindings, configuration or import results",Reviewed
+U1,Assets/Dev/Dev_UINavigation/UI/Dev_SharedUIRoot.uss.meta,Assets/Dev/Dev_Scripts/UI_UXML_USS/UI Editor/Quiz.uss.meta,R087,metadata,3,3,"Compare GUID ownership, rename identity and serialized references",Reviewed
+U1,Assets/Dev/Dev_UINavigation/UI/Dev_SharedUIRoot.uxml,,A,ui,7,0,"Check scoped bindings, configuration or import results",Reviewed
+U1,Assets/Dev/Dev_UINavigation/UI/Dev_SharedUIRoot.uxml.meta,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/Card.uxml.meta,R086,metadata,2,2,"Compare GUID ownership, rename identity and serialized references",Reviewed
+Z2,Assets/Dev/Dev_ZoneSystem.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+Z2,Assets/Dev/Dev_ZoneSystem/AutomatedTesting.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+Z2,Assets/Dev/Dev_ZoneSystem/AutomatedTesting/EditMode.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+Z2,Assets/Dev/Dev_ZoneSystem/AutomatedTesting/EditMode/Editor.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+Z1,Assets/Dev/Dev_ZoneSystem/AutomatedTesting/EditMode/Editor/ZoneGeometryTests.cs,,A,existing-test,74,0,Read bounded diff and relevant callers,Reviewed
+Z1,Assets/Dev/Dev_ZoneSystem/AutomatedTesting/EditMode/Editor/ZoneGeometryTests.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+Z2,Assets/Dev/Dev_ZoneSystem/Scripts.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+Z2,Assets/Dev/Dev_ZoneSystem/Scripts/ZoneSystem.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+Z3,Assets/Dev/Dev_ZoneSystem/Scripts/ZoneSystem/TileOutlineRequest.cs,,A,code,13,0,Read bounded diff and relevant callers,Reviewed
+Z3,Assets/Dev/Dev_ZoneSystem/Scripts/ZoneSystem/TileOutlineRequest.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+Z1,Assets/Dev/Dev_ZoneSystem/Scripts/ZoneSystem/ZoneBoundaryEdge.cs,,A,code,79,0,Read bounded diff and relevant callers,Reviewed
+Z1,Assets/Dev/Dev_ZoneSystem/Scripts/ZoneSystem/ZoneBoundaryEdge.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+Z2,Assets/Dev/Dev_ZoneSystem/Scripts/ZoneSystem/ZoneController.cs,,A,code,495,0,Read bounded diff and relevant callers,Reviewed
+Z2,Assets/Dev/Dev_ZoneSystem/Scripts/ZoneSystem/ZoneController.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+Z1,Assets/Dev/Dev_ZoneSystem/Scripts/ZoneSystem/ZoneGeometry.cs,,A,code,116,0,Read bounded diff and relevant callers,Reviewed
+Z1,Assets/Dev/Dev_ZoneSystem/Scripts/ZoneSystem/ZoneGeometry.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+Z3,Assets/Dev/Dev_ZoneSystem/Scripts/ZoneSystem/ZoneHoverInputController.cs,,A,code,108,0,Read bounded diff and relevant callers,Reviewed
+Z3,Assets/Dev/Dev_ZoneSystem/Scripts/ZoneSystem/ZoneHoverInputController.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+Z1,Assets/Dev/Dev_ZoneSystem/Scripts/ZoneSystem/ZoneIndex.cs,,A,code,159,0,Read bounded diff and relevant callers,Reviewed
+Z1,Assets/Dev/Dev_ZoneSystem/Scripts/ZoneSystem/ZoneIndex.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+Z3,Assets/Dev/Dev_ZoneSystem/Scripts/ZoneSystem/ZoneOutlineRenderer.cs,,A,code,334,0,Read bounded diff and relevant callers,Reviewed
+Z3,Assets/Dev/Dev_ZoneSystem/Scripts/ZoneSystem/ZoneOutlineRenderer.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+Z3,Assets/Dev/Dev_ZoneSystem/Scripts/ZoneSystem/ZoneOutlineVisibilityController.cs,,A,code,119,0,Read bounded diff and relevant callers,Reviewed
+Z3,Assets/Dev/Dev_ZoneSystem/Scripts/ZoneSystem/ZoneOutlineVisibilityController.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+Z3,Assets/Dev/Dev_ZoneSystem/Scripts/ZoneSystem/ZoneRiskOutlineRequest.cs,,A,code,13,0,Read bounded diff and relevant callers,Reviewed
+Z3,Assets/Dev/Dev_ZoneSystem/Scripts/ZoneSystem/ZoneRiskOutlineRequest.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+Z2,Assets/Dev/Dev_ZoneSystem/ZoneSystem.md,,A,asset-or-config,30,0,"Check scoped bindings, configuration or import results",Reviewed
+Z2,Assets/Dev/Dev_ZoneSystem/ZoneSystem.md.meta,,A,metadata,7,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Dev/FIX_Models/tempIsoFiles/icp_u423/Buildings/building_tall_yellow_a.png.meta,,M,metadata,1,1,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Dev/FIX_Models/tempIsoFiles/icp_u423/Buildings/network_tower.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/FIX_Models/tempIsoFiles/icp_u423/Buildings/network_tower.png.meta,,A,metadata,143,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Dev/FIX_Models/tempIsoFiles/icp_u423/Buildings/water_tower_a.png.meta,,M,metadata,1,1,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/FIX_Scripts/FloodAlertPopup.cs,,D,code,0,14,Read bounded diff and relevant callers,Reviewed
+D1,Assets/Dev/FIX_Scripts/FloodAlertPopup.cs.meta,,D,metadata,0,2,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/FIX_Scripts/FloodHUD.cs,,D,code,0,199,Read bounded diff and relevant callers,Reviewed
+D1,Assets/Dev/FIX_Scripts/FloodHUD.cs.meta,,D,metadata,0,2,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Old_UI_Ref/Fonts.meta,,D,metadata,0,8,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Scripts/Flood.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+F1,Assets/Dev/Scripts/Flood/FloodDamageCalculator.cs,Assets/Dev/Scripts/FloodDamageCalculator.cs,R100,code,0,0,Read bounded diff and relevant callers,Reviewed
+F1,Assets/Dev/Scripts/Flood/FloodDamageCalculator.cs.meta,Assets/Dev/Scripts/FloodDamageCalculator.cs.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+F1,Assets/Dev/Scripts/Flood/FloodDamagePanelController.cs,Assets/Dev/Scripts/UI_Scripts/FloodDamagePanelController.cs,R097,code,1,1,Read bounded diff and relevant callers,Reviewed
+F1,Assets/Dev/Scripts/Flood/FloodDamagePanelController.cs.meta,Assets/Dev/Scripts/UI_Scripts/FloodDamagePanelController.cs.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+F1,Assets/Dev/Scripts/Flood/FloodDamageUIDocumentToggle.cs,Assets/Dev/Scripts/FloodDamageUIDocumentToggle.cs,R100,code,0,0,Read bounded diff and relevant callers,Reviewed
+F1,Assets/Dev/Scripts/Flood/FloodDamageUIDocumentToggle.cs.meta,Assets/Dev/Scripts/FloodDamageUIDocumentToggle.cs.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+F1,Assets/Dev/Scripts/Flood/FloodImpactController.cs,,A,code,610,0,Read bounded diff and relevant callers,Reviewed
+F1,Assets/Dev/Scripts/Flood/FloodImpactController.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+Z5,Assets/Dev/Scripts/Flood/FloodImpactOverlayManager.cs,,A,code,403,0,Read bounded diff and relevant callers,Reviewed
+Z5,Assets/Dev/Scripts/Flood/FloodImpactOverlayManager.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Scripts/Flood/Interface.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+W1,Assets/Dev/Scripts/Flood/Interface/IBarrierProvider.cs,Assets/Dev/Scripts/IBarrierProvider.cs,R100,code,0,0,Read bounded diff and relevant callers,Reviewed
+W1,Assets/Dev/Scripts/Flood/Interface/IBarrierProvider.cs.meta,Assets/Dev/Scripts/IBarrierProvider.cs.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Scripts/FloodDefenseBoxStamp.cs,,D,code,0,752,Read bounded diff and relevant callers,Reviewed
+D1,Assets/Dev/Scripts/GameStateSummary.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+A2,Assets/Dev/Scripts/GameStateSummary/GameStateSummaryBuilder.cs,,A,code,887,0,Read bounded diff and relevant callers,Reviewed
+A2,Assets/Dev/Scripts/GameStateSummary/GameStateSummaryBuilder.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Scripts/Main_UI.meta,Assets/Dev/Dev_Scripts/UI_UXML_USS.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Scripts/Main_UI/UI_Controller_Scripts.meta,Assets/Dev/Dev_Scripts/UI_Scripts.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+U3,Assets/Dev/Scripts/Main_UI/UI_Controller_Scripts/InventoryToolsController.cs,,A,code,267,0,Read bounded diff and relevant callers,Reviewed
+U3,Assets/Dev/Scripts/Main_UI/UI_Controller_Scripts/InventoryToolsController.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+U2,Assets/Dev/Scripts/Main_UI/UI_Controller_Scripts/PreparationCardsController.cs,,A,code,550,0,Read bounded diff and relevant callers,Reviewed
+U2,Assets/Dev/Scripts/Main_UI/UI_Controller_Scripts/PreparationCardsController.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+U5,Assets/Dev/Scripts/Main_UI/UI_Controller_Scripts/SimpleCameraPanZoom.cs,Assets/Dev/FIX_Scripts/SimpleCameraPanZoom.cs,R095,code,11,1,Read bounded diff and relevant callers,Reviewed
+U5,Assets/Dev/Scripts/Main_UI/UI_Controller_Scripts/SimpleCameraPanZoom.cs.meta,Assets/Dev/FIX_Scripts/SimpleCameraPanZoom.cs.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Scripts/Main_UI/UI_Flow_Controllers.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Scripts.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+L1,Assets/Dev/Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Scripts/GameIntroOutroSequenceController.cs,,A,code,656,0,Read bounded diff and relevant callers,Reviewed
+L1,Assets/Dev/Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Scripts/GameIntroOutroSequenceController.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+L2,Assets/Dev/Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Scripts/UIToolkitFadeTransition.cs,,A,code,181,0,Read bounded diff and relevant callers,Reviewed
+L2,Assets/Dev/Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Scripts/UIToolkitFadeTransition.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+L2,Assets/Dev/Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Scripts/UITypewriterController.cs,,A,code,398,0,Read bounded diff and relevant callers,Reviewed
+L2,Assets/Dev/Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Scripts/UITypewriterController.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+L1,Assets/Dev/Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Scripts/UIVisibilityGroupController.cs,,A,code,330,0,Read bounded diff and relevant callers,Reviewed
+L1,Assets/Dev/Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Scripts/UIVisibilityGroupController.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Utilities.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+L2,Assets/Dev/Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Utilities/DemoDisplayIdFormatter.cs,,A,code,73,0,Read bounded diff and relevant callers,Reviewed
+L2,Assets/Dev/Scripts/Main_UI/UI_Flow_Controllers/Dev_UIIntroOutro/Utilities/DemoDisplayIdFormatter.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+L2,Assets/Dev/Scripts/Main_UI/UI_Flow_Controllers/MainMenuController.cs,,A,code,226,0,Read bounded diff and relevant callers,Reviewed
+L2,Assets/Dev/Scripts/Main_UI/UI_Flow_Controllers/MainMenuController.cs.meta,Assets/Dev/Scripts/UI_Scripts/MainMenuController.cs.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+L2,Assets/Dev/Scripts/Main_UI/UI_Flow_Controllers/ScenarioIntroController.cs,,A,code,216,0,Read bounded diff and relevant callers,Reviewed
+L2,Assets/Dev/Scripts/Main_UI/UI_Flow_Controllers/ScenarioIntroController.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Scripts/Main_UI/UI_Overlay.meta,Assets/Dev/Dev_Scripts/UI_UXML_USS/UI Editor.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Scripts/Main_UI/UI_Overlay/Dev_ResourceBarRuntime.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Scripts/Main_UI/UI_Overlay/Dev_ResourceBarRuntime/Scripts.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+U3,Assets/Dev/Scripts/Main_UI/UI_Overlay/Dev_ResourceBarRuntime/Scripts/ResourceBarRuntimeController.cs,,A,code,789,0,Read bounded diff and relevant callers,Reviewed
+U3,Assets/Dev/Scripts/Main_UI/UI_Overlay/Dev_ResourceBarRuntime/Scripts/ResourceBarRuntimeController.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Scripts/Main_UI/UI_Overlay/Shared_UI.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+U5,Assets/Dev/Scripts/Main_UI/UI_Overlay/Shared_UI/ButtonPopupManipulator.cs,,A,code,105,0,Read bounded diff and relevant callers,Reviewed
+U5,Assets/Dev/Scripts/Main_UI/UI_Overlay/Shared_UI/ButtonPopupManipulator.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+U5,Assets/Dev/Scripts/Main_UI/UI_Overlay/Shared_UI/CursorManager.cs,,A,code,41,0,Read bounded diff and relevant callers,Reviewed
+U5,Assets/Dev/Scripts/Main_UI/UI_Overlay/Shared_UI/CursorManager.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Scripts/Main_UI/UI_Overlay/Shared_UI/SharedGameButtons.uss,,A,ui,13,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Scripts/Main_UI/UI_Overlay/Shared_UI/SharedGameButtons.uss.meta,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/Card.uss.meta,R087,metadata,1,1,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Scripts/MapLoader.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+W1,Assets/Dev/Scripts/MapLoader/JsonMapLoader.cs,Assets/Dev/Scripts/JsonMapLoader.cs,R100,code,0,0,Read bounded diff and relevant callers,Reviewed
+W1,Assets/Dev/Scripts/MapLoader/JsonMapLoader.cs.meta,Assets/Dev/Scripts/JsonMapLoader.cs.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Scripts/PanelController.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+U2,Assets/Dev/Scripts/PanelController/ActionsPanelController.cs,,A,code,598,0,Read bounded diff and relevant callers,Reviewed
+U2,Assets/Dev/Scripts/PanelController/ActionsPanelController.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+U5,Assets/Dev/Scripts/PanelController/AlertsController.cs,,A,code,183,0,Read bounded diff and relevant callers,Reviewed
+U5,Assets/Dev/Scripts/PanelController/AlertsController.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+U5,Assets/Dev/Scripts/PanelController/CollapsiblePanelController.cs,,A,code,361,0,Read bounded diff and relevant callers,Reviewed
+U5,Assets/Dev/Scripts/PanelController/CollapsiblePanelController.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Scripts/Score.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Scripts/Score/ScoringSceneController.cs,Assets/Dev/Dev_Scripts/UI_Scripts/ScoringSceneController.cs,R100,code,0,0,Read bounded diff and relevant callers,Reviewed
+D1,Assets/Dev/Scripts/Score/ScoringSceneController.cs.meta,Assets/Dev/Dev_Scripts/UI_Scripts/ScoringSceneController.cs.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Scripts/UI_Scripts/DecisionScreenController.cs,,D,code,0,170,Read bounded diff and relevant callers,Reviewed
+D1,Assets/Dev/Scripts/UI_Scripts/DecisionScreenController.cs.meta,,D,metadata,0,2,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Scripts/UI_Scripts/MainMenuController.cs,,D,code,0,71,Read bounded diff and relevant callers,Reviewed
+D1,Assets/Dev/Scripts/UI_UXML_USS.meta,,D,metadata,0,8,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Scripts/UI_UXML_USS/UI Editor.meta,,D,metadata,0,8,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/Card.uss,,D,ui,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/Card.uxml,,D,ui,0,15,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/DecisionScreen.uss,,D,ui,0,95,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/DecisionScreen.uxml,,D,ui,0,9,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/GameHUD.uss,,D,ui,0,267,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/GameHUD.uss.meta,,D,metadata,0,11,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/GameHUD.uxml,,D,ui,0,35,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/GameHUD.uxml.meta,,D,metadata,0,10,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/MainMenu.uxml,,D,ui,0,14,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/ResourceBar.uss,,D,ui,0,136,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/ResourceBar.uxml,,D,ui,0,14,"Check scoped bindings, configuration or import results",Reviewed
+D1,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/UI_Toolkit_Images.meta,,D,metadata,0,8,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/UI_Toolkit_Images/pixel-art-portrait-young-man-with-dark-hair-blue-background_1292377-14853.jpg,,D,asset-or-config,0,3,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/UI_Toolkit_Images/warning.png,,D,asset-or-config,0,3,"Check scoped bindings, configuration or import results",Reviewed
+D1,Assets/Dev/Scripts/ZoneFocusController.cs,,D,code,0,213,Read bounded diff and relevant callers,Reviewed
+D1,Assets/Dev/Scripts/ZoneFocusController.cs.meta,,D,metadata,0,2,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Scripts/ZoneOutlineByHover.cs,,D,code,0,343,Read bounded diff and relevant callers,Reviewed
+D1,Assets/Dev/Scripts/ZoneOutlineByHover.cs.meta,,D,metadata,0,2,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Dev/Scripts/Zones.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+U4,Assets/Dev/Scripts/Zones/GlobalHUDController.cs,Assets/Dev/Scripts/UI_Scripts/GlobalHUDController.cs,R094,code,7,2,Read bounded diff and relevant callers,Reviewed
+U4,Assets/Dev/Scripts/Zones/GlobalHUDController.cs.meta,Assets/Dev/Scripts/UI_Scripts/GlobalHUDController.cs.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+Z5,Assets/Dev/Scripts/Zones/HighRiskManager.cs,,A,code,496,0,Read bounded diff and relevant callers,Reviewed
+Z5,Assets/Dev/Scripts/Zones/HighRiskManager.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+U4,Assets/Dev/Scripts/Zones/HoverTileTooltip.cs,Assets/Dev/FIX_Scripts/HoverTileTooltip.cs,R099,code,2,2,Read bounded diff and relevant callers,Reviewed
+U4,Assets/Dev/Scripts/Zones/HoverTileTooltip.cs.meta,Assets/Dev/FIX_Scripts/HoverTileTooltip.cs.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+U4,Assets/Dev/Scripts/Zones/MapHoverTooltipController.cs,,A,code,603,0,Read bounded diff and relevant callers,Reviewed
+U4,Assets/Dev/Scripts/Zones/MapHoverTooltipController.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+U4,Assets/Dev/Scripts/Zones/ZoneActionToast.cs,Assets/Dev/Scripts/UI_Scripts/ZoneActionToast.cs,R100,code,0,0,Read bounded diff and relevant callers,Reviewed
+U4,Assets/Dev/Scripts/Zones/ZoneActionToast.cs.meta,Assets/Dev/Scripts/UI_Scripts/ZoneActionToast.cs.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+Z4,Assets/Dev/Scripts/Zones/ZoneBaselineRiskController.cs,,A,code,1050,0,Read bounded diff and relevant callers,Reviewed
+Z4,Assets/Dev/Scripts/Zones/ZoneBaselineRiskController.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+U4,Assets/Dev/Scripts/Zones/ZoneInfoHoverToggle.cs,Assets/Dev/Scripts/ZoneInfoHoverToggle.cs,R100,code,0,0,Read bounded diff and relevant callers,Reviewed
+U4,Assets/Dev/Scripts/Zones/ZoneInfoHoverToggle.cs.meta,Assets/Dev/Scripts/ZoneInfoHoverToggle.cs.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/AI_Icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/AI_Icon.png.meta,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/UI_Toolkit_Images/1 4.png.meta,R098,metadata,1,1,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/AI_blue_white_Icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/AI_blue_white_Icon.png.meta,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/UI_Toolkit_Images/warning.png.meta,R097,metadata,2,2,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/AI_white_Icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/AI_white_Icon.png.meta,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/UI_Toolkit_Images/pixel-art-portrait-young-man-with-dark-hair-blue-background_1292377-14853.jpg.meta,R096,metadata,3,3,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/Close_icon_01.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/Close_icon_01.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/Corporate.jpg,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/Corporate.jpg.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/Incorrect_Checkbox_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/Incorrect_Checkbox_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/Info_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/Info_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/Info_icon_blue.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/Info_icon_blue.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/Info_icon_red.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/Info_icon_red.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/Plain_Checkbox_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/Plain_Checkbox_icon.png.meta,Assets/Dev/Ash_dev/dev_imgs/UI_imgs/UI buttons/Blue_Button_01.png.meta,R098,metadata,1,1,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/Political.jpg,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/Political.jpg.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/Shield_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/Shield_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/axe_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/axe_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/axe_icon_2.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/axe_icon_2.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/black_building_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/black_building_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/block_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/block_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/bluestar_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/bluestar_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/camera_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/camera_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/check_box_tick_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/check_box_tick_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/check_box_wrong_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/check_box_wrong_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/checkbox_tick_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/checkbox_tick_icon.png.meta,Assets/Dev/Ash_dev/dev_imgs/UI_imgs/UI buttons/Exit_Button_03.png.meta,R097,metadata,2,2,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/chip_Icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/chip_Icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/circle_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/circle_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/close_left_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/close_left_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/coin_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/coin_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/communicate_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/communicate_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/cursor_01.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/cursor_01.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/evac_icon 1.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/evac_icon 1.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/evac_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/evac_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/focus_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/focus_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/graph_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/graph_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/grid_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/grid_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/grid_white_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/grid_white_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/grill_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/grill_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/home_grey_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/home_grey_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/home_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/home_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/home_white_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/home_white_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/idea_lightbulb_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/idea_lightbulb_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/maintenance_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/maintenance_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/next_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/next_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/npc_portrait.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/npc_portrait.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/pending_time_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/pending_time_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/population_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/population_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/pre_crisis_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/pre_crisis_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/public_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/public_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/rain_cloud_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/rain_cloud_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/red_caution_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/red_caution_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/residents.jpg,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/residents.jpg.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/shelter_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/shelter_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/star_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/star_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/starborder_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/starborder_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/starwhiteborder_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/starwhiteborder_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/storm_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/storm_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/tradef_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/tradef_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/turn_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/turn_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/tutorial_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/tutorial_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/up_arrow_blue.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/up_arrow_blue.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/up_arrow_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/up_arrow_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/warning_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/warning_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/warning_icon_green.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/warning_icon_green.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/warning_icon_red.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/warning_icon_red.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/warning_icon_yellow.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/warning_icon_yellow.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/white_building_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/white_building_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/white_focus_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/white_focus_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/whitestar_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/whitestar_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/zone_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/zone_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/zoom_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/zoom_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/zoom_in_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/zoom_in_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/zoom_out_icon.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Icons/zoom_out_icon.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites.meta,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_01.meta,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_01.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_01/LightningStrike.anim,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_01/LightningStrike.anim,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_01/LightningStrike.anim.meta,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_01/LightningStrike.anim.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_01/Lightning_01.controller,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_01/Lightning_01.controller,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_01/Lightning_01.controller.meta,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_01/Lightning_01.controller.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_01/Lightning_01.png,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_01/Lightning_01.png,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_01/Lightning_01.png.meta,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_01/Lightning_01.png.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_01/Lightning_02.png,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_01/Lightning_02.png,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_01/Lightning_02.png.meta,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_01/Lightning_02.png.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_01/Lightning_03.png,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_01/Lightning_03.png,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_01/Lightning_03.png.meta,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_01/Lightning_03.png.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_01/Lightning_04.png,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_01/Lightning_04.png,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_01/Lightning_04.png.meta,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_01/Lightning_04.png.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_01/Lightning_05.png,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_01/Lightning_05.png,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_01/Lightning_05.png.meta,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_01/Lightning_05.png.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_01/Lightning_06.png,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_01/Lightning_06.png,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_01/Lightning_06.png.meta,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_01/Lightning_06.png.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_01/Lightning_07.png,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_01/Lightning_07.png,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_01/Lightning_07.png.meta,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_01/Lightning_07.png.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_02.meta,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_02.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_02/Lightning02_01.png,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_02/Lightning02_01.png,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_02/Lightning02_01.png.meta,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_02/Lightning02_01.png.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_02/Lightning02_02.png,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_02/Lightning02_02.png,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_02/Lightning02_02.png.meta,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_02/Lightning02_02.png.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_02/Lightning02_03.png,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_02/Lightning02_03.png,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_02/Lightning02_03.png.meta,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_02/Lightning02_03.png.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_02/Lightning02_04.png,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_02/Lightning02_04.png,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_02/Lightning02_04.png.meta,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_02/Lightning02_04.png.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_02/Lightning02_05.png,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_02/Lightning02_05.png,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_02/Lightning02_05.png.meta,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_02/Lightning02_05.png.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_02/Lightning02_06.png,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_02/Lightning02_06.png,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_02/Lightning02_06.png.meta,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_02/Lightning02_06.png.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_02/Lightning02_07.png,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_02/Lightning02_07.png,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_02/Lightning02_07.png.meta,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_02/Lightning02_07.png.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_02/Lightning02_08.png,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_02/Lightning02_08.png,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_02/Lightning02_08.png.meta,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_02/Lightning02_08.png.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_02/Lightning_02.anim,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_02/Lightning_02.anim,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_02/Lightning_02.anim.meta,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_02/Lightning_02.anim.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_02/Lightning_02.controller,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_02/Lightning_02.controller,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Lightning_Sprites/Lightning_02/Lightning_02.controller.meta,Assets/Dev/Ash_dev/dev_imgs/Lightning_Sprite/Lightning_02/Lightning_02.controller.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Tree_Sprites.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Tree_Sprites/Tree_01.asset,,A,asset-or-config,36,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Tree_Sprites/Tree_01.asset.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Tree_Sprites/Tree_01.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Tree_Sprites/Tree_01.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Tree_Sprites/Trees_02.asset,,A,asset-or-config,36,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Tree_Sprites/Trees_02.asset.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Tree_Sprites/Trees_02.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_Tree_Sprites/Trees_02.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_background_imgs.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_background_imgs/allbackgroundstars.png,Assets/Dev/Ash_dev/dev_imgs/UI_imgs/allbackgroundstars.png,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_background_imgs/allbackgroundstars.png.meta,Assets/Dev/Ash_dev/dev_imgs/UI_imgs/allbackgroundstars.png.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_background_imgs/clogged_drain.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_background_imgs/clogged_drain.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_background_imgs/minimap.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_background_imgs/minimap.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_background_imgs/sky_bg_01.png,Assets/Dev/Ash_dev/dev_imgs/UI_imgs/sky_bg.png,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_background_imgs/sky_bg_01.png.meta,Assets/Dev/Ash_dev/dev_imgs/UI_imgs/sky_bg.png.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_background_imgs/sky_bg_02.png,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/UI_Toolkit_Images/1 4.png,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_background_imgs/sky_bg_02.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_background_imgs/tilemap_bg_img.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_background_imgs/tilemap_bg_img.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_background_imgs/unclogged.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_background_imgs/unclogged.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels.meta,Assets/Dev/Ash_dev/dev_imgs/UI_imgs/UI Panels.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/01_WhiteBorder..png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/01_WhiteBorder..png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/02_PurpleFrame.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/02_PurpleFrame.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/02_whiteBorder.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/02_whiteBorder.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/03_DarkBlueFrame.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/03_DarkBlueFrame.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/03_DarkPurperFrame-export.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/03_DarkPurperFrame-export.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/03_VioletFrame-export-export.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/03_VioletFrame-export-export.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/03_darkgreen_frame-export.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/03_darkgreen_frame-export.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/03_darkred_frame-export.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/03_darkred_frame-export.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/03_lightPurperFrame.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/03_lightPurperFrame.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/04_RedFrame.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/04_RedFrame.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/05_RedFrame.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/05_RedFrame.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/LightBlueFrame.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/LightBlueFrame.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/Panel_01.png,Assets/Dev/Ash_dev/dev_imgs/UI_imgs/UI Panels/Panel_01.png,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/Panel_01.png.meta,Assets/Dev/Ash_dev/dev_imgs/UI_imgs/UI Panels/Panel_01.png.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/Panel_02.png,Assets/Dev/Ash_dev/dev_imgs/UI_imgs/UI Panels/Panel_02.png,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/Panel_02.png.meta,Assets/Dev/Ash_dev/dev_imgs/UI_imgs/UI Panels/Panel_02.png.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/UI_Flat_Frame01a.png,Assets/Dev/Ash_dev/dev_imgs/UI_imgs/UI Panels/UI_Flat_Frame01a.png,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/UI_Flat_Frame01a.png.meta,Assets/Dev/Ash_dev/dev_imgs/UI_imgs/UI Panels/UI_Flat_Frame01a.png.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/UI_Flat_Frame02a.png,Assets/Dev/Ash_dev/dev_imgs/UI_imgs/UI Panels/UI_Flat_Frame02a.png,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/UI_Flat_Frame02a.png.meta,Assets/Dev/Ash_dev/dev_imgs/UI_imgs/UI Panels/UI_Flat_Frame02a.png.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/UI_Flat_Frame_DarkGrey.png,Assets/Dev/Ash_dev/dev_imgs/UI_imgs/UI Panels/UI_Flat_Frame_DarkGrey.png,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/UI_Flat_Frame_DarkGrey.png.meta,Assets/Dev/Ash_dev/dev_imgs/UI_imgs/UI Panels/UI_Flat_Frame_DarkGrey.png.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/UI_Flat_Frame_DarkPurple-export.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/UI_Flat_Frame_DarkPurple-export.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/UI_Flat_Frame_Green.png,Assets/Dev/Ash_dev/dev_imgs/UI_imgs/UI Panels/UI_Flat_Frame_Green.png,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/UI_Flat_Frame_Green.png.meta,Assets/Dev/Ash_dev/dev_imgs/UI_imgs/UI Panels/UI_Flat_Frame_Green.png.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/UI_Flat_Frame_Red.png,Assets/Dev/Ash_dev/dev_imgs/UI_imgs/UI Panels/UI_Flat_Frame_Red.png,R100,asset-or-config,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/UI_Flat_Frame_Red.png.meta,Assets/Dev/Ash_dev/dev_imgs/UI_imgs/UI Panels/UI_Flat_Frame_Red.png.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/UI_Flat_Frame_navyblue-export.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/UI_Flat_Frame_navyblue-export.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/WhiteSeparator.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/WhiteSeparator.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/navy_blue_Frame.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Dev/Sprites/UI_Sprites/UI_panels/navy_blue_Frame.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P1,Assets/Dev/Tilemaps/Buildings/Buildings.prefab,,M,scene-or-prefab,31,17,Inspect serialized changes and native scene wiring,Reviewed
+P2,Assets/Dev/Tilemaps/Buildings/Buildings/shelter_bldg_1.jpg,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/Tilemaps/Buildings/Buildings/shelter_bldg_1.jpg.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/BuildingDynamicTile.asset,,M,asset-or-config,1,1,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/BuildingTileType.asset,,M,asset-or-config,6,2,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/Building_tile_01.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/Building_tile_01.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/GrassDynamicTile.asset,,M,asset-or-config,1,1,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/GrassTileType.asset,,M,asset-or-config,6,6,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/GrassTopFace_01.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/GrassTopFace_01.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/Grass_tile_01.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/Grass_tile_01.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/RoadDynamicTile.asset,,M,asset-or-config,1,1,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/RoadTileType.asset,,M,asset-or-config,6,2,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/Road_tile_01.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/Road_tile_01.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/WaterDynamicTile.asset,,M,asset-or-config,1,1,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/WaterTileType.asset,,M,asset-or-config,6,3,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/building_32x32_tile_1.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/building_32x32_tile_1.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/building_tile_1 1.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/building_tile_1 1.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/building_tile_1.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/building_tile_1.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/grass_32x32_tile_1.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/grass_32x32_tile_1.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/grass_tile_1.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/grass_tile_1.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/road_32x32_tile_1.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/road_32x32_tile_1.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/road_tile_1.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/road_tile_1.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/water_32x32_tile_1.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/water_32x32_tile_1.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/water_tile_01.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/water_tile_01.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/water_tile_02.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/water_tile_02.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/water_tile_03.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/water_tile_03.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/water_tile_04.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/water_tile_04.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/water_tile_1.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/water_tile_1.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/water_tile_2.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/water_tile_2.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/water_tile_3.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/water_tile_3.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/water_tile_4.png,,A,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Dev/Tilemaps/Terrain/water_tile_4.png.meta,,A,metadata,117,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+U2,Assets/Dev/cards.json,,M,asset-or-config,60,42,"Check scoped bindings, configuration or import results",Reviewed
+P1,Assets/Game/Content/Scenes/MainMenu.unity,,M,scene-or-prefab,47,0,Inspect serialized changes and native scene wiring,Reviewed
+P1,Assets/Game/Content/Scenes/PlayableTilemap.unity,,M,scene-or-prefab,10537,9236,Inspect serialized changes and native scene wiring,Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/BuildingTileType_RendererDef.asset,,A,asset-or-config,25,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/BuildingTileType_RendererDef.asset.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/BuildingTileType_TerrainTypeDef.asset,,A,asset-or-config,18,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/BuildingTileType_TerrainTypeDef.asset.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/BuildingTileType_Visual_0 1.asset,,A,asset-or-config,36,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/BuildingTileType_Visual_0 1.asset.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/BuildingTileType_Visual_0.asset,,A,asset-or-config,36,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/BuildingTileType_Visual_0.asset.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/BuildingTileType_Visual_1 1.asset,,A,asset-or-config,36,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/BuildingTileType_Visual_1 1.asset.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/BuildingTileType_Visual_1.asset,,A,asset-or-config,36,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/BuildingTileType_Visual_1.asset.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/GrassTileType_RendererDef.asset,,A,asset-or-config,25,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/GrassTileType_RendererDef.asset.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/GrassTileType_TerrainTypeDef.asset,,A,asset-or-config,18,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/GrassTileType_TerrainTypeDef.asset.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/GrassTileType_Visual_0 1.asset,,A,asset-or-config,36,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/GrassTileType_Visual_0 1.asset.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/GrassTileType_Visual_0.asset,,A,asset-or-config,36,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/GrassTileType_Visual_0.asset.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/GrassTileType_Visual_1 1.asset,,A,asset-or-config,36,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/GrassTileType_Visual_1 1.asset.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/GrassTileType_Visual_1.asset,,A,asset-or-config,36,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/GrassTileType_Visual_1.asset.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/MapDefTest.asset,,A,asset-or-config,20498,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/MapDefTest.asset.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/RoadTileType_RendererDef.asset,,A,asset-or-config,25,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/RoadTileType_RendererDef.asset.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/RoadTileType_TerrainTypeDef.asset,,A,asset-or-config,18,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/RoadTileType_TerrainTypeDef.asset.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/RoadTileType_Visual_0 1.asset,,A,asset-or-config,36,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/RoadTileType_Visual_0 1.asset.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/RoadTileType_Visual_0.asset,,A,asset-or-config,36,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/RoadTileType_Visual_0.asset.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/RoadTileType_Visual_1 1.asset,,A,asset-or-config,36,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/RoadTileType_Visual_1 1.asset.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/RoadTileType_Visual_1.asset,,A,asset-or-config,36,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/RoadTileType_Visual_1.asset.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+W1,Assets/Game/Features/LegacyWaterSystem/WaterSimulator.cs,,M,code,25,5,Read bounded diff and relevant callers,Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/WaterTileType_RendererDef.asset,,A,asset-or-config,29,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/WaterTileType_RendererDef.asset.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/WaterTileType_TerrainTypeDef.asset,,A,asset-or-config,18,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/WaterTileType_TerrainTypeDef.asset.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/WaterTileType_Visual_0 1.asset,,A,asset-or-config,36,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/WaterTileType_Visual_0 1.asset.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/WaterTileType_Visual_0.asset,,A,asset-or-config,36,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/WaterTileType_Visual_0.asset.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/WaterTileType_Visual_1 1.asset,,A,asset-or-config,36,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/WaterTileType_Visual_1 1.asset.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/WaterTileType_Visual_1.asset,,A,asset-or-config,36,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/WaterTileType_Visual_1.asset.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/WaterTileType_Visual_2 1.asset,,A,asset-or-config,36,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/WaterTileType_Visual_2 1.asset.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/WaterTileType_Visual_2.asset,,A,asset-or-config,36,0,"Check scoped bindings, configuration or import results",Reviewed
+P2,Assets/Game/Features/LegacyWaterSystem/WaterTileType_Visual_2.asset.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+A1,Assets/Game/Features/UI/Scripts/UI_Advisor_Scripts.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+A1,Assets/Game/Features/UI/Scripts/UI_Advisor_Scripts/AdvisorMainController.cs,,A,code,293,0,Read bounded diff and relevant callers,Reviewed
+A1,Assets/Game/Features/UI/Scripts/UI_Advisor_Scripts/AdvisorMainController.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+A1,Assets/Game/Features/UI/Scripts/UI_Advisor_Scripts/AdvisorPanelController.cs,,A,code,620,0,Read bounded diff and relevant callers,Reviewed
+A1,Assets/Game/Features/UI/Scripts/UI_Advisor_Scripts/AdvisorPanelController.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+A1,Assets/Game/Features/UI/Scripts/UI_Advisor_Scripts/AdvisorPanelLinkController.cs,,A,code,296,0,Read bounded diff and relevant callers,Reviewed
+A1,Assets/Game/Features/UI/Scripts/UI_Advisor_Scripts/AdvisorPanelLinkController.cs.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+A1,Assets/Game/Features/UI/Scripts/UI_Advisor_Scripts/NpcPopupController.cs,Assets/Dev/Scripts/UI_Scripts/NpcPopupController.cs,R100,code,0,0,Read bounded diff and relevant callers,Reviewed
+A1,Assets/Game/Features/UI/Scripts/UI_Advisor_Scripts/NpcPopupController.cs.meta,Assets/Dev/Scripts/UI_Scripts/NpcPopupController.cs.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+A1,Assets/Game/Features/UI/Scripts/UI_Advisor_Scripts/NpcToastController.cs,Assets/Dev/Scripts/NpcToastController.cs,R100,code,0,0,Read bounded diff and relevant callers,Reviewed
+A1,Assets/Game/Features/UI/Scripts/UI_Advisor_Scripts/NpcToastController.cs.meta,Assets/Dev/Scripts/NpcToastController.cs.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+L3,Assets/Game/Features/UI/Scripts/UI_Controller_Scripts.meta,Assets/Dev/Scripts/UI_Scripts.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+L3,Assets/Game/Features/UI/Scripts/UI_Controller_Scripts/WeatherController.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+L3,Assets/Game/Features/UI/Scripts/UI_Controller_Scripts/WeatherController/LightningController.cs,Assets/Dev/Ash_dev/ash_dev_scripts/LightningController.cs,R100,code,0,0,Read bounded diff and relevant callers,Reviewed
+L3,Assets/Game/Features/UI/Scripts/UI_Controller_Scripts/WeatherController/LightningController.cs.meta,Assets/Dev/Ash_dev/ash_dev_scripts/LightningController.cs.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+L3,Assets/Game/Features/UI/Scripts/UI_Controller_Scripts/WeatherController/WeatherFlowController.cs,Assets/Dev/Scripts/UI_Scripts/WeatherFlowController.cs,R100,code,0,0,Read bounded diff and relevant callers,Reviewed
+L3,Assets/Game/Features/UI/Scripts/UI_Controller_Scripts/WeatherController/WeatherFlowController.cs.meta,Assets/Dev/Scripts/UI_Scripts/WeatherFlowController.cs.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+L3,Assets/Game/Features/UI/Scripts/UI_Controller_Scripts/WeatherController/WeatherSequenceController.cs,,A,code,310,0,Read bounded diff and relevant callers,Reviewed
+L3,Assets/Game/Features/UI/Scripts/UI_Controller_Scripts/WeatherController/WeatherSequenceController.cs.meta,,A,metadata,2,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+D1,Assets/Game/Features/UI/UI_Documents.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/PreparationCards.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/PreparationCards/Extra_Info_Panel.uss,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/ZoneInfo.uss,R100,ui,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/PreparationCards/Extra_Info_Panel.uss.meta,Assets/Dev/Dev_Scripts/UI_UXML_USS/UI Editor/ScoringScene.uss.meta,R087,metadata,1,1,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/PreparationCards/Extra_Info_Panel.uxml,,A,ui,136,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/PreparationCards/Extra_Info_Panel.uxml.meta,Assets/Dev/Dev_Scripts/UI_UXML_USS/UI Editor/Quiz.uxml.meta,R086,metadata,1,1,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/PreparationCards/Preparation_Cards.uss,,A,ui,1,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/PreparationCards/Preparation_Cards.uss.meta,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/DecisionScreen.uss.meta,R087,metadata,1,1,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/PreparationCards/Preparation_Cards.uxml,,A,ui,294,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/PreparationCards/Preparation_Cards.uxml.meta,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/DecisionScreen.uxml.meta,R086,metadata,1,1,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_HUD.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_HUD/ActionsPanel.uss,,A,ui,18,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_HUD/ActionsPanel.uss.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_HUD/ActionsPanel.uxml,,A,ui,85,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_HUD/ActionsPanel.uxml.meta,Assets/Dev/Dev_Scripts/UI_UXML_USS/UI Editor/ScoringScene.uxml.meta,R086,metadata,1,1,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_HUD/AlertsPanel.uss,,A,ui,1,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_HUD/AlertsPanel.uss.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_HUD/AlertsPanel.uxml,,A,ui,41,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_HUD/AlertsPanel.uxml.meta,,A,metadata,10,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_HUD/InventoryTools.uss,,A,ui,26,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_HUD/InventoryTools.uss.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_HUD/InventoryTools.uxml,,A,ui,74,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_HUD/InventoryTools.uxml.meta,,A,metadata,10,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_HUD/MissionChecklistPanel.uss,,A,ui,1,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_HUD/MissionChecklistPanel.uss.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_HUD/MissionChecklistPanel.uxml,,A,ui,40,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_HUD/MissionChecklistPanel.uxml.meta,,A,metadata,10,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_HUD/ResourceBar.uss,,A,ui,185,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_HUD/ResourceBar.uss.meta,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/ResourceBar.uss.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_HUD/ResourceBar.uxml,,A,ui,63,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_HUD/ResourceBar.uxml.meta,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/ResourceBar.uxml.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/AdvisorBigPanel.uss,,A,ui,17,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/AdvisorBigPanel.uss.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/AdvisorBigPanel.uxml,,A,ui,110,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/AdvisorBigPanel.uxml.meta,,A,metadata,10,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/AdvisorMain.uss,,A,ui,5,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/AdvisorMain.uss.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/AdvisorMain.uxml,,A,ui,83,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/AdvisorMain.uxml.meta,,A,metadata,10,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/AdvisorPanel.uss,,A,ui,13,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/AdvisorPanel.uss.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/AdvisorPanel.uxml,,A,ui,33,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/AdvisorPanel.uxml.meta,,A,metadata,10,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/CommunicationPanel.uss,,A,ui,1,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/CommunicationPanel.uss.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/CommunicationPanel.uxml,,A,ui,132,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/CommunicationPanel.uxml.meta,,A,metadata,10,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/CommunicationTowerTooltip.uss,,A,ui,22,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/CommunicationTowerTooltip.uss.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/CommunicationTowerTooltip.uxml,,A,ui,12,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/CommunicationTowerTooltip.uxml.meta,,A,metadata,10,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/EvacRouteTooltip.uss,,A,ui,22,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/EvacRouteTooltip.uss.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/EvacRouteTooltip.uxml,,A,ui,10,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/EvacRouteTooltip.uxml.meta,,A,metadata,10,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/FloodDamagePanel.uss,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/FloodDamagePanel.uss,R100,ui,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/FloodDamagePanel.uss.meta,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/FloodDamagePanel.uss.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/FloodDamagePanel.uxml,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/FloodDamagePanel.uxml,R100,ui,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/FloodDamagePanel.uxml.meta,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/FloodDamagePanel.uxml.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/IntroVideo.uss,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/IntroVideo.uss,R100,ui,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/IntroVideo.uss.meta,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/IntroVideo.uss.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/IntroVideo.uxml,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/IntroVideo.uxml,R062,ui,2,2,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/IntroVideo.uxml.meta,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/IntroVideo.uxml.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/ScorePanel.uss,,A,ui,1,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/ScorePanel.uss.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/ScorePanel.uxml,,A,ui,120,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/ScorePanel.uxml.meta,,A,metadata,10,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/ZoneInfo.uss,,A,ui,1,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/ZoneInfo.uss.meta,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/ZoneInfo.uss.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/ZoneInfo.uxml,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/ZoneInfo.uxml,R081,ui,4,4,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Panels_Tooltips/ZoneInfo.uxml.meta,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/ZoneInfo.uxml.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Scenes.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Scenes/MainMenu.uss,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/MainMenu.uss,R100,ui,0,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Scenes/MainMenu.uss.meta,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/MainMenu.uss.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Scenes/MainMenu.uxml,,A,ui,23,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Scenes/MainMenu.uxml.meta,Assets/Dev/Scripts/UI_UXML_USS/UI Editor/MainMenu.uxml.meta,R100,metadata,0,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Scenes/PhaseSelection.uss,,A,ui,1,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Scenes/PhaseSelection.uss.meta,,A,metadata,11,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Scenes/PhaseSelection.uxml,,A,ui,182,0,"Check scoped bindings, configuration or import results",Reviewed
+P3,Assets/Game/Features/UI/UI_Documents/UI_Scenes/PhaseSelection.uxml.meta,,A,metadata,10,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+W1,Assets/Game/Features/WaterSystem.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+W1,Assets/Game/Features/WaterSystem/ScriptableObjects.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P4,Assets/IsoTools.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P4,Assets/IsoTools/Examples.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P4,Assets/LeanTween.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P4,Assets/TextMesh Pro.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P3,Assets/UI Toolkit/PanelSettings.asset,,M,asset-or-config,2,2,"Check scoped bindings, configuration or import results",Reviewed
+P4,Assets/_Project.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P4,Assets/_Project/Models.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P4,Assets/_Project/Models/tempIsoFiles.meta,,A,metadata,8,0,"Compare GUID ownership, rename identity and serialized references",Reviewed
+P4,ProjectSettings/TagManager.asset,,M,asset-or-config,3,0,"Check scoped bindings, configuration or import results",Reviewed
+P4,UserSettings/EditorUserSettings.asset,,M,asset-or-config,10,10,"Check scoped bindings, configuration or import results",Reviewed
+P4,UserSettings/Layouts/CurrentMaximizeLayout.dwlt,,M,asset-or-config,125,379,"Check scoped bindings, configuration or import results",Reviewed
+P4,UserSettings/Layouts/default-6000.dwlt,,M,asset-or-config,135,222,"Check scoped bindings, configuration or import results",Reviewed
+P4,flood-game.slnx,,M,asset-or-config,7,7,"Check scoped bindings, configuration or import results",Reviewed
+P4,merge-conflicts.txt,,A,asset-or-config,523,0,"Check scoped bindings, configuration or import results",Reviewed
+P4,mono_crash.44484ba24.0.json,,A,asset-or-config,1546,0,"Check scoped bindings, configuration or import results",Reviewed

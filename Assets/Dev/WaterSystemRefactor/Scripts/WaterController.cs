@@ -35,12 +35,18 @@ public class WaterController : MonoBehaviour
     [Tooltip("Dev-only test input until the project input system exists.")]
     [SerializeField] private bool spaceKeyStepsWhenManual = true;
 
+    [Header("Storm Intensity")]
+    [SerializeField, Range(0f, 100f)] private float startingStormPercent = 70f;
+    [SerializeField] private bool stormCanOnlyIncrease = true;
+    [SerializeField, Min(0.01f)] private float maxWaterHeightForFullStorm = 1.0f;
+    [SerializeField, Min(0f)] private float floodedTileWaterThreshold = 0.01f;
+
     private MapAccessor _mapAccessor;
     private WaterState _runtimeState;
     private WaterPhysics _engine;
     private WaterPhysicsBarrier _barrierGrid;
+    private readonly Dictionary<BarrierEdgeKey, WaterBarrierEdge> _committedBarrierEdges = new Dictionary<BarrierEdgeKey, WaterBarrierEdge>();
     private WaterSimulationSettings _resolvedSettings;
-    private WaterSourceSpec[] _resolvedInitialSources = Array.Empty<WaterSourceSpec>();
     private WaterSourceSpec[] _resolvedContinuousSources = Array.Empty<WaterSourceSpec>();
     private WaterProfileStage _activeProfileStage;
     private WaterGameFlow _gameFlow = WaterGameFlow.Loading;
@@ -48,16 +54,25 @@ public class WaterController : MonoBehaviour
     private float _autoStepTimer;
     private bool _initialized;
     private bool _simulationRunning;
+    private bool _hasStartedSimulationThisRun;
+    private ulong _simulationRunId;
     private WaterStepSummary _lastSummary;
+    private float _stormIntensityPercent = 70f;
 
     public event Action<WaterController> OnWaterSimulationReset;
+    public event Action<WaterController> OnWaterSimulationStarted;
     public event Action<WaterStepSummary> OnWaterSimulationStepped;
+    public event Action<float> OnStormIntensityChanged;
 
     public bool IsInitialized => _initialized;
     public bool IsSimulationRunning => _simulationRunning;
+    public bool HasStartedSimulationThisRun => _hasStartedSimulationThisRun;
+    /// <summary>Changes only after a successful new-run reset, including while listeners are disabled.</summary>
+    public ulong SimulationRunId => _simulationRunId;
     public WaterProfileStage ActiveProfileStage => _activeProfileStage;
     public WaterGameFlow GameFlow => _gameFlow;
     public WaterGamePhase GamePhase => _gamePhase;
+    public float StormIntensityPercent => _stormIntensityPercent;
 
     private void Start()
     {
@@ -91,6 +106,9 @@ public class WaterController : MonoBehaviour
     private void OnValidate()
     {
         autoStepInterval = Mathf.Max(0.05f, autoStepInterval);
+        startingStormPercent = Mathf.Clamp(startingStormPercent, 0f, 100f);
+        maxWaterHeightForFullStorm = Mathf.Max(0.01f, maxWaterHeightForFullStorm);
+        floodedTileWaterThreshold = Mathf.Max(0f, floodedTileWaterThreshold);
     }
 
     public bool CanStartSimulation()
@@ -116,6 +134,12 @@ public class WaterController : MonoBehaviour
 
         _simulationRunning = true;
         _autoStepTimer = 0f;
+        if (!_hasStartedSimulationThisRun)
+        {
+            _hasStartedSimulationThisRun = true;
+            OnWaterSimulationStarted?.Invoke(this);
+        }
+
         return true;
     }
 
@@ -137,7 +161,7 @@ public class WaterController : MonoBehaviour
         _simulationRunning = false;
         _autoStepTimer = 0f;
 
-        bool initialized = InitializeRuntimeState();
+        bool initialized = InitializeRuntimeState(resetStartedRun: true);
         return initialized;
     }
 
@@ -191,13 +215,15 @@ public class WaterController : MonoBehaviour
         _resolvedSettings = settings;
         _resolvedContinuousSources = sources;
         _activeProfileStage = WaterProfileStage.Preliminary;
+        RefreshStormIntensity();
+
+        if (summaries.Count > 0)
+        {
+            _lastSummary = summaries[summaries.Count - 1];
+            OnWaterSimulationStepped?.Invoke(_lastSummary);
+        }
 
         waterRenderer?.Initialize(_runtimeState, _mapAccessor);
-        foreach (WaterStepSummary summary in summaries)
-        {
-            _lastSummary = summary;
-            OnWaterSimulationStepped?.Invoke(summary);
-        }
 
         return true;
     }
@@ -238,6 +264,22 @@ public class WaterController : MonoBehaviour
         return _runtimeState != null ? _runtimeState.GetWaterDepth(tileCell) : 0f;
     }
 
+    /// <summary>
+    /// Reads water depth for an existing absolute map cell without initializing
+    /// the simulation. A successful zero depth is a valid dry-cell sample.
+    /// </summary>
+    public bool TryGetWaterDepth(Vector2Int tileCell, out float depth)
+    {
+        depth = 0f;
+        if (!_initialized || _runtimeState == null ||
+            !_runtimeState.TryTileToSim(tileCell, out int simX, out int simY) ||
+            !_runtimeState.HasMapCellAtSim(simX, simY))
+            return false;
+
+        depth = _runtimeState.Water[simX, simY];
+        return true;
+    }
+
     public bool TrySetWaterDepth(Vector2Int tileCell, float depth)
     {
         if (_runtimeState == null || !IsFiniteNonNegative(depth))
@@ -251,6 +293,7 @@ public class WaterController : MonoBehaviour
             return false;
 
         waterRenderer?.ApplyDirty();
+        RefreshStormIntensity();
         return true;
     }
 
@@ -277,6 +320,58 @@ public class WaterController : MonoBehaviour
     {
         return _runtimeState != null && _runtimeState.TryTileToSim(upperTileCell, out int simX, out int simY) &&
                _barrierGrid.TrySetBarrierY(simX, simY, height, seepage);
+    }
+
+    /// <summary>Atomically commits a complete placement batch and retains it across runtime rebuilds.</summary>
+    public bool TryCommitBarrierBatch(IReadOnlyList<WaterBarrierEdge> edges)
+    {
+        if (!_initialized || _runtimeState == null || _barrierGrid == null || edges == null || edges.Count == 0)
+            return false;
+
+        var stagedEdges = new List<ResolvedBarrierEdge>(edges.Count);
+        foreach (WaterBarrierEdge edge in edges)
+        {
+            if (!TryResolveBarrierEdge(_runtimeState, _barrierGrid, edge, out int simX, out int simY))
+                return false;
+            stagedEdges.Add(new ResolvedBarrierEdge(edge, simX, simY));
+        }
+
+        foreach (ResolvedBarrierEdge resolved in stagedEdges)
+        {
+            WaterBarrierEdge edge = resolved.Edge;
+            if (edge.IsXAxis)
+                _barrierGrid.TrySetBarrierX(resolved.SimX, resolved.SimY, edge.Height, edge.Seepage);
+            else
+                _barrierGrid.TrySetBarrierY(resolved.SimX, resolved.SimY, edge.Height, edge.Seepage);
+            _committedBarrierEdges[new BarrierEdgeKey(edge.IsXAxis, edge.TileCell)] = edge;
+        }
+        return true;
+    }
+
+    public bool TryGetBarrierX(Vector2Int rightTileCell, out float height, out float seepage)
+    {
+        return TryGetBarrier(rightTileCell, true, out height, out seepage);
+    }
+
+    public bool TryGetBarrierY(Vector2Int upperTileCell, out float height, out float seepage)
+    {
+        return TryGetBarrier(upperTileCell, false, out height, out seepage);
+    }
+
+    private bool TryGetBarrier(Vector2Int tileCell, bool isXAxis, out float height, out float seepage)
+    {
+        height = 0f;
+        seepage = 0f;
+        if (!_initialized || _runtimeState == null || _barrierGrid == null ||
+            !_runtimeState.TryTileToSim(tileCell, out int simX, out int simY))
+            return false;
+
+        bool blocked = isXAxis ? _barrierGrid.IsBlockedX(simX, simY) : _barrierGrid.IsBlockedY(simX, simY);
+        if (!blocked)
+            return true;
+        height = isXAxis ? _barrierGrid.GetBarrierHeightX(simX, simY) : _barrierGrid.GetBarrierHeightY(simX, simY);
+        seepage = isXAxis ? _barrierGrid.GetSeepageX(simX, simY) : _barrierGrid.GetSeepageY(simX, simY);
+        return true;
     }
 
     /// <summary>Projects a cloned current state with the active profile only; live state is never mutated.</summary>
@@ -314,6 +409,11 @@ public class WaterController : MonoBehaviour
 
     public bool InitializeRuntimeState()
     {
+        return InitializeRuntimeState(resetStartedRun: false);
+    }
+
+    private bool InitializeRuntimeState(bool resetStartedRun)
+    {
         if (mapDef == null)
         {
             Debug.LogError("[WaterController] Cannot initialize: MapDef is not assigned.");
@@ -338,7 +438,8 @@ public class WaterController : MonoBehaviour
             return false;
         }
 
-        if (!TryResolveProfile(WaterProfileStage.Baseline, out _resolvedSettings, out _resolvedContinuousSources))
+        if (!TryResolveProfile(WaterProfileStage.Baseline, out WaterSimulationSettings stagedSettings,
+                out WaterSourceSpec[] stagedContinuousSources))
         {
             _initialized = false;
             return false;
@@ -350,30 +451,61 @@ public class WaterController : MonoBehaviour
             return false;
         }
 
-        _resolvedInitialSources = scenarioDef != null
+        WaterSourceSpec[] stagedInitialSources = scenarioDef != null
             ? scenarioDef.CreateInitialSourceInstances()
             : Array.Empty<WaterSourceSpec>();
-        _mapAccessor = new MapAccessor(mapDef);
-        _runtimeState = new WaterState(_mapAccessor);
-        _barrierGrid = new WaterPhysicsBarrier();
+        MapAccessor stagedMapAccessor = new MapAccessor(mapDef);
+        WaterState stagedRuntimeState = new WaterState(stagedMapAccessor);
+        WaterPhysicsBarrier stagedBarrierGrid = new WaterPhysicsBarrier();
 
-        if (!_barrierGrid.InitializeForSimulation(_runtimeState.GridWidth, _runtimeState.GridHeight))
+        if (!stagedBarrierGrid.InitializeForSimulation(stagedRuntimeState.GridWidth, stagedRuntimeState.GridHeight))
         {
-            _initialized = false;
             return false;
         }
 
-        _engine = new WaterPhysics(_mapAccessor, _barrierGrid);
-        _engine.Initialize(_runtimeState, _resolvedSettings);
-        _engine.ApplyInitialSources(_resolvedInitialSources, modifiers);
-        _engine.InitializeActiveRegion();
+        foreach (WaterBarrierEdge edge in _committedBarrierEdges.Values)
+        {
+            if (!TryResolveBarrierEdge(stagedRuntimeState, stagedBarrierGrid, edge, out int simX, out int simY))
+            {
+                Debug.LogError($"[WaterController] Cannot replay committed barrier at absolute cell {edge.TileCell}; reset was not published.");
+                return false;
+            }
+
+            bool replayed = edge.IsXAxis
+                ? stagedBarrierGrid.TrySetBarrierX(simX, simY, edge.Height, edge.Seepage)
+                : stagedBarrierGrid.TrySetBarrierY(simX, simY, edge.Height, edge.Seepage);
+            if (!replayed)
+            {
+                Debug.LogError($"[WaterController] Cannot replay committed barrier at absolute cell {edge.TileCell}; reset was not published.");
+                return false;
+            }
+        }
+
+        WaterPhysics stagedEngine = new WaterPhysics(stagedMapAccessor, stagedBarrierGrid);
+        stagedEngine.Initialize(stagedRuntimeState, stagedSettings);
+        stagedEngine.ApplyInitialSources(stagedInitialSources, modifiers);
+        stagedEngine.InitializeActiveRegion();
+
+        _mapAccessor = stagedMapAccessor;
+        _runtimeState = stagedRuntimeState;
+        _barrierGrid = stagedBarrierGrid;
+        _engine = stagedEngine;
+        _resolvedSettings = stagedSettings;
+        _resolvedContinuousSources = stagedContinuousSources;
+        _activeProfileStage = WaterProfileStage.Baseline;
+        _initialized = true;
+        _lastSummary = default;
+        if (resetStartedRun)
+        {
+            _hasStartedSimulationThisRun = false;
+            unchecked { _simulationRunId++; }
+        }
 
         if (waterRenderer != null)
             waterRenderer.Initialize(_runtimeState, _mapAccessor);
 
-        _activeProfileStage = WaterProfileStage.Baseline;
-        _initialized = true;
-        _lastSummary = default;
+        _stormIntensityPercent = GetStartingStormPercent();
+        RefreshStormIntensity(forceNotification: true);
         OnWaterSimulationReset?.Invoke(this);
         return true;
     }
@@ -381,6 +513,22 @@ public class WaterController : MonoBehaviour
     private bool EnsureInitialized()
     {
         return _initialized && _runtimeState != null && _engine != null || InitializeRuntimeState();
+    }
+
+    private static bool TryResolveBarrierEdge(
+        WaterState state, WaterPhysicsBarrier grid, WaterBarrierEdge edge,
+        out int simX, out int simY)
+    {
+        simX = 0;
+        simY = 0;
+        if (!IsFinitePositive(edge.Height) || !IsFiniteNonNegative(edge.Seepage) ||
+            state == null || grid == null ||
+            !state.TryTileToSim(edge.TileCell, out simX, out simY) ||
+            !state.HasAuthoredMapCellAtSim(simX, simY) ||
+            !state.HasAuthoredMapCellAtSim(simX - (edge.IsXAxis ? 1 : 0), simY - (edge.IsXAxis ? 0 : 1)))
+            return false;
+
+        return grid.CanSetBarrier(simX, simY, edge.Height, edge.Seepage);
     }
 
     private bool TryApplyProfile(WaterProfileStage stage)
@@ -398,6 +546,7 @@ public class WaterController : MonoBehaviour
         _resolvedContinuousSources = sources;
         _engine.Reconfigure(_resolvedSettings);
         _activeProfileStage = stage;
+        RefreshStormIntensity();
         return true;
     }
 
@@ -464,6 +613,7 @@ public class WaterController : MonoBehaviour
     {
         _lastSummary = _engine.Step(_resolvedContinuousSources, modifiers, simulatedDeltaTime);
         waterRenderer?.ApplyDirty();
+        RefreshStormIntensity();
         OnWaterSimulationStepped?.Invoke(_lastSummary);
         return true;
     }
@@ -493,6 +643,7 @@ public class WaterController : MonoBehaviour
             {
                 _lastSummary = summary;
                 waterRenderer?.ApplyDirty();
+                RefreshStormIntensity();
                 OnWaterSimulationStepped?.Invoke(summary);
             }
         }
@@ -504,6 +655,74 @@ public class WaterController : MonoBehaviour
         }
 
         return true;
+    }
+
+    private void RefreshStormIntensity(bool forceNotification = false)
+    {
+        float startingPercent = GetStartingStormPercent();
+        float floodedThreshold = GetFloodedTileWaterThreshold();
+        int authoredCellCount = 0;
+        int floodedCellCount = 0;
+        float maxObservedDepth = 0f;
+
+        if (_initialized && _runtimeState != null && _mapAccessor != null && mapDef != null)
+        {
+            Vector2Int origin = mapDef.Origin;
+            for (int y = 0; y < mapDef.Height; y++)
+            {
+                for (int x = 0; x < mapDef.Width; x++)
+                {
+                    Vector2Int tileCell = new(origin.x + x, origin.y + y);
+                    if (!_mapAccessor.TryGetCell(tileCell, out MapCellDef cell) || cell == null)
+                        continue;
+
+                    authoredCellCount++;
+                    float depth = 0f;
+                    if (cell.Terrain != null && cell.Terrain.ParticipatesInSimulation &&
+                        _runtimeState.TryTileToSim(tileCell, out int simX, out int simY) &&
+                        _runtimeState.HasAuthoredMapCellAtSim(simX, simY))
+                    {
+                        float liveDepth = _runtimeState.Water[simX, simY];
+                        depth = IsFiniteNonNegative(liveDepth) ? liveDepth : 0f;
+                    }
+
+                    maxObservedDepth = Mathf.Max(maxObservedDepth, depth);
+                    if (depth > floodedThreshold)
+                        floodedCellCount++;
+                }
+            }
+        }
+
+        float floodedCellFraction = authoredCellCount > 0
+            ? Mathf.Clamp01((float)floodedCellCount / authoredCellCount)
+            : 0f;
+        float maxDepthFraction = Mathf.Clamp01(maxObservedDepth / GetMaxWaterHeightForFullStorm());
+        float severity = Mathf.Max(floodedCellFraction, maxDepthFraction);
+        float candidatePercent = Mathf.Lerp(startingPercent, 100f, severity);
+        if (stormCanOnlyIncrease)
+            candidatePercent = Mathf.Max(_stormIntensityPercent, candidatePercent);
+
+        candidatePercent = Mathf.Clamp(candidatePercent, 0f, 100f);
+        bool changed = !Mathf.Approximately(_stormIntensityPercent, candidatePercent);
+        _stormIntensityPercent = candidatePercent;
+
+        if (changed || forceNotification)
+            OnStormIntensityChanged?.Invoke(_stormIntensityPercent);
+    }
+
+    private float GetStartingStormPercent()
+    {
+        return IsFinite(startingStormPercent) ? Mathf.Clamp(startingStormPercent, 0f, 100f) : 70f;
+    }
+
+    private float GetMaxWaterHeightForFullStorm()
+    {
+        return IsFinitePositive(maxWaterHeightForFullStorm) ? maxWaterHeightForFullStorm : 1f;
+    }
+
+    private float GetFloodedTileWaterThreshold()
+    {
+        return IsFiniteNonNegative(floodedTileWaterThreshold) ? floodedTileWaterThreshold : 0.01f;
     }
 
     private void RefreshLifecycleStepping()
@@ -525,8 +744,43 @@ public class WaterController : MonoBehaviour
         return !float.IsNaN(value) && !float.IsInfinity(value) && value > 0f;
     }
 
+    private static bool IsFinite(float value)
+    {
+        return !float.IsNaN(value) && !float.IsInfinity(value);
+    }
+
     private static bool IsFiniteNonNegative(float value)
     {
         return !float.IsNaN(value) && !float.IsInfinity(value) && value >= 0f;
+    }
+
+    private readonly struct BarrierEdgeKey : IEquatable<BarrierEdgeKey>
+    {
+        private readonly bool _isXAxis;
+        private readonly Vector2Int _tileCell;
+
+        public BarrierEdgeKey(bool isXAxis, Vector2Int tileCell)
+        {
+            _isXAxis = isXAxis;
+            _tileCell = tileCell;
+        }
+
+        public bool Equals(BarrierEdgeKey other) => _isXAxis == other._isXAxis && _tileCell == other._tileCell;
+        public override bool Equals(object obj) => obj is BarrierEdgeKey other && Equals(other);
+        public override int GetHashCode() => (_isXAxis ? 397 : 0) ^ _tileCell.GetHashCode();
+    }
+
+    private readonly struct ResolvedBarrierEdge
+    {
+        public ResolvedBarrierEdge(WaterBarrierEdge edge, int simX, int simY)
+        {
+            Edge = edge;
+            SimX = simX;
+            SimY = simY;
+        }
+
+        public WaterBarrierEdge Edge { get; }
+        public int SimX { get; }
+        public int SimY { get; }
     }
 }
