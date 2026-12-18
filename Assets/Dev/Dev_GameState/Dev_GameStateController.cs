@@ -592,9 +592,9 @@ namespace FloodGame.Dev.GameState
             {
                 if (context != null)
                     context.IsTearingDown = false;
-                _scenarioContext = null;
             }
 
+            _scenarioContext = null;
             return errors;
         }
 

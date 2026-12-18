@@ -159,6 +159,27 @@ namespace FloodGame.Dev.GameState.Tests
         }
 
         [Test]
+        public void TeardownRetry_CanStillReleaseLedgersAfterAnAdapterThrows()
+        {
+            var modifiers = new Dev_ModifierController();
+            var resources = new Dev_ResourceController();
+            var game = new Dev_GameStateController(new Dev_ScenarioInitializerSet(
+                modifiers: CreateModifierInitializer(modifiers),
+                resources: new Dev_ResourceInitializer(resources, _ => CreateResourceValues()),
+                riskOverlay: new ThrowOnceOnTeardown()));
+            Start(game, "first");
+
+            Assert.Throws<InvalidOperationException>(() => game.TryEndScenario());
+            Assert.That(game.GetGameFlow(), Is.EqualTo(GameFlow.Gameplay));
+            Assert.That(modifiers.IsInitialized, Is.True);
+            Assert.That(resources.IsInitialized, Is.True);
+
+            Assert.That(game.TryEndScenario().Succeeded, Is.True);
+            Assert.That(modifiers.IsInitialized, Is.False);
+            Assert.That(resources.IsInitialized, Is.False);
+        }
+
+        [Test]
         public void Multiplication_UsesTheAuthoredResolvedRangeForSignedValues()
         {
             var modifiers = new Dev_ModifierController();
@@ -230,6 +251,26 @@ namespace FloodGame.Dev.GameState.Tests
             }
 
             public GameStateResult Teardown() => _inner.Teardown();
+        }
+
+        private sealed class ThrowOnceOnTeardown : IDevScenarioInitializer
+        {
+            private bool _hasThrown;
+
+            public string Name => "Risk Overlay";
+
+            public GameStateResult Initialize(Dev_ScenarioInitializationContext context) => GameStateResult.Success();
+
+            public GameStateResult Teardown()
+            {
+                if (!_hasThrown)
+                {
+                    _hasThrown = true;
+                    throw new InvalidOperationException("Transient teardown failure.");
+                }
+
+                return GameStateResult.Success();
+            }
         }
     }
 }
