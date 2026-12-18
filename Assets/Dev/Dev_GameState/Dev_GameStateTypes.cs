@@ -70,10 +70,15 @@ namespace FloodGame.Dev.GameState
 
         public static GameStateResult Failure(GameStateFailureCode failureCode, string message)
         {
+            return Failure(failureCode, message, false);
+        }
+
+        internal static GameStateResult Failure(GameStateFailureCode failureCode, string message, bool changed)
+        {
             if (failureCode == GameStateFailureCode.None)
                 throw new ArgumentException("A failed result requires a failure code.", nameof(failureCode));
 
-            return new GameStateResult(false, failureCode, message, false);
+            return new GameStateResult(false, failureCode, message, changed);
         }
     }
 

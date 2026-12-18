@@ -20,6 +20,12 @@ namespace FloodGame.Dev.GameState.Tests
                 Is.True);
             Assert.That(controller.TryBeginCrisis().Succeeded, Is.True);
             Assert.That(water.Calls, Does.Not.Contain("NotifyCrisisTimeStarted"));
+            int callsBeforeExpiry = water.Calls.Count;
+            Assert.That(controller.TryReportCrisisDurationElapsed().FailureCode,
+                Is.EqualTo(GameStateFailureCode.InvalidTransition));
+            Assert.That(water.Calls.Count, Is.EqualTo(callsBeforeExpiry));
+            Assert.That(controller.IsCrisisAwaitingAcknowledgement(), Is.True);
+            Assert.That(controller.GetGamePhase(), Is.EqualTo(GamePhase.Crisis));
 
             Assert.That(controller.TryAcknowledgeCrisisStart().Succeeded, Is.True);
             Assert.That(controller.TryReportCrisisDurationElapsed().Succeeded, Is.True);

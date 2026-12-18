@@ -308,11 +308,12 @@ namespace FloodGame.Dev.GameState
 
         public GameStateResult TryReportCrisisDurationElapsed()
         {
-            if (_gameFlow != GameFlow.Gameplay || _gamePhase != GamePhase.Crisis)
+            if (_gameFlow != GameFlow.Gameplay || _gamePhase != GamePhase.Crisis ||
+                _crisisAwaitingAcknowledgement)
             {
                 return GameStateResult.Failure(
                     GameStateFailureCode.InvalidTransition,
-                    "Crisis duration can expire only during active Crisis Gameplay.");
+                    "Crisis duration can expire only during acknowledged Crisis Gameplay.");
             }
 
             if (_initializers.Water != null)
@@ -359,12 +360,9 @@ namespace FloodGame.Dev.GameState
             OnScenarioEnding?.Invoke(new ScenarioEndingEventArgs(_scenarioId, GetSnapshot()));
 
             List<string> teardownErrors = TeardownInitializers(_initializedScenarioSystems);
-            if (teardownErrors.Count > 0)
-            {
-                return GameStateResult.Failure(
-                    GameStateFailureCode.TeardownFailed,
-                    string.Join(" ", teardownErrors));
-            }
+            GameStateFailureCode failureCode = teardownErrors.Count > 0
+                ? GameStateFailureCode.TeardownFailed
+                : GameStateFailureCode.None;
 
             if (_initializers.Water != null)
             {
@@ -372,9 +370,9 @@ namespace FloodGame.Dev.GameState
                     _initializers.Water.NotifyGameFlowChanged(GameFlow.MainMenu);
                 if (!waterResult.Succeeded)
                 {
-                    return GameStateResult.Failure(
-                        GameStateFailureCode.WaterAdapterFailed,
-                        "Water Main Menu transition failed: " + waterResult.Message);
+                    teardownErrors.Add("Water Main Menu transition failed: " + waterResult.Message);
+                    if (failureCode == GameStateFailureCode.None)
+                        failureCode = GameStateFailureCode.WaterAdapterFailed;
                 }
             }
 
@@ -385,13 +383,10 @@ namespace FloodGame.Dev.GameState
             _crisisAwaitingAcknowledgement = false;
             _initializedScenarioSystems.Clear();
 
-            GameFlow previous = _gameFlow;
-            _gameFlow = GameFlow.MainMenu;
-            OnGameFlowChanged?.Invoke(new GameFlowChangedEventArgs(
-                previous,
-                _gameFlow,
-                GetSnapshot()));
-            return GameStateResult.Success(true);
+            PublishFlow(GameFlow.MainMenu);
+            return failureCode == GameStateFailureCode.None
+                ? GameStateResult.Success(true)
+                : GameStateResult.Failure(failureCode, string.Join(" ", teardownErrors), changed: true);
         }
 
         private GameStateResult TryChangeFlow(GameFlow next)
@@ -424,12 +419,7 @@ namespace FloodGame.Dev.GameState
             if (next == GameFlow.Pause)
                 PublishToolState(ToolState.Normal, null);
 
-            GameFlow previous = _gameFlow;
-            _gameFlow = next;
-            OnGameFlowChanged?.Invoke(new GameFlowChangedEventArgs(
-                previous,
-                _gameFlow,
-                GetSnapshot()));
+            PublishFlow(next);
             return GameStateResult.Success(true);
         }
 
@@ -453,7 +443,8 @@ namespace FloodGame.Dev.GameState
                 GameStateResult campaignResult = TryChangeFlow(GameFlow.CampaignSelect);
                 if (!campaignResult.Succeeded)
                 {
-                    teardownErrors.Add("Could not return to Campaign Select: " + campaignResult.Message);
+                    teardownErrors.Add("Water notification during recovery failed: " + campaignResult.Message);
+                    PublishFlow(GameFlow.CampaignSelect);
                 }
             }
 
@@ -509,6 +500,16 @@ namespace FloodGame.Dev.GameState
                 _toolState,
                 previousActiveToolId,
                 _activeToolId,
+                GetSnapshot()));
+        }
+
+        private void PublishFlow(GameFlow next)
+        {
+            GameFlow previous = _gameFlow;
+            _gameFlow = next;
+            OnGameFlowChanged?.Invoke(new GameFlowChangedEventArgs(
+                previous,
+                _gameFlow,
                 GetSnapshot()));
         }
 
