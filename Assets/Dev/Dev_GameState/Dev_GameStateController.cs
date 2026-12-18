@@ -20,6 +20,22 @@ namespace FloodGame.Dev.GameState
         private string _scenarioId;
         private bool _scenarioActive;
         private bool _crisisAwaitingAcknowledgement;
+        private int _preparationDecisionWindow;
+        private PreparationWindowState _preparationWindowState;
+        private bool _beginningCrisis;
+
+        internal bool IsPublishingPreparationTransaction { get; set; }
+
+        private bool IsPublishingLedgerChange => IsPublishingPreparationTransaction ||
+            _initializers.Modifiers is Dev_ModifierInitializer { IsPublishing: true } ||
+            _initializers.Resources is Dev_ResourceInitializer { IsPublishing: true };
+
+        private enum PreparationWindowState
+        {
+            Closed,
+            Open,
+            AwaitingWater
+        }
 
         public Dev_GameStateController(Dev_ScenarioInitializerSet initializers = null)
         {
@@ -168,6 +184,8 @@ namespace FloodGame.Dev.GameState
             _initializedScenarioSystems.Clear();
             _initializedScenarioSystems.AddRange(attemptedInitializers);
             _scenarioActive = true;
+            _preparationDecisionWindow = 1;
+            _preparationWindowState = PreparationWindowState.Open;
 
             GameStateResult gameplayResult = TryChangeFlow(GameFlow.Gameplay);
             if (!gameplayResult.Succeeded)
@@ -200,6 +218,56 @@ namespace FloodGame.Dev.GameState
                 return FailureForCurrentFlow(GameFlow.Gameplay);
 
             return TryChangeFlow(GameFlow.Gameplay);
+        }
+
+        public int? GetOpenPreparationDecisionWindow()
+        {
+            return CanChangePreparationWindow() && _preparationWindowState == PreparationWindowState.Open
+                ? _preparationDecisionWindow
+                : (int?)null;
+        }
+
+        /// <summary>Suspends actions and undo before the completed-turn Water handoff.</summary>
+        public GameStateResult TrySuspendPreparationDecisionWindow(int expectedWindow)
+        {
+            if (IsPublishingLedgerChange || GetOpenPreparationDecisionWindow() != expectedWindow)
+            {
+                return GameStateResult.Failure(GameStateFailureCode.InvalidTransition,
+                    "Suspending Preparation requires the current open decision window in Gameplay.");
+            }
+
+            _preparationWindowState = PreparationWindowState.AwaitingWater;
+            return GameStateResult.Success(true);
+        }
+
+        /// <summary>Call after the completed-turn Water handoff succeeds, including after a retry.</summary>
+        public GameStateResult TryCompletePreparationDecisionWindow(int expectedWindow, bool isFinalTurn)
+        {
+            if (IsPublishingLedgerChange || !CanChangePreparationWindow() ||
+                _preparationWindowState != PreparationWindowState.AwaitingWater ||
+                _preparationDecisionWindow != expectedWindow)
+            {
+                return GameStateResult.Failure(GameStateFailureCode.InvalidTransition,
+                    "Completing Preparation requires the current suspended decision window in Gameplay.");
+            }
+
+            if (!isFinalTurn && _preparationDecisionWindow == int.MaxValue)
+            {
+                return GameStateResult.Failure(GameStateFailureCode.InvalidTransition,
+                    "The Preparation decision window limit has been reached.");
+            }
+
+            if (!isFinalTurn)
+                _preparationDecisionWindow++;
+
+            _preparationWindowState = isFinalTurn ? PreparationWindowState.Closed : PreparationWindowState.Open;
+            return GameStateResult.Success(true);
+        }
+
+        private bool CanChangePreparationWindow()
+        {
+            return _scenarioActive && !_beginningCrisis && GetSnapshot() is
+                { GameFlow: GameFlow.Gameplay, GamePhase: GamePhase.Preparation };
         }
 
         public GameStateResult TrySetToolState(ToolState toolState, string activeToolId)
@@ -248,22 +316,40 @@ namespace FloodGame.Dev.GameState
                     "Crisis can begin only from Preparation.");
             }
 
-            if (_initializers.Water != null)
+            if (_beginningCrisis || IsPublishingLedgerChange ||
+                _preparationWindowState == PreparationWindowState.AwaitingWater)
             {
-                GameStateResult waterResult =
-                    _initializers.Water.NotifyGamePhaseChanged(GamePhase.Crisis);
-                if (!waterResult.Succeeded)
-                {
-                    return GameStateResult.Failure(
-                        GameStateFailureCode.WaterAdapterFailed,
-                        "Water Crisis transition failed: " + waterResult.Message);
-                }
+                return GameStateResult.Failure(
+                    GameStateFailureCode.InvalidTransition,
+                    "Crisis cannot begin during a ledger notification or Preparation turn handoff.");
             }
 
-            PublishToolState(ToolState.Normal, null);
             GamePhase previous = _gamePhase;
-            _gamePhase = GamePhase.Crisis;
-            _crisisAwaitingAcknowledgement = true;
+            _beginningCrisis = true;
+            try
+            {
+                if (_initializers.Water != null)
+                {
+                    GameStateResult waterResult =
+                        _initializers.Water.NotifyGamePhaseChanged(GamePhase.Crisis);
+                    if (!waterResult.Succeeded)
+                    {
+                        return GameStateResult.Failure(
+                            GameStateFailureCode.WaterAdapterFailed,
+                            "Water Crisis transition failed: " + waterResult.Message);
+                    }
+                }
+
+                _preparationWindowState = PreparationWindowState.Closed;
+                PublishToolState(ToolState.Normal, null);
+                _gamePhase = GamePhase.Crisis;
+                _crisisAwaitingAcknowledgement = true;
+            }
+            finally
+            {
+                _beginningCrisis = false;
+            }
+
             OnGamePhaseChanged?.Invoke(new GamePhaseChangedEventArgs(
                 previous,
                 _gamePhase,
@@ -349,6 +435,12 @@ namespace FloodGame.Dev.GameState
 
         public GameStateResult TryEndScenario()
         {
+            if (_beginningCrisis || IsPublishingLedgerChange)
+            {
+                return GameStateResult.Failure(
+                    GameStateFailureCode.InvalidTransition,
+                    "The scenario cannot end during a phase transition or ledger notification.");
+            }
             if (!_scenarioActive ||
                 (_gameFlow != GameFlow.Gameplay && _gameFlow != GameFlow.Pause))
             {
@@ -357,6 +449,7 @@ namespace FloodGame.Dev.GameState
                     "Scenario ending requires an active Gameplay or Pause state.");
             }
 
+            _preparationWindowState = PreparationWindowState.Closed;
             OnScenarioEnding?.Invoke(new ScenarioEndingEventArgs(_scenarioId, GetSnapshot()));
 
             List<string> teardownErrors = TeardownInitializers(_initializedScenarioSystems);
@@ -435,6 +528,7 @@ namespace FloodGame.Dev.GameState
             _scenarioId = null;
             _initializedScenarioSystems.Clear();
             _crisisAwaitingAcknowledgement = false;
+            _preparationWindowState = PreparationWindowState.Closed;
             PublishToolState(ToolState.Normal, null);
             PublishPhase(GamePhase.Preparation);
 
@@ -483,6 +577,7 @@ namespace FloodGame.Dev.GameState
             PublishPhase(GamePhase.Preparation);
             _crisisAwaitingAcknowledgement = false;
             _scenarioActive = false;
+            _preparationWindowState = PreparationWindowState.Closed;
             _scenarioId = null;
         }
 

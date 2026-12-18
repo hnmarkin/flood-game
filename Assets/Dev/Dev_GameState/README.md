@@ -1,6 +1,6 @@
 # Dev Game State
 
-This folder contains the disposable Game State foundation for issue 31. It owns the
+This folder contains the disposable Game State foundation. It owns the
 authoritative Game Flow, Game Phase, and Tool State values, but not UI, Water physics,
 input routing, placement validation, time calculation, LLM behavior, or scene lookup.
 
@@ -39,13 +39,32 @@ tears down attempted adapters in reverse order, returns to Campaign Select, and 
 `ScenarioInitializationFailed`. `ScenarioEnding` is published before scenario teardown so
 future save/meta-progression subscribers can observe live runtime state.
 
+## Modifiers and Resources
+
+Create one `Dev_ModifierController` and one `Dev_ResourceController` for the Game State
+owner. Register `Dev_ModifierInitializer` and `Dev_ResourceInitializer` in the ordered
+initializer set. Supply the selected scenario's values through their input delegates.
+`Dev_LedgerScenarioConfig` can author those values in Unity and create both inputs.
+Each run loads its own protected modifier baseline and starting resource amounts.
+
+Construct `Dev_PreparationTransactionController` with the same Game State and ledger
+controllers. Pass one unique action ID and source ID with both lists of effects. Pass
+an empty list for a ledger with zero effects. Undo the most recent applied action in
+the open decision window using its ID. Retained history records expose whether each
+original transaction is still applied. Use the ledger controllers directly for
+irreversible gameplay effects that do not belong to a reversible Preparation action.
+
+For Water, bind `Dev_WaterModifierProvider` to the Modifier controller before scenario
+initialization and assign the component to the existing Water modifier provider field.
+The adapter returns the current resolved values whenever Water asks for them.
+
 ## Water and Time handoff
 
-`IDevGameStateWaterAdapter` is the Game State-side seam for Water. The real adapter will be
-added in the final integration phase; Game State never reaches into Water internals. It
-receives lifecycle values from the authoritative `GameFlow` and `GamePhase` enums and
-provides explicit methods for crisis start, crisis-time advancement, and crisis stop.
+`IDevGameStateWaterAdapter` receives lifecycle values from `GameFlow` and `GamePhase`.
+For issue #33, pass the ID from `GetOpenPreparationDecisionWindow()` to
+`TrySuspendPreparationDecisionWindow` before the Water handoff. Call
+`TryCompletePreparationDecisionWindow` for that ID only after Water succeeds, including
+on a retry. Completion opens the next window or closes Preparation on the final turn.
 
-Time Tracker issue 33 will call `TryAcknowledgeCrisisStart` after the crisis presentation
-and will report duration expiry through `TryReportCrisisDurationElapsed`. Crisis time is
-not modeled as a fourth global FSM.
+Issue #41 will start the Crisis clock after `TryAcknowledgeCrisisStart` and report
+duration expiry through `TryReportCrisisDurationElapsed`.
