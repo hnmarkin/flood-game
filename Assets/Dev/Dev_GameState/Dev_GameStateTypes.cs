@@ -36,7 +36,8 @@ namespace FloodGame.Dev.GameState
         InvalidScenario,
         InitializerFailed,
         WaterAdapterFailed,
-        TeardownFailed
+        TeardownFailed,
+        PreparationWorkFailed
     }
 
     public sealed class GameStateResult
@@ -277,6 +278,7 @@ namespace FloodGame.Dev.GameState
         event Action<ScenarioEndingEventArgs> OnScenarioEnding;
         event Action<CrisisPresentationRequestedEventArgs> OnCrisisPresentationRequested;
         event Action<CrisisStartAcknowledgedEventArgs> OnCrisisStartAcknowledged;
+        event Action<Dev_PreparationTime> OnPreparationTurnAdvanced;
 
         GameFlow GetGameFlow();
         GamePhase GetGamePhase();
@@ -286,13 +288,16 @@ namespace FloodGame.Dev.GameState
         bool IsCrisisAwaitingAcknowledgement();
         GameStateSnapshot GetSnapshot();
         int? GetOpenPreparationDecisionWindow();
+        Dev_PreparationTime? GetPreparationTime();
 
         GameStateResult TryEnterCampaignSelect();
         ScenarioInitializationResult TryBeginScenarioInitialization(IScenarioConfiguration scenario);
         GameStateResult TryPause();
         GameStateResult TryResume();
-        GameStateResult TrySuspendPreparationDecisionWindow(int expectedWindow);
-        GameStateResult TryCompletePreparationDecisionWindow(int expectedWindow, bool isFinalTurn);
+        GameStateResult TrySchedulePreparationWork(string id, int dueCompletedTurn, Func<GameStateResult> complete);
+        GameStateResult TryCancelPreparationWork(string id);
+        GameStateResult TryAdvancePreparationTurn(int expectedWindow);
+        GameStateResult TryRetryPreparationTurn(int expectedWindow);
         GameStateResult TrySetToolState(ToolState toolState, string activeToolId);
         GameStateResult TryBeginCrisis();
         GameStateResult TryAcknowledgeCrisisStart();
@@ -303,18 +308,21 @@ namespace FloodGame.Dev.GameState
     public interface IScenarioConfiguration
     {
         string ScenarioId { get; }
+        Dev_PreparationSchedule PreparationSchedule { get; }
 
         bool TryValidate(out string error);
     }
 
     public class Dev_ScenarioConfiguration : IScenarioConfiguration
     {
-        public Dev_ScenarioConfiguration(string scenarioId)
+        public Dev_ScenarioConfiguration(string scenarioId, Dev_PreparationSchedule preparationSchedule)
         {
             ScenarioId = scenarioId;
+            PreparationSchedule = preparationSchedule;
         }
 
         public string ScenarioId { get; }
+        public Dev_PreparationSchedule PreparationSchedule { get; }
 
         public virtual bool TryValidate(out string error)
         {
@@ -331,10 +339,14 @@ namespace FloodGame.Dev.GameState
 
     public sealed class Dev_ScenarioInitializationContext
     {
-        internal Dev_ScenarioInitializationContext(IScenarioConfiguration scenario, GameStateSnapshot startingState)
+        private readonly Func<string, int, Func<GameStateResult>, GameStateResult> _schedulePreparationWork;
+
+        internal Dev_ScenarioInitializationContext(IScenarioConfiguration scenario, GameStateSnapshot startingState,
+            Func<string, int, Func<GameStateResult>, GameStateResult> schedulePreparationWork)
         {
             Scenario = scenario;
             StartingState = startingState;
+            _schedulePreparationWork = schedulePreparationWork;
         }
 
         public IScenarioConfiguration Scenario { get; }
@@ -343,6 +355,14 @@ namespace FloodGame.Dev.GameState
         internal bool IsTearingDown { get; set; }
         internal Dev_ModifierController Modifiers { get; set; }
         internal Dev_ResourceController Resources { get; set; }
+
+        public GameStateResult TrySchedulePreparationWork(string id, int dueCompletedTurn, Func<GameStateResult> complete)
+        {
+            return IsInitializing
+                ? _schedulePreparationWork(id, dueCompletedTurn, complete)
+                : GameStateResult.Failure(GameStateFailureCode.InvalidTransition,
+                    "Scenario work can only be scheduled through this context during initialization.");
+        }
     }
 
     public interface IDevScenarioInitializer

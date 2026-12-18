@@ -3,8 +3,9 @@ using FloodGame.Dev.GameState;
 /// <summary>Selected scenario data for a Game State run that includes Water.</summary>
 public sealed class Dev_WaterScenarioConfiguration : Dev_ScenarioConfiguration
 {
-    public Dev_WaterScenarioConfiguration(string scenarioId, MapDef map, ScenarioDef waterScenario)
-        : base(scenarioId)
+    public Dev_WaterScenarioConfiguration(string scenarioId, MapDef map, ScenarioDef waterScenario,
+        Dev_PreparationSchedule preparationSchedule)
+        : base(scenarioId, preparationSchedule)
     {
         Map = map;
         WaterScenario = waterScenario;

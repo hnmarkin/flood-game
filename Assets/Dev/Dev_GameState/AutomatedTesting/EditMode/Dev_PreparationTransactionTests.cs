@@ -105,13 +105,13 @@ namespace FloodGame.Dev.GameState.Tests
             Assert.That(fixture.Transactions.CanUndoPreparationAction("first").Succeeded, Is.True);
 
             int window = fixture.GameState.GetOpenPreparationDecisionWindow().Value;
-            Assert.That(fixture.GameState.TrySuspendPreparationDecisionWindow(window).Succeeded, Is.True);
-            Assert.That(fixture.Transactions.TryUndoPreparationAction("first").Succeeded, Is.False);
-            Assert.That(fixture.GameState.TryCompletePreparationDecisionWindow(window, false).Succeeded, Is.True);
+            fixture.GameState.OnPreparationTurnAdvanced += _ =>
+                Assert.That(fixture.Transactions.TryUndoPreparationAction("first").Succeeded, Is.False);
+            Assert.That(fixture.GameState.TryAdvancePreparationTurn(window).Succeeded, Is.True);
             Assert.That(fixture.Transactions.TryUndoPreparationAction("first").Code,
                 Is.EqualTo(Dev_LedgerError.OutOfWindow));
 
-            Assert.That(fixture.GameState.TryBeginCrisis().Succeeded, Is.True);
+            Assert.That(fixture.GameState.TryAdvancePreparationTurn(window + 1).Succeeded, Is.True);
             Assert.That(fixture.Transactions.TryApplyPreparationAction("crisis", "card", noModifiers,
                 new[] { new Dev_ResourceDelta(Dev_ResourceKey.Money, 1) }).Succeeded, Is.False);
             Assert.That(fixture.GameState.TryAcknowledgeCrisisStart().Succeeded, Is.True);
@@ -175,7 +175,8 @@ namespace FloodGame.Dev.GameState.Tests
                         resourceDefinitions, startingAmounts))));
                 Assert.That(GameState.TryEnterCampaignSelect().Succeeded, Is.True);
                 ScenarioInitializationResult result =
-                    GameState.TryBeginScenarioInitialization(new Dev_ScenarioConfiguration("training"));
+                    GameState.TryBeginScenarioInitialization(new Dev_ScenarioConfiguration("training",
+                        new Dev_PreparationSchedule(new System.DateTime(2030, 1, 1), new System.DateTime(2030, 1, 3), 2)));
                 Assert.That(result.Succeeded, Is.True, result.Message);
                 Transactions = new Dev_PreparationTransactionController(GameState, Modifiers, Resources);
             }

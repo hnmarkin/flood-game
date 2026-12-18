@@ -118,7 +118,7 @@ When Game State changes the time profile, it must explicitly notify `ProjectionC
 
 ### Game State hookup checklist
 
-1. For a Game State run with Water, pass a `Dev_WaterScenarioConfiguration` containing the selected `MapDef` and `ScenarioDef`. Water initializes those definitions after Modifiers. A missing selection fails initialization and returns to Campaign Select. The Water controller's Inspector definitions still support standalone Dev runs.
+1. For a Game State run with Water, pass a `Dev_WaterScenarioConfiguration` containing the selected `MapDef`, `ScenarioDef`, and Preparation schedule. Water initializes those definitions after Modifiers. Invalid scenario configuration returns the flow to Campaign Select. The Water controller's Inspector definitions support standalone Dev runs.
 2. Game State routes flow and phase changes to `WaterLifecycleCoordinator.NotifyGameFlowChanged()` and `NotifyGamePhaseChanged()`. Game State owns pause/start decisions; no Water Started/Paused mirror event should be restored.
 3. After a successful time/profile transition, call `ProjectionController.NotifyTimeProfileChanged()`. Coalesce it with resource, modifier, defense, or game-time notifications when the same transition affects multiple forecast inputs.
 4. Call `WaterLifecycleCoordinator.NotifyNewRun()` before the initializer loop. Water rebuilds the simulation once at its ordered initialization step and then raises `OnWaterSimulationReset`.

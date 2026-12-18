@@ -2,7 +2,8 @@
 
 This folder contains the disposable Game State foundation. It owns the
 authoritative Game Flow, Game Phase, and Tool State values, but not UI, Water physics,
-input routing, placement validation, time calculation, LLM behavior, or scene lookup.
+input routing, placement validation, LLM behavior, or scene lookup. Its Time Controller
+owns the Preparation calendar and scheduled work.
 
 ## Ownership and lifetime
 
@@ -58,13 +59,33 @@ For Water, bind `Dev_WaterModifierProvider` to the Modifier controller before sc
 initialization and assign the component to the existing Water modifier provider field.
 The adapter returns the current resolved values whenever Water asks for them.
 
+## Preparation calendar and scheduled work
+
+Create a Dev Preparation Schedule asset with the start date, end date, and total
+turns. Pass `CreateSchedule()` to the selected scenario configuration. Dates use
+`yyyy-MM-dd`. The calendar reaches the end date after the final turn even when the
+span does not divide evenly into turns. Read the current calendar and turn through
+`GetPreparationTime()` and observe successful completions on `OnPreparationTurnAdvanced`.
+
+Schedule work with `TrySchedulePreparationWork` during an open decision window or
+through the scenario initialization context. Give each entry a unique ID for the
+scenario and its due completed-turn number. For a duration in turns, add that
+duration to the current completed-turn count. Use `TryCancelPreparationWork` to
+cancel a pending entry during an open window. An owning action system can cancel
+its pending entry when it undoes the action.
+
+Completion handlers use the public effect controllers and run in due-turn order,
+then registration order. A handler resolves normal gameplay outcomes within its
+own system. When it reports a technical failure, it must leave its effects untouched.
+
 ## Water and Time handoff
 
-`IDevGameStateWaterAdapter` receives lifecycle values from `GameFlow` and `GamePhase`.
-For issue #33, pass the ID from `GetOpenPreparationDecisionWindow()` to
-`TrySuspendPreparationDecisionWindow` before the Water handoff. Call
-`TryCompletePreparationDecisionWindow` for that ID only after Water succeeds, including
-on a retry. Completion opens the next window or closes Preparation on the final turn.
+Pass the ID from `GetOpenPreparationDecisionWindow()` to `TryAdvancePreparationTurn`.
+Game State suspends actions and undo, runs due work, and sends the completed-turn
+count to Water. If a handler or Water fails, pass the same ID to
+`TryRetryPreparationTurn`. Previously successful work stays committed. The next
+window opens after time is published. The final turn closes Preparation and requests
+Crisis. If only the Crisis transition fails, retry it with `TryBeginCrisis`.
 
 Issue #41 will start the Crisis clock after `TryAcknowledgeCrisisStart` and report
 duration expiry through `TryReportCrisisDurationElapsed`.
