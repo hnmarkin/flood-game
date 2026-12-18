@@ -1,7 +1,9 @@
 {
   "name": "WaterSystemRefactor.Runtime",
   "rootNamespace": "",
-  "references": [],
+  "references": [
+    "Dev.GameState.Runtime"
+  ],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

@@ -1,0 +1,14 @@
+{
+  "name": "Dev.GameState.Runtime",
+  "rootNamespace": "FloodGame.Dev.GameState",
+  "references": [],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

@@ -2,7 +2,8 @@
   "name": "WaterSystemRefactor.EditModeTests",
   "rootNamespace": "",
   "references": [
-    "WaterSystemRefactor.Runtime"
+    "WaterSystemRefactor.Runtime",
+    "Dev.GameState.Runtime"
   ],
   "includePlatforms": [
     "Editor"

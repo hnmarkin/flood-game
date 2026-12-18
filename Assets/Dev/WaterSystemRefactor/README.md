@@ -93,7 +93,7 @@ Each scenario contains Baseline, Preliminary, and Crisis storm profiles. Each pr
 
 `WaterPhysicsBarrier` is runtime data owned by the controller/physics. It is not a serialized scene component or compatibility provider.
 
-`WaterLifecycleCoordinator` is the Game State integration seam. It forwards loading, flow, and phase notifications to the controller and applies configured preliminary flooding once when the completed-preparation-turn threshold is reached. Game State must commit completed actions, terrain changes, modifier changes, and barriers before sending that turn notification. A failed preliminary run is transactional and may be retried; `NotifyNewRun()` clears the one-run marker and resets water.
+`WaterLifecycleCoordinator` is the Game State integration seam. It forwards loading, flow, and phase notifications to the controller and applies configured preliminary flooding once when the completed-preparation-turn threshold is reached. Game State must commit completed actions, terrain changes, modifier changes, and barriers before sending that turn notification. A failed preliminary run is transactional and may be retried. `NotifyNewRun()` clears lifecycle markers, and ordered Water initialization rebuilds the simulation after Modifiers are ready.
 
 `ProjectionController` owns forecast replacement. It asks the water controller to simulate a cloned snapshot for a configured duration, exposes the immutable `WaterProjection`, and can coalesce several Game State changes into one forecast event with its transaction methods. `CalculateHazards()` remains an intentional no-op until hazard classification and overlay design are defined.
 
@@ -101,7 +101,7 @@ Each scenario contains Baseline, Preliminary, and Crisis storm profiles. Each pr
 
 ## Game State Integration Handoff — Lifecycle Events Removed
 
-Game State owns Game Flow, Game Phase, scenario initialization, and time/profile transitions. Water receives those decisions through explicit coordinator calls; it does not own a second lifecycle state machine.
+Game State owns Game Flow, Game Phase, scenario initialization, and time/profile transitions. Water receives those decisions through `WaterLifecycleCoordinator`, which implements the Game State adapter seam; it does not own a second lifecycle state machine.
 
 The following `WaterController` mirror events were removed:
 
@@ -112,19 +112,18 @@ The following `WaterController` mirror events were removed:
 
 `OnWaterSimulationStepped` remains because simulation can progress repeatedly and asynchronously within one Game State interval. It is the water-specific notification for each completed simulation step. `OnWaterSimulationReset` remains as the water-specific post-reset/rebuilt-runtime notification. It is raised after a successful `ResetSimulation()` and after a successful direct `InitializeRuntimeState()` rebuild, so forecast consumers can invalidate after live state exists again.
 
-Required initialization is an explicit coordinator operation that calls each required initializer and checks its returned `bool` or result. Game State should publish `ScenarioInitialized` only after Water, Risk Overlay, Resources, and every other required system reports success. Do not use C# event acknowledgements for this barrier: events notify observers after the operation, but they do not define ordering, failure handling, or completion.
+Required initialization is an explicit Game State coordinator operation that calls each required initializer and checks its returned result. Game State publishes `ScenarioInitialized` only after Water, Risk Overlay, Resources, and every other configured system reports success. Do not use C# event acknowledgements for this barrier: events notify observers after the operation, but they do not define ordering, failure handling, or completion.
 
 When Game State changes the time profile, it must explicitly notify `ProjectionController.NotifyTimeProfileChanged()`. The same applies to any other forecast-affecting change through the existing notification methods. Use `BeginForecastChangeTransaction()` and `EndForecastChangeTransaction()` when one Game State transition changes several inputs and should produce one forecast replacement. `OnForecastReplaced` remains the notification for consumers of the new immutable forecast.
 
-### Future Game State hookup checklist
+### Game State hookup checklist
 
-1. Define the authoritative Game State events/transitions for flow, phase, scenario initialization, and time/profile changes.
-2. During scenario initialization, call the Water initialization seam (`WaterLifecycleCoordinator.NotifyLoadingCompleted()` or the approved Game State coordinator equivalent), check its result, then coordinate Risk Overlay, Resources, and other required initializers. Abort on failure and publish `ScenarioInitialized` only after all required results succeed.
-3. Route flow and phase changes to `WaterLifecycleCoordinator.NotifyGameFlowChanged()` and `NotifyGamePhaseChanged()`. Game State owns pause/start decisions; no Water Started/Paused mirror event should be restored.
-4. After a successful time/profile transition, call `ProjectionController.NotifyTimeProfileChanged()`. Coalesce it with resource, modifier, defense, or game-time notifications when the same transition affects multiple forecast inputs.
-5. Ensure new-run/reset transitions call `WaterLifecycleCoordinator.NotifyNewRun()` and allow `OnWaterSimulationReset` to invalidate/rebuild forecasts after the water runtime state is ready.
-6. Adapt the commented lifecycle event assertions in `WaterLifecyclePlayModeTests.cs` to assert Game State completion and notification ordering once the Game State system exists.
-7. Remove transitional Water-specific flow/phase types and coordinator forwarding only when the real Game State integration is available and covered.
+1. For a Game State run with Water, pass a `Dev_WaterScenarioConfiguration` containing the selected `MapDef` and `ScenarioDef`. Water initializes those definitions after Modifiers. A missing selection fails initialization and returns to Campaign Select. The Water controller's Inspector definitions still support standalone Dev runs.
+2. Game State routes flow and phase changes to `WaterLifecycleCoordinator.NotifyGameFlowChanged()` and `NotifyGamePhaseChanged()`. Game State owns pause/start decisions; no Water Started/Paused mirror event should be restored.
+3. After a successful time/profile transition, call `ProjectionController.NotifyTimeProfileChanged()`. Coalesce it with resource, modifier, defense, or game-time notifications when the same transition affects multiple forecast inputs.
+4. Call `WaterLifecycleCoordinator.NotifyNewRun()` before the initializer loop. Water rebuilds the simulation once at its ordered initialization step and then raises `OnWaterSimulationReset`.
+5. Crisis acknowledgement calls `NotifyCrisisTimeStarted()`. Each authoritative Time Tracker advancement calls `NotifyCrisisTimeAdvanced()`; duration expiry calls `NotifyCrisisTimeStopped()` before the Scoring transition.
+6. Lifecycle tests assert Game State completion and notification ordering through the coordinator rather than Water-specific lifecycle enums or mirror events.
 
 ## Legacy Conversion
 
@@ -142,7 +141,7 @@ The deterministic `RefactorScene` bootstrapper authors `MapDef` only in the edit
 4. Add `WaterController`, assign the map and scenario, select the configuration mode, and assign a component implementing `IWaterModifierProvider`. The provider is mandatory in Production mode.
 5. Optionally add `WaterRenderer`, configure its target tilemaps, and assign it to the water controller. A controller without a renderer can still simulate.
 6. Add `WaterLifecycleCoordinator`, assign the controller, and have Game State call its notification methods. In Production, simulation runs only while Game Flow is `Gameplay` and Game Phase is `Crisis`; `BeginSimulation()` is the direct development/manual entry point.
-7. Optionally add `ProjectionController` for forecasts. Assign the same water controller and notify it after game-time, time/profile, completed-defense, or water-affecting modifier changes.
+7. Optionally add `ProjectionController` for forecasts. Assign the same water controller and wire the projection controller on the lifecycle coordinator so a profile transition refreshes the forecast. Notify the projection controller after game-time, completed-defense, or water-affecting modifier changes.
 
 The controller supports automatic interval stepping and explicit manual stepping. The Space-key path is a development-only input until the project input integration exists.
 

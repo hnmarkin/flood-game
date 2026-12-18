@@ -72,6 +72,7 @@ public abstract class WaterPlayModeFixture
             projectionController = root.AddComponent<ProjectionController>();
             SetSerializedField(projectionController, "waterController", controller);
             SetSerializedField(projectionController, "forecastSimulatedDuration", 1f);
+            SetSerializedField(coordinator, "projectionController", projectionController);
         }
 
         root.SetActive(true);
@@ -267,7 +268,7 @@ public abstract class WaterPlayModeFixture
         return instance;
     }
 
-    private static void SetSerializedField(object target, string fieldName, object value)
+    protected static void SetSerializedField(object target, string fieldName, object value)
     {
         FieldInfo field = target.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
         Assert.That(field, Is.Not.Null, $"Missing serialized field {target.GetType().Name}.{fieldName}");

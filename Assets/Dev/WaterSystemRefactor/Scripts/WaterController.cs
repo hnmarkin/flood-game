@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Serialization;
+using FloodGame.Dev.GameState;
 
 /// <summary>
 /// Public interface for live Dev water. It owns runtime state, profile transitions,
@@ -42,6 +43,7 @@ public class WaterController : MonoBehaviour
     [SerializeField, Min(0f)] private float floodedTileWaterThreshold = 0.01f;
 
     private MapAccessor _mapAccessor;
+    private Dev_WaterScenarioConfiguration _selectedScenario;
     private WaterState _runtimeState;
     private WaterPhysics _engine;
     private WaterPhysicsBarrier _barrierGrid;
@@ -49,8 +51,8 @@ public class WaterController : MonoBehaviour
     private WaterSimulationSettings _resolvedSettings;
     private WaterSourceSpec[] _resolvedContinuousSources = Array.Empty<WaterSourceSpec>();
     private WaterProfileStage _activeProfileStage;
-    private WaterGameFlow _gameFlow = WaterGameFlow.Loading;
-    private WaterGamePhase _gamePhase = WaterGamePhase.Preparation;
+    private GameFlow _gameFlow = GameFlow.Loading;
+    private GamePhase _gamePhase = GamePhase.Preparation;
     private float _autoStepTimer;
     private bool _initialized;
     private bool _simulationRunning;
@@ -70,12 +72,15 @@ public class WaterController : MonoBehaviour
     /// <summary>Changes only after a successful new-run reset, including while listeners are disabled.</summary>
     public ulong SimulationRunId => _simulationRunId;
     public WaterProfileStage ActiveProfileStage => _activeProfileStage;
-    public WaterGameFlow GameFlow => _gameFlow;
-    public WaterGamePhase GamePhase => _gamePhase;
+    public GamePhase GamePhase => _gamePhase;
     public float StormIntensityPercent => _stormIntensityPercent;
+    private ScenarioDef BoundScenario => _selectedScenario == null ? scenarioDef : _selectedScenario.WaterScenario;
 
     private void Start()
     {
+        if (configurationMode == WaterConfigurationMode.Production)
+            return;
+
         if (initializeOnStart)
             InitializeRuntimeState();
 
@@ -85,6 +90,11 @@ public class WaterController : MonoBehaviour
 
     private void Update()
     {
+        // Production Water advances only from the authoritative Time/Game State handoff.
+        // Automatic stepping remains available for explicitly Dev-only manual exploration.
+        if (configurationMode == WaterConfigurationMode.Production)
+            return;
+
         if (!_simulationRunning)
             return;
 
@@ -113,17 +123,18 @@ public class WaterController : MonoBehaviour
 
     public bool CanStartSimulation()
     {
-        return mapDef != null && (scenarioDef != null || configurationMode == WaterConfigurationMode.DevDefaultsWithWarnings);
+        MapDef map = _selectedScenario == null ? mapDef : _selectedScenario.Map;
+        return map != null && (BoundScenario != null || configurationMode == WaterConfigurationMode.DevDefaultsWithWarnings);
     }
 
-    /// <summary>Dev/manual entry point. Production callers should drive SetGameFlow and SetGamePhase.</summary>
+    /// <summary>Dev/manual entry point. Production callers start and advance through the Game State coordinator.</summary>
     public bool BeginSimulation()
     {
         if (_simulationRunning)
             return false;
 
         if (configurationMode == WaterConfigurationMode.Production &&
-            (_gameFlow != WaterGameFlow.Gameplay || _gamePhase != WaterGamePhase.Crisis))
+            (_gameFlow != GameFlow.Gameplay || _gamePhase != GamePhase.Crisis))
         {
             Debug.LogError("[WaterController] Production automatic stepping requires Gameplay and Crisis lifecycle states.");
             return false;
@@ -161,28 +172,48 @@ public class WaterController : MonoBehaviour
         _simulationRunning = false;
         _autoStepTimer = 0f;
 
-        bool initialized = InitializeRuntimeState(resetStartedRun: true);
+        bool initialized = InitializeRuntimeState(_selectedScenario, resetStartedRun: true);
         return initialized;
     }
 
+    /// <summary>Releases live scenario state so a Game State teardown cannot retain a prior run.</summary>
+    public bool TeardownRuntimeState()
+    {
+        _simulationRunning = false;
+        _autoStepTimer = 0f;
+        _initialized = false;
+        waterRenderer?.Initialize(null, null);
+        _selectedScenario = null;
+        _mapAccessor = null;
+        _runtimeState = null;
+        _engine = null;
+        _barrierGrid = null;
+        _committedBarrierEdges.Clear();
+        _resolvedSettings = null;
+        _resolvedContinuousSources = Array.Empty<WaterSourceSpec>();
+        _activeProfileStage = WaterProfileStage.Baseline;
+        _gameFlow = GameFlow.MainMenu;
+        _gamePhase = GamePhase.Preparation;
+        _lastSummary = default;
+        return true;
+    }
+
     /// <summary>Receives Game Flow changes; it does not create or own the Game Flow state machine.</summary>
-    public void SetGameFlow(WaterGameFlow gameFlow)
+    public void SetGameFlow(GameFlow gameFlow)
     {
         _gameFlow = gameFlow;
-        RefreshLifecycleStepping();
     }
 
     /// <summary>Receives Game Phase changes; it does not create or own the Game Phase state machine.</summary>
-    public bool SetGamePhase(WaterGamePhase gamePhase)
+    public bool SetGamePhase(GamePhase gamePhase)
     {
-        if (gamePhase == WaterGamePhase.Crisis && _activeProfileStage != WaterProfileStage.Crisis)
+        if (gamePhase == GamePhase.Crisis && _activeProfileStage != WaterProfileStage.Crisis)
         {
             if (!TryApplyProfile(WaterProfileStage.Crisis))
                 return false;
         }
 
         _gamePhase = gamePhase;
-        RefreshLifecycleStepping();
         return true;
     }
 
@@ -196,7 +227,7 @@ public class WaterController : MonoBehaviour
         }
 
         if (!EnsureInitialized() ||
-            !TryResolveProfile(WaterProfileStage.Preliminary, out WaterSimulationSettings settings,
+            !TryResolveProfile(BoundScenario, WaterProfileStage.Preliminary, out WaterSimulationSettings settings,
                 out WaterSourceSpec[] sources))
             return false;
 
@@ -231,7 +262,8 @@ public class WaterController : MonoBehaviour
     public bool TryGetPreliminaryFlooding(out WaterPreliminaryFloodingConfig configuration)
     {
         configuration = null;
-        return scenarioDef != null && scenarioDef.TryGetPreliminaryFlooding(out configuration, out _);
+        ScenarioDef scenario = BoundScenario;
+        return scenario != null && scenario.TryGetPreliminaryFlooding(out configuration, out _);
     }
 
     /// <summary>Runs complete normal microsteps without changing Game State turn or action progress.</summary>
@@ -409,12 +441,22 @@ public class WaterController : MonoBehaviour
 
     public bool InitializeRuntimeState()
     {
-        return InitializeRuntimeState(resetStartedRun: false);
+        return InitializeRuntimeState(_selectedScenario, resetStartedRun: false);
     }
 
-    private bool InitializeRuntimeState(bool resetStartedRun)
+    internal bool InitializeScenario(Dev_WaterScenarioConfiguration scenario)
     {
-        if (mapDef == null)
+        return InitializeRuntimeState(scenario, resetStartedRun: true, startingScenario: true);
+    }
+
+    private bool InitializeRuntimeState(
+        Dev_WaterScenarioConfiguration selectedScenario,
+        bool resetStartedRun,
+        bool startingScenario = false)
+    {
+        MapDef map = selectedScenario == null ? mapDef : selectedScenario.Map;
+        ScenarioDef scenario = selectedScenario == null ? scenarioDef : selectedScenario.WaterScenario;
+        if (map == null)
         {
             Debug.LogError("[WaterController] Cannot initialize: MapDef is not assigned.");
             _initialized = false;
@@ -422,23 +464,23 @@ public class WaterController : MonoBehaviour
         }
 
         if (configurationMode == WaterConfigurationMode.Production &&
-            !mapDef.IsValidForProduction(out string mapError))
+            !map.IsValidForProduction(out string mapError))
         {
             Debug.LogError($"[WaterController] Production configuration rejected map data: {mapError}");
             _initialized = false;
             return false;
         }
 
-        string scenarioError = scenarioDef == null ? "scenario definition is missing" : null;
+        string scenarioError = scenario == null ? "scenario definition is missing" : null;
         if (configurationMode == WaterConfigurationMode.Production &&
-            (scenarioDef == null || !scenarioDef.IsValidForProduction(out scenarioError)))
+            (scenario == null || !scenario.IsValidForProduction(out scenarioError)))
         {
             Debug.LogError($"[WaterController] Production configuration rejected scenario data: {scenarioError ?? "scenario definition is missing"}");
             _initialized = false;
             return false;
         }
 
-        if (!TryResolveProfile(WaterProfileStage.Baseline, out WaterSimulationSettings stagedSettings,
+        if (!TryResolveProfile(scenario, WaterProfileStage.Baseline, out WaterSimulationSettings stagedSettings,
                 out WaterSourceSpec[] stagedContinuousSources))
         {
             _initialized = false;
@@ -451,10 +493,10 @@ public class WaterController : MonoBehaviour
             return false;
         }
 
-        WaterSourceSpec[] stagedInitialSources = scenarioDef != null
-            ? scenarioDef.CreateInitialSourceInstances()
+        WaterSourceSpec[] stagedInitialSources = scenario != null
+            ? scenario.CreateInitialSourceInstances()
             : Array.Empty<WaterSourceSpec>();
-        MapAccessor stagedMapAccessor = new MapAccessor(mapDef);
+        MapAccessor stagedMapAccessor = new MapAccessor(map);
         WaterState stagedRuntimeState = new WaterState(stagedMapAccessor);
         WaterPhysicsBarrier stagedBarrierGrid = new WaterPhysicsBarrier();
 
@@ -463,7 +505,10 @@ public class WaterController : MonoBehaviour
             return false;
         }
 
-        foreach (WaterBarrierEdge edge in _committedBarrierEdges.Values)
+        IEnumerable<WaterBarrierEdge> barriersToReplay = startingScenario
+            ? Array.Empty<WaterBarrierEdge>()
+            : _committedBarrierEdges.Values;
+        foreach (WaterBarrierEdge edge in barriersToReplay)
         {
             if (!TryResolveBarrierEdge(stagedRuntimeState, stagedBarrierGrid, edge, out int simX, out int simY))
             {
@@ -486,6 +531,15 @@ public class WaterController : MonoBehaviour
         stagedEngine.ApplyInitialSources(stagedInitialSources, modifiers);
         stagedEngine.InitializeActiveRegion();
 
+        if (startingScenario)
+        {
+            _committedBarrierEdges.Clear();
+            _simulationRunning = false;
+            _autoStepTimer = 0f;
+            _gamePhase = GamePhase.Preparation;
+        }
+
+        _selectedScenario = selectedScenario;
         _mapAccessor = stagedMapAccessor;
         _runtimeState = stagedRuntimeState;
         _barrierGrid = stagedBarrierGrid;
@@ -536,7 +590,7 @@ public class WaterController : MonoBehaviour
         if (!_initialized && !EnsureInitialized())
             return false;
 
-        if (!TryResolveProfile(stage, out WaterSimulationSettings settings, out WaterSourceSpec[] sources))
+        if (!TryResolveProfile(BoundScenario, stage, out WaterSimulationSettings settings, out WaterSourceSpec[] sources))
             return false;
 
         if (!TryResolveModifiers(out _))
@@ -551,14 +605,15 @@ public class WaterController : MonoBehaviour
     }
 
     private bool TryResolveProfile(
+        ScenarioDef scenario,
         WaterProfileStage stage,
         out WaterSimulationSettings settings,
         out WaterSourceSpec[] sources)
     {
         settings = null;
         sources = Array.Empty<WaterSourceSpec>();
-        string error = scenarioDef == null ? "scenario definition is missing" : null;
-        if (scenarioDef != null && scenarioDef.TryCreateProfile(stage, out settings, out sources, out error))
+        string error = scenario == null ? "scenario definition is missing" : null;
+        if (scenario != null && scenario.TryCreateProfile(stage, out settings, out sources, out error))
             return true;
 
         if (configurationMode == WaterConfigurationMode.Production)
@@ -665,12 +720,12 @@ public class WaterController : MonoBehaviour
         int floodedCellCount = 0;
         float maxObservedDepth = 0f;
 
-        if (_initialized && _runtimeState != null && _mapAccessor != null && mapDef != null)
+        if (_initialized && _runtimeState != null && _mapAccessor != null)
         {
-            Vector2Int origin = mapDef.Origin;
-            for (int y = 0; y < mapDef.Height; y++)
+            Vector2Int origin = _mapAccessor.Origin;
+            for (int y = 0; y < _mapAccessor.Height; y++)
             {
-                for (int x = 0; x < mapDef.Width; x++)
+                for (int x = 0; x < _mapAccessor.Width; x++)
                 {
                     Vector2Int tileCell = new(origin.x + x, origin.y + y);
                     if (!_mapAccessor.TryGetCell(tileCell, out MapCellDef cell) || cell == null)
@@ -723,20 +778,6 @@ public class WaterController : MonoBehaviour
     private float GetFloodedTileWaterThreshold()
     {
         return IsFiniteNonNegative(floodedTileWaterThreshold) ? floodedTileWaterThreshold : 0.01f;
-    }
-
-    private void RefreshLifecycleStepping()
-    {
-        bool shouldRun = _gameFlow == WaterGameFlow.Gameplay && _gamePhase == WaterGamePhase.Crisis;
-        if (shouldRun)
-        {
-            if (!_simulationRunning)
-                BeginSimulation();
-        }
-        else
-        {
-            PauseSimulation();
-        }
     }
 
     private static bool IsFinitePositive(float value)

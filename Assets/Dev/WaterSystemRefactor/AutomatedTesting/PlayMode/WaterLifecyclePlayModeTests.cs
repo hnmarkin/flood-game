@@ -3,6 +3,7 @@ using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using FloodGame.Dev.GameState;
 
 [Category("WaterLifecycle")]
 public sealed class WaterLifecyclePlayModeTests : WaterPlayModeFixture
@@ -247,17 +248,17 @@ public sealed class WaterLifecyclePlayModeTests : WaterPlayModeFixture
         // fixture.Controller.OnWaterProfileChanged += handler;
 
         // Act
-        fixture.Coordinator.NotifyGameFlowChanged(WaterGameFlow.Gameplay);
-        bool phaseChanged = fixture.Coordinator.NotifyGamePhaseChanged(WaterGamePhase.Crisis);
-        fixture.Coordinator.NotifyGameFlowChanged(WaterGameFlow.Pause);
+        fixture.Coordinator.NotifyGameFlowChanged(GameFlow.Gameplay);
+        GameStateResult phaseChanged = fixture.Coordinator.NotifyGamePhaseChanged(GamePhase.Crisis);
+        fixture.Coordinator.NotifyGameFlowChanged(GameFlow.Pause);
 
         // Assert
         // fixture.Controller.OnWaterProfileChanged -= handler;
         WaterAssert.Multiple(() =>
         {
-            Assert.That(phaseChanged, Is.True);
-            Assert.That(fixture.Controller.GamePhase, Is.EqualTo(WaterGamePhase.Crisis));
-            Assert.That(fixture.Controller.GameFlow, Is.EqualTo(WaterGameFlow.Pause));
+            Assert.That(phaseChanged.Succeeded, Is.True);
+            Assert.That(fixture.Controller.GamePhase, Is.EqualTo(GamePhase.Crisis));
+            Assert.That(fixture.Controller.GameFlow, Is.EqualTo(GameFlow.Pause));
             Assert.That(fixture.Controller.ActiveProfileStage, Is.EqualTo(WaterProfileStage.Crisis));
             Assert.That(fixture.Controller.IsSimulationRunning, Is.False);
             // Assert.That(profileEvents, Is.EqualTo(1));
@@ -277,16 +278,64 @@ public sealed class WaterLifecyclePlayModeTests : WaterPlayModeFixture
             "[WaterController] Production configuration rejected Crisis profile: The Crisis water profile is missing.");
 
         // Act
-        bool changed = fixture.Coordinator.NotifyGamePhaseChanged(WaterGamePhase.Crisis);
+        GameStateResult changed = fixture.Coordinator.NotifyGamePhaseChanged(GamePhase.Crisis);
 
         // Assert
         WaterAssert.Multiple(() =>
         {
-            Assert.That(changed, Is.False);
-            Assert.That(fixture.Controller.GamePhase, Is.EqualTo(WaterGamePhase.Preparation));
+            Assert.That(changed.Succeeded, Is.False);
+            Assert.That(fixture.Controller.GamePhase, Is.EqualTo(GamePhase.Preparation));
             Assert.That(fixture.Controller.ActiveProfileStage, Is.EqualTo(WaterProfileStage.Baseline));
         });
         yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator CrisisSimulation_AdvancesOnlyThroughExplicitTimeHandoff()
+    {
+        // Arrange
+        WaterControllerFixture fixture = CreateControllerFixture(
+            WaterConfigurationMode.Production, addProjectionController: true);
+        int steppedEvents = 0;
+        Action<WaterStepSummary> stepped = _ => steppedEvents++;
+        fixture.Controller.OnWaterSimulationStepped += stepped;
+
+        // Act
+        GameStateResult gameplay = fixture.Coordinator.NotifyGameFlowChanged(GameFlow.Gameplay);
+        GameStateResult crisis = fixture.Coordinator.NotifyGamePhaseChanged(GamePhase.Crisis);
+        Assert.That(fixture.ProjectionController.CurrentForecast.ProfileStage, Is.EqualTo(WaterProfileStage.Crisis));
+        Assert.That(fixture.Coordinator.NotifyGameFlowChanged(GameFlow.Pause).Succeeded, Is.True);
+        Assert.That(fixture.Coordinator.NotifyGameFlowChanged(GameFlow.Gameplay).Succeeded, Is.True);
+        yield return null;
+
+        // Assert no wall-clock step begins when Crisis is announced.
+        WaterAssert.Multiple(() =>
+        {
+            Assert.That(gameplay.Succeeded, Is.True);
+            Assert.That(crisis.Succeeded, Is.True);
+            Assert.That(fixture.Controller.IsSimulationRunning, Is.False);
+            Assert.That(steppedEvents, Is.Zero);
+        });
+
+        GameStateResult started = fixture.Coordinator.NotifyCrisisTimeStarted();
+        Assert.That(fixture.Coordinator.NotifyGameFlowChanged(GameFlow.Pause).Succeeded, Is.True);
+        Assert.That(fixture.Coordinator.NotifyCrisisTimeAdvanced(0.5f).Succeeded, Is.False);
+        Assert.That(fixture.Coordinator.NotifyGameFlowChanged(GameFlow.Gameplay).Succeeded, Is.True);
+        Assert.That(fixture.Controller.IsSimulationRunning, Is.True);
+        Assert.That(steppedEvents, Is.Zero);
+        GameStateResult advanced = fixture.Coordinator.NotifyCrisisTimeAdvanced(0.5f);
+        GameStateResult stopped = fixture.Coordinator.NotifyCrisisTimeStopped();
+        fixture.Controller.OnWaterSimulationStepped -= stepped;
+
+        WaterAssert.Multiple(() =>
+        {
+            Assert.That(started.Succeeded, Is.True);
+            Assert.That(advanced.Succeeded, Is.True);
+            Assert.That(advanced.Changed, Is.True);
+            Assert.That(steppedEvents, Is.GreaterThan(0));
+            Assert.That(stopped.Succeeded, Is.True);
+            Assert.That(fixture.Controller.IsSimulationRunning, Is.False);
+        });
     }
 
     [UnityTest]
@@ -324,17 +373,20 @@ public sealed class WaterLifecyclePlayModeTests : WaterPlayModeFixture
         fixture.Coordinator.OnPreliminaryFloodingApplied += handler;
 
         // Act
-        bool beforeThreshold = fixture.Coordinator.NotifyCompletedPreparationTurn(1);
-        bool atThreshold = fixture.Coordinator.NotifyCompletedPreparationTurn(2);
-        bool repeated = fixture.Coordinator.NotifyCompletedPreparationTurn(3);
+        GameStateResult beforeThreshold = fixture.Coordinator.NotifyCompletedPreparationTurn(1);
+        GameStateResult atThreshold = fixture.Coordinator.NotifyCompletedPreparationTurn(2);
+        GameStateResult repeated = fixture.Coordinator.NotifyCompletedPreparationTurn(3);
 
         // Assert
         fixture.Coordinator.OnPreliminaryFloodingApplied -= handler;
         WaterAssert.Multiple(() =>
         {
-            Assert.That(beforeThreshold, Is.False);
-            Assert.That(atThreshold, Is.True);
-            Assert.That(repeated, Is.False);
+            Assert.That(beforeThreshold.Succeeded, Is.True);
+            Assert.That(beforeThreshold.Changed, Is.False);
+            Assert.That(atThreshold.Succeeded, Is.True);
+            Assert.That(atThreshold.Changed, Is.True);
+            Assert.That(repeated.Succeeded, Is.True);
+            Assert.That(repeated.Changed, Is.False);
             Assert.That(fixture.Coordinator.HasAppliedPreliminaryFlooding, Is.True);
             Assert.That(fixture.Controller.ActiveProfileStage, Is.EqualTo(WaterProfileStage.Preliminary));
             Assert.That(appliedEvents, Is.EqualTo(1));
@@ -347,18 +399,20 @@ public sealed class WaterLifecyclePlayModeTests : WaterPlayModeFixture
     {
         // Arrange
         WaterControllerFixture fixture = CreateControllerFixture();
-        bool reentrantResult = true;
+        GameStateResult reentrantResult = null;
         fixture.Provider.OnResolve = () =>
             reentrantResult = fixture.Coordinator.NotifyCompletedPreparationTurn(2);
 
         // Act
-        bool applied = fixture.Coordinator.NotifyCompletedPreparationTurn(2);
+        GameStateResult applied = fixture.Coordinator.NotifyCompletedPreparationTurn(2);
 
         // Assert
         WaterAssert.Multiple(() =>
         {
-            Assert.That(applied, Is.True);
-            Assert.That(reentrantResult, Is.False);
+            Assert.That(applied.Succeeded, Is.True);
+            Assert.That(applied.Changed, Is.True);
+            Assert.That(reentrantResult.Succeeded, Is.True);
+            Assert.That(reentrantResult.Changed, Is.False);
             Assert.That(fixture.Coordinator.HasAppliedPreliminaryFlooding, Is.True);
         });
         yield return null;
@@ -400,15 +454,19 @@ public sealed class WaterLifecyclePlayModeTests : WaterPlayModeFixture
     {
         // Arrange
         WaterControllerFixture fixture = CreateControllerFixture();
-        Assert.That(fixture.Coordinator.NotifyCompletedPreparationTurn(2), Is.True);
+        Assert.That(
+            fixture.Coordinator.NotifyCompletedPreparationTurn(2).Changed,
+            Is.True);
 
         // Act
-        bool reset = fixture.Coordinator.NotifyNewRun();
+        GameStateResult reset = fixture.Coordinator.NotifyNewRun();
+        Assert.That(fixture.Controller.ActiveProfileStage, Is.EqualTo(WaterProfileStage.Preliminary));
+        Assert.That(fixture.Coordinator.NotifyLoadingCompleted().Succeeded, Is.True);
 
         // Assert
         WaterAssert.Multiple(() =>
         {
-            Assert.That(reset, Is.True);
+            Assert.That(reset.Succeeded, Is.True);
             Assert.That(fixture.Coordinator.HasAppliedPreliminaryFlooding, Is.False);
             Assert.That(fixture.Controller.ActiveProfileStage, Is.EqualTo(WaterProfileStage.Baseline));
         });
@@ -416,6 +474,109 @@ public sealed class WaterLifecyclePlayModeTests : WaterPlayModeFixture
     }
 
     // Tests: projection
+
+    [UnityTest]
+    public IEnumerator ScenarioInitialization_ResolvesProductionModifiersOnlyInOrderedWaterInitialization()
+    {
+        WaterControllerFixture fixture = CreateControllerFixture(
+            WaterConfigurationMode.Production, initialize: false);
+        SetSerializedField(fixture.Controller, "initializeOnStart", true);
+        SetSerializedField(fixture.Controller, "startOnPlay", true);
+        yield return null;
+        Assert.That(fixture.Provider.CallCount, Is.Zero);
+
+        int resetEvents = 0;
+        fixture.Controller.OnWaterSimulationReset += _ => resetEvents++;
+        Dev_GameStateController gameState = new Dev_GameStateController(new Dev_ScenarioInitializerSet(
+            modifiers: new ModifierInitializer(() => Assert.That(fixture.Provider.CallCount, Is.Zero)),
+            water: fixture.Coordinator));
+
+        Assert.That(gameState.TryEnterCampaignSelect().Succeeded, Is.True);
+        ScenarioInitializationResult result = gameState.TryBeginScenarioInitialization(
+            new Dev_WaterScenarioConfiguration("scenario", fixture.Map, fixture.Scenario));
+
+        Assert.That(result.Succeeded, Is.True, result.Message);
+        Assert.That(fixture.Provider.CallCount, Is.EqualTo(1));
+        Assert.That(resetEvents, Is.EqualTo(1));
+        Assert.That(fixture.Controller.SimulationRunId, Is.EqualTo(1UL));
+    }
+
+    [UnityTest]
+    public IEnumerator ScenarioInitialization_BindsEachSelectionAndDiscardsPriorRunBarriers()
+    {
+        WaterControllerFixture water = CreateControllerFixture(WaterConfigurationMode.Production, initialize: false);
+        WaterControllerFixture first = CreateControllerFixture(
+            initialize: false, continuousSources: new[] { Rainfall(2f) });
+        WaterControllerFixture second = CreateControllerFixture(
+            initialize: false, continuousSources: new[] { Rainfall(6f) }, initialDepths: new[] { 0f, 0f, 3f });
+        Dev_GameStateController gameState = new Dev_GameStateController(
+            new Dev_ScenarioInitializerSet(water: water.Coordinator));
+        Assert.That(gameState.TryEnterCampaignSelect().Succeeded, Is.True);
+
+        ScenarioInitializationResult missingWater = gameState.TryBeginScenarioInitialization(
+            new Dev_ScenarioConfiguration("no-water-data"));
+        Assert.That(missingWater.Succeeded, Is.False);
+        Assert.That(missingWater.FailedInitializer, Is.EqualTo("Water"));
+        Assert.That(water.Controller.IsInitialized, Is.False);
+
+        Assert.That(gameState.TryBeginScenarioInitialization(
+            new Dev_WaterScenarioConfiguration("first", first.Map, first.Scenario)).Succeeded, Is.True);
+        Vector2Int thirdCell = new Vector2Int(2, 0);
+        Assert.That(water.Controller.TryGetWaterDepth(thirdCell, out _), Is.False);
+        Assert.That(water.Controller.TryCommitBarrierBatch(new[]
+        {
+            new WaterBarrierEdge(true, Vector2Int.right, 8f, 0f)
+        }), Is.True);
+        Assert.That(gameState.TryBeginCrisis().Succeeded, Is.True);
+        Assert.That(gameState.TryAcknowledgeCrisisStart().Succeeded, Is.True);
+        Assert.That(water.Coordinator.NotifyCrisisTimeAdvanced(0.25f).Succeeded, Is.True);
+        Assert.That(water.Controller.GetWaterDepth(Vector2Int.zero), Is.EqualTo(0.5f).Within(Tolerance));
+        Assert.That(gameState.TryEndScenario().Succeeded, Is.True);
+        Assert.That(gameState.TryEnterCampaignSelect().Succeeded, Is.True);
+
+        Assert.That(gameState.TryBeginScenarioInitialization(
+            new Dev_WaterScenarioConfiguration("second", second.Map, second.Scenario)).Succeeded, Is.True);
+        Assert.That(water.Controller.TryGetWaterDepth(thirdCell, out float initialDepth), Is.True);
+        Assert.That(initialDepth, Is.EqualTo(3f).Within(Tolerance));
+        Assert.That(water.Controller.TryGetBarrierX(Vector2Int.right, out float height, out float seepage), Is.True);
+        Assert.That(height, Is.Zero);
+        Assert.That(seepage, Is.Zero);
+        Assert.That(gameState.TryBeginCrisis().Succeeded, Is.True);
+        Assert.That(gameState.TryAcknowledgeCrisisStart().Succeeded, Is.True);
+        Assert.That(water.Coordinator.NotifyCrisisTimeAdvanced(0.25f).Succeeded, Is.True);
+        Assert.That(water.Controller.GetWaterDepth(Vector2Int.zero), Is.EqualTo(1.5f).Within(Tolerance));
+        yield return null;
+    }
+
+    private static WaterSourceSpec Rainfall(float depthPerSecond)
+    {
+        return new WaterSourceSpec
+        {
+            kind = WaterSourceKind.Rainfall,
+            continuousDepthPerSecond = depthPerSecond,
+            scaleByExternalWaterLoad = false
+        };
+    }
+
+    private sealed class ModifierInitializer : IDevScenarioInitializer
+    {
+        private readonly Action _initialize;
+
+        public ModifierInitializer(Action initialize)
+        {
+            _initialize = initialize;
+        }
+
+        public string Name => "Modifiers";
+
+        public GameStateResult Initialize(Dev_ScenarioInitializationContext context)
+        {
+            _initialize();
+            return GameStateResult.Success();
+        }
+
+        public GameStateResult Teardown() => GameStateResult.Success();
+    }
 
     [UnityTest]
     public IEnumerator Projection_BuildAndLaterLiveMutation_LeavesLiveAndPriorProjectionIndependent()
