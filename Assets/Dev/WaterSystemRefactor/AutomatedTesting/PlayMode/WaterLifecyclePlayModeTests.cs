@@ -493,12 +493,69 @@ public sealed class WaterLifecyclePlayModeTests : WaterPlayModeFixture
 
         Assert.That(gameState.TryEnterCampaignSelect().Succeeded, Is.True);
         ScenarioInitializationResult result = gameState.TryBeginScenarioInitialization(
-            new Dev_ScenarioConfiguration("scenario"));
+            new Dev_WaterScenarioConfiguration("scenario", fixture.Map, fixture.Scenario));
 
         Assert.That(result.Succeeded, Is.True, result.Message);
         Assert.That(fixture.Provider.CallCount, Is.EqualTo(1));
         Assert.That(resetEvents, Is.EqualTo(1));
         Assert.That(fixture.Controller.SimulationRunId, Is.EqualTo(1UL));
+    }
+
+    [UnityTest]
+    public IEnumerator ScenarioInitialization_BindsEachSelectionAndDiscardsPriorRunBarriers()
+    {
+        WaterControllerFixture water = CreateControllerFixture(WaterConfigurationMode.Production, initialize: false);
+        WaterControllerFixture first = CreateControllerFixture(
+            initialize: false, continuousSources: new[] { Rainfall(2f) });
+        WaterControllerFixture second = CreateControllerFixture(
+            initialize: false, continuousSources: new[] { Rainfall(6f) }, initialDepths: new[] { 0f, 0f, 3f });
+        Dev_GameStateController gameState = new Dev_GameStateController(
+            new Dev_ScenarioInitializerSet(water: water.Coordinator));
+        Assert.That(gameState.TryEnterCampaignSelect().Succeeded, Is.True);
+
+        ScenarioInitializationResult missingWater = gameState.TryBeginScenarioInitialization(
+            new Dev_ScenarioConfiguration("no-water-data"));
+        Assert.That(missingWater.Succeeded, Is.False);
+        Assert.That(missingWater.FailedInitializer, Is.EqualTo("Water"));
+        Assert.That(water.Controller.IsInitialized, Is.False);
+
+        Assert.That(gameState.TryBeginScenarioInitialization(
+            new Dev_WaterScenarioConfiguration("first", first.Map, first.Scenario)).Succeeded, Is.True);
+        Vector2Int thirdCell = new Vector2Int(2, 0);
+        Assert.That(water.Controller.TryGetWaterDepth(thirdCell, out _), Is.False);
+        Assert.That(water.Controller.TryCommitBarrierBatch(new[]
+        {
+            new WaterBarrierEdge(true, Vector2Int.right, 8f, 0f)
+        }), Is.True);
+        Assert.That(gameState.TryBeginCrisis().Succeeded, Is.True);
+        Assert.That(gameState.TryAcknowledgeCrisisStart().Succeeded, Is.True);
+        Assert.That(water.Coordinator.NotifyCrisisTimeAdvanced(0.25f).Succeeded, Is.True);
+        Assert.That(water.Controller.GetWaterDepth(Vector2Int.zero), Is.EqualTo(0.5f).Within(Tolerance));
+        Assert.That(gameState.TryEndScenario().Succeeded, Is.True);
+        Assert.That(gameState.TryEnterCampaignSelect().Succeeded, Is.True);
+
+        Assert.That(gameState.TryBeginScenarioInitialization(
+            new Dev_WaterScenarioConfiguration("second", second.Map, second.Scenario)).Succeeded, Is.True);
+        Assert.That(water.Controller.TryGetWaterDepth(thirdCell, out float initialDepth), Is.True);
+        Assert.That(initialDepth, Is.EqualTo(3f).Within(Tolerance));
+        Assert.That(water.Controller.TryGetBarrierX(Vector2Int.right, out float height, out float seepage), Is.True);
+        Assert.That(height, Is.Zero);
+        Assert.That(seepage, Is.Zero);
+        Assert.That(gameState.TryBeginCrisis().Succeeded, Is.True);
+        Assert.That(gameState.TryAcknowledgeCrisisStart().Succeeded, Is.True);
+        Assert.That(water.Coordinator.NotifyCrisisTimeAdvanced(0.25f).Succeeded, Is.True);
+        Assert.That(water.Controller.GetWaterDepth(Vector2Int.zero), Is.EqualTo(1.5f).Within(Tolerance));
+        yield return null;
+    }
+
+    private static WaterSourceSpec Rainfall(float depthPerSecond)
+    {
+        return new WaterSourceSpec
+        {
+            kind = WaterSourceKind.Rainfall,
+            continuousDepthPerSecond = depthPerSecond,
+            scaleByExternalWaterLoad = false
+        };
     }
 
     private sealed class ModifierInitializer : IDevScenarioInitializer

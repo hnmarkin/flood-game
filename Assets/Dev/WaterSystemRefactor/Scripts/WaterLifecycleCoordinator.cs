@@ -23,7 +23,25 @@ public sealed class WaterLifecycleCoordinator : MonoBehaviour, IDevGameStateWate
 
     public GameStateResult Initialize(Dev_ScenarioInitializationContext context)
     {
-        return NotifyLoadingCompleted();
+        if (waterController == null)
+        {
+            return GameStateResult.Failure(
+                GameStateFailureCode.WaterAdapterFailed,
+                "Water Controller is not assigned.");
+        }
+
+        if (!(context.Scenario is Dev_WaterScenarioConfiguration scenario))
+        {
+            return GameStateResult.Failure(
+                GameStateFailureCode.InvalidScenario,
+                "The selected scenario does not supply Water definitions.");
+        }
+
+        return waterController.InitializeScenario(scenario)
+            ? GameStateResult.Success(true)
+            : GameStateResult.Failure(
+                GameStateFailureCode.WaterAdapterFailed,
+                "Water Controller could not initialize the selected scenario.");
     }
 
     public GameStateResult Teardown()
