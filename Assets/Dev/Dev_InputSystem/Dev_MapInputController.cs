@@ -2,6 +2,7 @@ using System;
 using FloodGame.Dev.GameState;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using InputUpdates = UnityEngine.InputSystem.InputSystem;
 using Object = UnityEngine.Object;
 
 namespace FloodGame.Dev.InputSystem
@@ -17,7 +18,9 @@ namespace FloodGame.Dev.InputSystem
         private readonly InputAction _pan;
         private readonly InputAction _zoom;
         private bool _enabled;
+        private bool _mapInputEnabled;
         private bool _disposed;
+        private float _pendingZoom;
 
         public Dev_MapInputController(InputActionAsset asset, IDevGameState gameState)
         {
@@ -64,9 +67,11 @@ namespace FloodGame.Dev.InputSystem
             _pan.performed += OnPanChanged;
             _pan.canceled += OnPanCanceled;
             _zoom.performed += OnZoom;
+            InputUpdates.onAfterUpdate += PublishZoom;
             _gameState.OnGameFlowChanged += OnGameFlowChanged;
             _gameState.OnGamePhaseChanged += OnGamePhaseChanged;
-            RefreshMap();
+            _gameState.OnScenarioEnding += OnScenarioEnding;
+            SetMapInputEnabled(GameplayPermitsInput());
         }
 
         public void Disable()
@@ -77,6 +82,7 @@ namespace FloodGame.Dev.InputSystem
             _enabled = false;
             _gameState.OnGameFlowChanged -= OnGameFlowChanged;
             _gameState.OnGamePhaseChanged -= OnGamePhaseChanged;
+            _gameState.OnScenarioEnding -= OnScenarioEnding;
             _pointerPosition.performed -= OnPointerPosition;
             _primary.performed -= OnPrimaryPressed;
             _primary.canceled -= OnPrimaryReleasedOrCanceled;
@@ -84,7 +90,8 @@ namespace FloodGame.Dev.InputSystem
             _pan.performed -= OnPanChanged;
             _pan.canceled -= OnPanCanceled;
             _zoom.performed -= OnZoom;
-            _map.Disable();
+            InputUpdates.onAfterUpdate -= PublishZoom;
+            SetMapInputEnabled(false);
         }
 
         public void Dispose()
@@ -97,6 +104,24 @@ namespace FloodGame.Dev.InputSystem
             DestroyAsset();
         }
 
+        public bool TryGetPointerPosition(out Vector2 position)
+        {
+            position = default;
+            if (!CanDeliverInput())
+                return false;
+
+            var controls = _pointerPosition.controls;
+            var pointer = _pointerPosition.activeControl as InputControl<Vector2>;
+            if (pointer == null && controls.Count > 0)
+                pointer = controls[0] as InputControl<Vector2>;
+
+            if (pointer == null)
+                return false;
+
+            position = pointer.ReadValue();
+            return true;
+        }
+
         private void DestroyAsset()
         {
             if (Application.isPlaying)
@@ -107,29 +132,45 @@ namespace FloodGame.Dev.InputSystem
 
         private bool CanDeliverInput()
         {
-            return _enabled && _gameState.GetGameFlow() == GameFlow.Gameplay
+            return _mapInputEnabled && GameplayPermitsInput();
+        }
+
+        private bool GameplayPermitsInput()
+        {
+            return _gameState.GetGameFlow() == GameFlow.Gameplay
                 && _gameState.GetGamePhase() is GamePhase.Preparation or GamePhase.Crisis;
         }
 
-        private void RefreshMap()
+        private void SetMapInputEnabled(bool enabled)
         {
-            if (CanDeliverInput())
+            _mapInputEnabled = enabled;
+            if (enabled)
                 _map.Enable();
             else
+            {
+                _pendingZoom = 0;
                 _map.Disable();
+            }
         }
 
         private void OnGameFlowChanged(GameFlowChangedEventArgs args)
         {
-            RefreshMap();
+            if (_enabled)
+                SetMapInputEnabled(GameplayPermitsInput());
         }
 
         private void OnGamePhaseChanged(GamePhaseChangedEventArgs args)
         {
             // Game State resets Phase before leaving Gameplay during teardown.
             // Game Flow owns reopening the map when the next scenario starts.
-            if (_gameState.GetGamePhase() == GamePhase.Scoring)
-                _map.Disable();
+            if (_enabled && _gameState.GetGamePhase() == GamePhase.Scoring)
+                SetMapInputEnabled(false);
+        }
+
+        private void OnScenarioEnding(ScenarioEndingEventArgs args)
+        {
+            if (_enabled)
+                SetMapInputEnabled(false);
         }
 
         private void OnPointerPosition(InputAction.CallbackContext context)
@@ -170,11 +211,16 @@ namespace FloodGame.Dev.InputSystem
 
         private void OnZoom(InputAction.CallbackContext context)
         {
-            if (!CanDeliverInput())
-                return;
+            // Mouse scroll is cumulative within one Input System update.
+            if (CanDeliverInput())
+                _pendingZoom = context.ReadValue<float>();
+        }
 
-            float delta = context.ReadValue<float>();
-            if (delta != 0)
+        private void PublishZoom()
+        {
+            float delta = _pendingZoom;
+            _pendingZoom = 0;
+            if (delta != 0 && CanDeliverInput())
                 Zoomed?.Invoke(delta);
         }
     }

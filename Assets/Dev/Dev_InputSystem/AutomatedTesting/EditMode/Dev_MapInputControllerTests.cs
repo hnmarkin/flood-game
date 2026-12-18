@@ -20,17 +20,16 @@ namespace FloodGame.Dev.InputSystem.Tests
             var mouse = InputDevices.AddDevice<Mouse>();
             var gameState = new Dev_GameStateController();
             using var controller = new Dev_MapInputController(LoadAsset(), gameState);
-            int presses = 0;
-            controller.PrimaryPressed += () => presses++;
+            using var input = new InputLog(controller);
             controller.Enable();
 
             PressAndRelease(mouse.leftButton);
-            Assert.That(presses, Is.Zero);
+            Assert.That(input.Presses, Is.Zero);
 
             StartGameplay(gameState);
             PressAndRelease(mouse.leftButton);
 
-            Assert.That(presses, Is.EqualTo(1));
+            Assert.That(input.Presses, Is.EqualTo(1));
         }
 
         [Test]
@@ -47,17 +46,7 @@ namespace FloodGame.Dev.InputSystem.Tests
             var gameState = new Dev_GameStateController();
             StartGameplay(gameState);
             using var controller = new Dev_MapInputController(asset, gameState);
-            var positions = new List<Vector2>();
-            var primary = new List<string>();
-            var pan = new List<Vector2>();
-            var zoom = new List<float>();
-            int secondaryPresses = 0;
-            controller.PointerPositionChanged += positions.Add;
-            controller.PrimaryPressed += () => primary.Add("press");
-            controller.PrimaryReleasedOrCanceled += () => primary.Add("release");
-            controller.SecondaryPressed += () => secondaryPresses++;
-            controller.PanChanged += pan.Add;
-            controller.Zoomed += zoom.Add;
+            using var input = new InputLog(controller);
             controller.Enable();
 
             var screenPoint = new Vector2(96, 54);
@@ -78,17 +67,74 @@ namespace FloodGame.Dev.InputSystem.Tests
             Set(mouse.scroll, new Vector2(0, -3));
             Set(mouse.scroll, new Vector2(3, 0));
 
-            Assert.That(positions, Is.EqualTo(new[] { screenPoint, Vector2.zero }));
-            Assert.That(primary, Is.EqualTo(new[] { "press", "release" }));
-            Assert.That(secondaryPresses, Is.EqualTo(2));
-            Assert.That(pan, Is.EqualTo(new[]
+            Assert.That(input.Positions, Is.EqualTo(new[] { screenPoint, Vector2.zero }));
+            Assert.That(input.Presses, Is.EqualTo(1));
+            Assert.That(input.Releases, Is.EqualTo(1));
+            Assert.That(input.SecondaryPresses, Is.EqualTo(2));
+            Assert.That(input.Pan, Is.EqualTo(new[]
             {
                 Vector2.up, Vector2.zero, Vector2.up, Vector2.zero,
                 Vector2.left, Vector2.zero, Vector2.left, Vector2.zero,
                 Vector2.down, Vector2.zero, Vector2.down, Vector2.zero,
                 Vector2.right, Vector2.zero, Vector2.right, Vector2.zero
             }));
-            Assert.That(zoom, Is.EqualTo(new[] { 3f, -3f }));
+            Assert.That(input.Zoom, Is.EqualTo(new[] { 3f, -3f }));
+        }
+
+        [Test]
+        public void FirstPrimaryPressCanReadTheStationaryPointerPosition()
+        {
+            var mouse = InputDevices.AddDevice<Mouse>();
+            var point = new Vector2(96, 54);
+            Set(mouse.position, point);
+            var gameState = new Dev_GameStateController();
+            StartGameplay(gameState);
+            using var controller = new Dev_MapInputController(LoadAsset(), gameState);
+            Vector2? pressedAt = null;
+            void RecordPosition()
+            {
+                if (controller.TryGetPointerPosition(out var position))
+                    pressedAt = position;
+            }
+
+            controller.PrimaryPressed += RecordPosition;
+            try
+            {
+                controller.Enable();
+                PressAndRelease(mouse.leftButton);
+                Assert.That(pressedAt, Is.EqualTo(point));
+
+                Assert.That(gameState.TryPause().Succeeded, Is.True);
+                Assert.That(controller.TryGetPointerPosition(out _), Is.False);
+                Assert.That(gameState.TryResume().Succeeded, Is.True);
+                pressedAt = null;
+                PressAndRelease(mouse.leftButton);
+                Assert.That(pressedAt, Is.EqualTo(point));
+            }
+            finally
+            {
+                controller.PrimaryPressed -= RecordPosition;
+            }
+        }
+
+        [Test]
+        public void ZoomReportsTheNetScrollAcrossEventsInOneInputUpdate()
+        {
+            var mouse = InputDevices.AddDevice<Mouse>();
+            var gameState = new Dev_GameStateController();
+            StartGameplay(gameState);
+            using var controller = new Dev_MapInputController(LoadAsset(), gameState);
+            using var input = new InputLog(controller);
+            controller.Enable();
+
+            Set(mouse.scroll, new Vector2(0, 3), queueEventOnly: true);
+            Set(mouse.scroll, new Vector2(0, 3), queueEventOnly: true);
+            InputDevices.Update();
+            Set(mouse.scroll, new Vector2(0, 3), queueEventOnly: true);
+            Set(mouse.scroll, new Vector2(0, -3), queueEventOnly: true);
+            InputDevices.Update();
+
+            Assert.That(input.Zoom, Is.EqualTo(new[] { 6f }));
         }
 
         [Test]
@@ -97,9 +143,8 @@ namespace FloodGame.Dev.InputSystem.Tests
             var mouse = InputDevices.AddDevice<Mouse>();
             var gameState = new Dev_GameStateController();
             using var controller = new Dev_MapInputController(LoadAsset(), gameState);
-            int presses = 0;
+            using var input = new InputLog(controller);
             bool visitedLoading = false;
-            controller.PrimaryPressed += () => presses++;
             controller.Enable();
             Assert.That(gameState.TryEnterCampaignSelect().Succeeded, Is.True);
             PressAndRelease(mouse.leftButton);
@@ -120,7 +165,7 @@ namespace FloodGame.Dev.InputSystem.Tests
                 Assert.That(visitedLoading, Is.True);
                 Assert.That(gameState.GetGameFlow(), Is.EqualTo(GameFlow.CampaignSelect));
                 PressAndRelease(mouse.leftButton);
-                Assert.That(presses, Is.Zero);
+                Assert.That(input.Presses, Is.Zero);
             }
             finally
             {
@@ -136,20 +181,15 @@ namespace FloodGame.Dev.InputSystem.Tests
             var gameState = new Dev_GameStateController();
             StartGameplay(gameState);
             using var controller = new Dev_MapInputController(LoadAsset(), gameState);
-            int presses = 0;
-            int releases = 0;
-            var pan = new List<Vector2>();
-            controller.PrimaryPressed += () => presses++;
-            controller.PrimaryReleasedOrCanceled += () => releases++;
-            controller.PanChanged += pan.Add;
+            using var input = new InputLog(controller);
             controller.Enable();
 
             Assert.That(gameState.TryPause().Succeeded, Is.True);
             PressAndRelease(mouse.leftButton);
-            Assert.That(presses, Is.Zero);
+            Assert.That(input.Presses, Is.Zero);
             Assert.That(gameState.TryResume().Succeeded, Is.True);
             PressAndRelease(mouse.leftButton);
-            Assert.That(presses, Is.EqualTo(1));
+            Assert.That(input.Presses, Is.EqualTo(1));
 
             Assert.That(gameState.TryAdvancePreparationTurn(gameState.GetOpenPreparationDecisionWindow().Value)
                 .Succeeded, Is.True);
@@ -159,8 +199,8 @@ namespace FloodGame.Dev.InputSystem.Tests
             Assert.That(gameState.TryAcknowledgeCrisisStart().Succeeded, Is.True);
             Press(mouse.leftButton);
             Press(keyboard.wKey);
-            Assert.That(presses, Is.EqualTo(2));
-            Assert.That(pan, Is.EqualTo(new[] { Vector2.up }));
+            Assert.That(input.Presses, Is.EqualTo(2));
+            Assert.That(input.Pan, Is.EqualTo(new[] { Vector2.up }));
 
             Assert.That(gameState.TryReportCrisisDurationElapsed().Succeeded, Is.True);
             Assert.That(gameState.GetGameFlow(), Is.EqualTo(GameFlow.Gameplay));
@@ -170,26 +210,34 @@ namespace FloodGame.Dev.InputSystem.Tests
             Assert.That(gameState.TryPause().Succeeded, Is.True);
             Assert.That(gameState.TryResume().Succeeded, Is.True);
             PressAndRelease(mouse.leftButton);
-            Assert.That(presses, Is.EqualTo(2));
-            Assert.That(releases, Is.EqualTo(1));
-            Assert.That(pan, Is.EqualTo(new[] { Vector2.up }));
+            Assert.That(input.Presses, Is.EqualTo(2));
+            Assert.That(input.Releases, Is.EqualTo(1));
+            Assert.That(input.Pan, Is.EqualTo(new[] { Vector2.up }));
         }
 
-        [Test]
-        public void ScenarioExitDoesNotReopenInputWhenPhaseResetsBeforeFlow()
+        [TestCase(GamePhase.Preparation)]
+        [TestCase(GamePhase.Scoring)]
+        public void ScenarioExitStopsInputThroughTeardownAndPhaseReset(GamePhase startingPhase)
         {
             var mouse = InputDevices.AddDevice<Mouse>();
             var gameState = new Dev_GameStateController();
             StartGameplay(gameState);
-            Assert.That(gameState.TryAdvancePreparationTurn(gameState.GetOpenPreparationDecisionWindow().Value)
-                .Succeeded, Is.True);
-            Assert.That(gameState.TryAcknowledgeCrisisStart().Succeeded, Is.True);
-            Assert.That(gameState.TryReportCrisisDurationElapsed().Succeeded, Is.True);
+            if (startingPhase == GamePhase.Scoring)
+            {
+                Assert.That(gameState.TryAdvancePreparationTurn(gameState.GetOpenPreparationDecisionWindow().Value)
+                    .Succeeded, Is.True);
+                Assert.That(gameState.TryAcknowledgeCrisisStart().Succeeded, Is.True);
+                Assert.That(gameState.TryReportCrisisDurationElapsed().Succeeded, Is.True);
+            }
 
             using var controller = new Dev_MapInputController(LoadAsset(), gameState);
-            int presses = 0;
-            controller.PrimaryPressed += () => presses++;
+            using var input = new InputLog(controller);
             controller.Enable();
+
+            void TryInputDuringScenarioEnding(ScenarioEndingEventArgs args)
+            {
+                PressAndRelease(mouse.leftButton);
+            }
 
             void TryInputDuringPhaseReset(GamePhaseChangedEventArgs args)
             {
@@ -197,22 +245,24 @@ namespace FloodGame.Dev.InputSystem.Tests
                     PressAndRelease(mouse.leftButton);
             }
 
+            gameState.OnScenarioEnding += TryInputDuringScenarioEnding;
             gameState.OnGamePhaseChanged += TryInputDuringPhaseReset;
             try
             {
                 Assert.That(gameState.TryEndScenario().Succeeded, Is.True);
                 Assert.That(gameState.GetGameFlow(), Is.EqualTo(GameFlow.MainMenu));
                 PressAndRelease(mouse.leftButton);
-                Assert.That(presses, Is.Zero);
+                Assert.That(input.Presses, Is.Zero);
             }
             finally
             {
                 gameState.OnGamePhaseChanged -= TryInputDuringPhaseReset;
+                gameState.OnScenarioEnding -= TryInputDuringScenarioEnding;
             }
 
             StartGameplay(gameState);
             PressAndRelease(mouse.leftButton);
-            Assert.That(presses, Is.EqualTo(1));
+            Assert.That(input.Presses, Is.EqualTo(1));
         }
 
         [Test]
@@ -222,13 +272,12 @@ namespace FloodGame.Dev.InputSystem.Tests
             var gameState = new Dev_GameStateController();
             StartGameplay(gameState);
             using var controller = new Dev_MapInputController(LoadAsset(), gameState);
-            int presses = 0;
-            controller.PrimaryPressed += () => presses++;
+            using var input = new InputLog(controller);
             controller.Enable();
 
             Assert.That(gameState.TrySetToolState(ToolState.Placement, "barrier").Succeeded, Is.True);
             PressAndRelease(mouse.leftButton);
-            Assert.That(presses, Is.EqualTo(1));
+            Assert.That(input.Presses, Is.EqualTo(1));
             Assert.That(gameState.GetToolState(), Is.EqualTo(ToolState.Placement));
             Assert.That(gameState.GetActiveToolId(), Is.EqualTo("barrier"));
 
@@ -236,7 +285,7 @@ namespace FloodGame.Dev.InputSystem.Tests
                 .Succeeded, Is.True);
             Assert.That(gameState.TrySetToolState(ToolState.Inspection, "tower").Succeeded, Is.True);
             PressAndRelease(mouse.leftButton);
-            Assert.That(presses, Is.EqualTo(2));
+            Assert.That(input.Presses, Is.EqualTo(2));
             Assert.That(gameState.GetToolState(), Is.EqualTo(ToolState.Inspection));
             Assert.That(gameState.GetActiveToolId(), Is.EqualTo("tower"));
         }
@@ -250,12 +299,8 @@ namespace FloodGame.Dev.InputSystem.Tests
             StartGameplay(gameState);
             using var controller = new Dev_MapInputController(asset, gameState);
             using var otherController = new Dev_MapInputController(asset, gameState);
-            int presses = 0;
-            int releases = 0;
-            int otherPresses = 0;
-            controller.PrimaryPressed += () => presses++;
-            controller.PrimaryReleasedOrCanceled += () => releases++;
-            otherController.PrimaryPressed += () => otherPresses++;
+            using var input = new InputLog(controller);
+            using var otherInput = new InputLog(otherController);
             controller.Enable();
             controller.Enable();
             otherController.Enable();
@@ -265,9 +310,9 @@ namespace FloodGame.Dev.InputSystem.Tests
             controller.Disable();
             Release(mouse.leftButton);
             PressAndRelease(mouse.leftButton);
-            Assert.That(presses, Is.EqualTo(1));
-            Assert.That(releases, Is.Zero);
-            Assert.That(otherPresses, Is.EqualTo(2));
+            Assert.That(input.Presses, Is.EqualTo(1));
+            Assert.That(input.Releases, Is.Zero);
+            Assert.That(otherInput.Presses, Is.EqualTo(2));
 
             controller.Enable();
             PressAndRelease(mouse.leftButton);
@@ -276,9 +321,9 @@ namespace FloodGame.Dev.InputSystem.Tests
             Assert.That(gameState.TryPause().Succeeded, Is.True);
             Assert.That(gameState.TryResume().Succeeded, Is.True);
             PressAndRelease(mouse.leftButton);
-            Assert.That(presses, Is.EqualTo(2));
-            Assert.That(releases, Is.EqualTo(1));
-            Assert.That(otherPresses, Is.EqualTo(4));
+            Assert.That(input.Presses, Is.EqualTo(2));
+            Assert.That(input.Releases, Is.EqualTo(1));
+            Assert.That(otherInput.Presses, Is.EqualTo(4));
             Assert.That(asset.FindActionMap("Map").enabled, Is.False);
             Assert.Throws<ObjectDisposedException>(controller.Enable);
         }
@@ -296,6 +341,43 @@ namespace FloodGame.Dev.InputSystem.Tests
             var schedule = new Dev_PreparationSchedule(ScenarioDate, ScenarioDate, 1);
             var result = gameState.TryBeginScenarioInitialization(new Dev_ScenarioConfiguration("test", schedule));
             Assert.That(result.Succeeded, Is.True, result.Message);
+        }
+
+        private sealed class InputLog : IDisposable
+        {
+            private readonly Dev_MapInputController _controller;
+
+            public InputLog(Dev_MapInputController controller)
+            {
+                _controller = controller;
+                _controller.PointerPositionChanged += Positions.Add;
+                _controller.PrimaryPressed += RecordPress;
+                _controller.PrimaryReleasedOrCanceled += RecordRelease;
+                _controller.SecondaryPressed += RecordSecondaryPress;
+                _controller.PanChanged += Pan.Add;
+                _controller.Zoomed += Zoom.Add;
+            }
+
+            public List<Vector2> Positions { get; } = new List<Vector2>();
+            public List<Vector2> Pan { get; } = new List<Vector2>();
+            public List<float> Zoom { get; } = new List<float>();
+            public int Presses { get; private set; }
+            public int Releases { get; private set; }
+            public int SecondaryPresses { get; private set; }
+
+            public void Dispose()
+            {
+                _controller.PointerPositionChanged -= Positions.Add;
+                _controller.PrimaryPressed -= RecordPress;
+                _controller.PrimaryReleasedOrCanceled -= RecordRelease;
+                _controller.SecondaryPressed -= RecordSecondaryPress;
+                _controller.PanChanged -= Pan.Add;
+                _controller.Zoomed -= Zoom.Add;
+            }
+
+            private void RecordPress() => Presses++;
+            private void RecordRelease() => Releases++;
+            private void RecordSecondaryPress() => SecondaryPresses++;
         }
     }
 }
