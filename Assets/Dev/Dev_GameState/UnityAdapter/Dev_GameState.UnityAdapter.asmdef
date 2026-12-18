@@ -1,0 +1,8 @@
+{
+  "name": "Dev.GameState.UnityAdapter",
+  "rootNamespace": "FloodGame.Dev.GameState",
+  "references": [
+    "Dev.GameState.Runtime",
+    "WaterSystemRefactor.Runtime"
+  ]
+}

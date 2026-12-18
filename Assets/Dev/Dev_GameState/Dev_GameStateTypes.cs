@@ -285,11 +285,14 @@ namespace FloodGame.Dev.GameState
         string GetScenarioId();
         bool IsCrisisAwaitingAcknowledgement();
         GameStateSnapshot GetSnapshot();
+        int? GetOpenPreparationDecisionWindow();
 
         GameStateResult TryEnterCampaignSelect();
         ScenarioInitializationResult TryBeginScenarioInitialization(IScenarioConfiguration scenario);
         GameStateResult TryPause();
         GameStateResult TryResume();
+        GameStateResult TrySuspendPreparationDecisionWindow(int expectedWindow);
+        GameStateResult TryCompletePreparationDecisionWindow(int expectedWindow, bool isFinalTurn);
         GameStateResult TrySetToolState(ToolState toolState, string activeToolId);
         GameStateResult TryBeginCrisis();
         GameStateResult TryAcknowledgeCrisisStart();
@@ -336,6 +339,10 @@ namespace FloodGame.Dev.GameState
 
         public IScenarioConfiguration Scenario { get; }
         public GameStateSnapshot StartingState { get; }
+        internal bool IsInitializing { get; set; }
+        internal bool IsTearingDown { get; set; }
+        internal Dev_ModifierController Modifiers { get; set; }
+        internal Dev_ResourceController Resources { get; set; }
     }
 
     public interface IDevScenarioInitializer
