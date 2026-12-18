@@ -9,9 +9,11 @@ using FloodGame.Dev.GameState;
 public sealed class WaterLifecycleCoordinator : MonoBehaviour, IDevGameStateWaterAdapter
 {
     [SerializeField] private WaterController waterController;
+    [SerializeField] private ProjectionController projectionController;
 
     private bool _hasAppliedPreliminaryFlooding;
     private bool _preliminaryFloodingInProgress;
+    private bool _resumeCrisisSimulationOnGameplay;
 
     public event Action OnPreliminaryFloodingApplied;
 
@@ -26,6 +28,7 @@ public sealed class WaterLifecycleCoordinator : MonoBehaviour, IDevGameStateWate
 
     public GameStateResult Teardown()
     {
+        _resumeCrisisSimulationOnGameplay = false;
         if (waterController == null)
         {
             return GameStateResult.Failure(
@@ -44,19 +47,8 @@ public sealed class WaterLifecycleCoordinator : MonoBehaviour, IDevGameStateWate
     {
         _hasAppliedPreliminaryFlooding = false;
         _preliminaryFloodingInProgress = false;
-        if (waterController == null)
-        {
-            return GameStateResult.Failure(
-                GameStateFailureCode.WaterAdapterFailed,
-                "Water Controller is not assigned.");
-        }
-
-        waterController.SetGamePhase(GamePhase.Preparation);
-        return waterController.ResetSimulation()
-            ? GameStateResult.Success(true)
-            : GameStateResult.Failure(
-                GameStateFailureCode.WaterAdapterFailed,
-                "Water Controller could not reset the new run.");
+        _resumeCrisisSimulationOnGameplay = false;
+        return GameStateResult.Success(true);
     }
 
     public GameStateResult NotifyLoadingCompleted()
@@ -68,7 +60,8 @@ public sealed class WaterLifecycleCoordinator : MonoBehaviour, IDevGameStateWate
                 "Water Controller is not assigned.");
         }
 
-        return waterController.InitializeRuntimeState()
+        waterController.SetGamePhase(GamePhase.Preparation);
+        return waterController.ResetSimulation()
             ? GameStateResult.Success(true)
             : GameStateResult.Failure(
                 GameStateFailureCode.WaterAdapterFailed,
@@ -85,8 +78,26 @@ public sealed class WaterLifecycleCoordinator : MonoBehaviour, IDevGameStateWate
         }
 
         waterController.SetGameFlow(gameFlow);
+        if (gameFlow == GameFlow.Gameplay && _resumeCrisisSimulationOnGameplay)
+        {
+            if (!waterController.ResumeSimulation())
+            {
+                waterController.SetGameFlow(GameFlow.Pause);
+                return GameStateResult.Failure(
+                    GameStateFailureCode.WaterAdapterFailed,
+                    "Water Controller could not resume Crisis simulation.");
+            }
+
+            _resumeCrisisSimulationOnGameplay = false;
+        }
+
         if (gameFlow != GameFlow.Gameplay)
+        {
+            _resumeCrisisSimulationOnGameplay = gameFlow == GameFlow.Pause &&
+                waterController.GamePhase == GamePhase.Crisis &&
+                waterController.IsSimulationRunning;
             waterController.PauseSimulation();
+        }
 
         return GameStateResult.Success(true);
     }
@@ -100,6 +111,7 @@ public sealed class WaterLifecycleCoordinator : MonoBehaviour, IDevGameStateWate
                 "Water Controller is not assigned.");
         }
 
+        WaterProfileStage previousProfile = waterController.ActiveProfileStage;
         if (!waterController.SetGamePhase(gamePhase))
         {
             return GameStateResult.Failure(
@@ -108,7 +120,13 @@ public sealed class WaterLifecycleCoordinator : MonoBehaviour, IDevGameStateWate
         }
 
         if (gamePhase != GamePhase.Crisis)
+        {
+            _resumeCrisisSimulationOnGameplay = false;
             waterController.PauseSimulation();
+        }
+
+        if (waterController.ActiveProfileStage != previousProfile)
+            projectionController?.NotifyTimeProfileChanged();
 
         return GameStateResult.Success(true);
     }
@@ -212,6 +230,7 @@ public sealed class WaterLifecycleCoordinator : MonoBehaviour, IDevGameStateWate
                 "Water Controller is not assigned.");
         }
 
+        _resumeCrisisSimulationOnGameplay = false;
         bool wasRunning = waterController.IsSimulationRunning;
         waterController.PauseSimulation();
         return GameStateResult.Success(wasRunning);

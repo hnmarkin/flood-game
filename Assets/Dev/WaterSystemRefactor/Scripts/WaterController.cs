@@ -76,6 +76,9 @@ public class WaterController : MonoBehaviour
 
     private void Start()
     {
+        if (configurationMode == WaterConfigurationMode.Production)
+            return;
+
         if (initializeOnStart)
             InitializeRuntimeState();
 
@@ -176,6 +179,7 @@ public class WaterController : MonoBehaviour
         _simulationRunning = false;
         _autoStepTimer = 0f;
         _initialized = false;
+        waterRenderer?.Initialize(null, null);
         _mapAccessor = null;
         _runtimeState = null;
         _engine = null;

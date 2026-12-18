@@ -79460,6 +79460,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   waterController: {fileID: 1876854016}
+  projectionController: {fileID: 1876854017}
 --- !u!114 &1876854015
 MonoBehaviour:
   m_ObjectHideFlags: 0

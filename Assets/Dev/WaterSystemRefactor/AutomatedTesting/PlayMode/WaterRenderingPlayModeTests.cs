@@ -9,6 +9,28 @@ public sealed class WaterRenderingPlayModeTests : WaterPlayModeFixture
     // Tests: initial and dirty-cell rendering
 
     [UnityTest]
+    public IEnumerator Teardown_DetachesRendererAndInitializationRebindsIt()
+    {
+        WaterRenderingFixture rendering = CreateRenderingFixture(0.5f);
+        WaterControllerFixture water = CreateControllerFixture(initialize: false);
+        SetSerializedField(water.Controller, "waterRenderer", rendering.Renderer);
+        SetSerializedField(water.Controller, "mapDef", rendering.Map);
+        Assert.That(water.Controller.InitializeRuntimeState(), Is.True);
+        rendering.Renderer.Initialize(rendering.State, rendering.Accessor);
+        Vector3Int cell = Vector3Int.zero;
+
+        Assert.That(water.Coordinator.Teardown().Succeeded, Is.True);
+        Assert.That(rendering.State.TrySetWaterDepth(Vector2Int.zero, 2f), Is.True);
+        rendering.Renderer.ApplyDirty();
+        Assert.That(rendering.Tilemap.GetTile(cell), Is.SameAs(rendering.ShallowTile));
+
+        Assert.That(water.Coordinator.NotifyLoadingCompleted().Succeeded, Is.True);
+        Assert.That(water.Controller.TrySetWaterDepth(Vector2Int.zero, 2f), Is.True);
+        Assert.That(rendering.Tilemap.GetTile(cell), Is.SameAs(rendering.DeepTile));
+        yield return null;
+    }
+
+    [UnityTest]
     public IEnumerator Renderer_Initialize_RendersEveryExistingCellWithResolvedTileAndTint()
     {
         // Arrange
