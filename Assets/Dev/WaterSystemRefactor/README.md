@@ -110,7 +110,7 @@ The following `WaterController` mirror events were removed:
 - `OnWaterInitialized`
 - `OnWaterProfileChanged`
 
-`OnWaterSimulationStepped` remains because simulation can progress repeatedly and asynchronously within one Game State interval. It is the water-specific notification for each completed simulation step. `OnWaterSimulationReset` remains as the water-specific post-reset/rebuilt-runtime notification. It is raised after a successful `ResetSimulation()` and after a successful direct `InitializeRuntimeState()` rebuild, so forecast consumers can invalidate after live state exists again.
+`OnWaterSimulationStepped` reports a completed manual step or the final microstep summary of a committed Crisis or preliminary flooding batch. A failed batch leaves the live simulation and its notifications untouched, so callers can retry the same duration. `OnWaterSimulationReset` reports a successful runtime rebuild so forecast consumers can invalidate after live state exists again.
 
 Required initialization is an explicit Game State coordinator operation that calls each required initializer and checks its returned result. Game State publishes `ScenarioInitialized` only after Water, Risk Overlay, Resources, and every other configured system reports success. Do not use C# event acknowledgements for this barrier: events notify observers after the operation, but they do not define ordering, failure handling, or completion.
 

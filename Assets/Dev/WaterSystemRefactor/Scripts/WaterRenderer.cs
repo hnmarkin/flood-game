@@ -20,12 +20,16 @@ public class WaterRenderer : MonoBehaviour
 
     public void Initialize(WaterState state, MapAccessor map)
     {
+        if (map != null)
+            state?.MarkAllExistingDirty();
+
+        ApplyState(state, map);
+    }
+
+    internal void ApplyState(WaterState state, MapAccessor map)
+    {
         _state = state;
         _map = map;
-        if (_state == null || _map == null)
-            return;
-
-        _state.MarkAllExistingDirty();
         ApplyDirty();
     }
 
