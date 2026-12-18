@@ -364,6 +364,49 @@ public sealed class WaterLifecyclePlayModeTests : WaterPlayModeFixture
     // Tests: preliminary flooding
 
     [UnityTest]
+    public IEnumerator GameStateTurnAtThresholdCommitsBarrierBeforeFloodAndOpensNextWindow()
+    {
+        WaterControllerFixture fixture = CreateControllerFixture(initialize: false);
+        var game = new Dev_GameStateController(new Dev_ScenarioInitializerSet(water: fixture.Coordinator));
+        Assert.That(game.TryEnterCampaignSelect().Succeeded, Is.True);
+        Assert.That(game.TryBeginScenarioInitialization(
+            new Dev_WaterScenarioConfiguration("threshold", fixture.Map, fixture.Scenario, PreparationSchedule(3)))
+            .Succeeded, Is.True);
+        Assert.That(game.TrySchedulePreparationWork("barrier", 2, () =>
+            fixture.Controller.TryCommitBarrierBatch(new[] { new WaterBarrierEdge(true, Vector2Int.right, 8f, 0f) })
+                ? GameStateResult.Success(true)
+                : GameStateResult.Failure(GameStateFailureCode.InvalidArgument, "Barrier commit failed.")).Succeeded,
+            Is.True);
+
+        int floods = 0;
+        void OnFlood()
+        {
+            floods++;
+            Assert.That(game.GetOpenPreparationDecisionWindow(), Is.Null);
+            Assert.That(game.GetPreparationTime().Value.CompletedTurns, Is.EqualTo(1));
+            Assert.That(fixture.Controller.TryGetBarrierX(Vector2Int.right, out float height, out _), Is.True);
+            Assert.That(height, Is.EqualTo(8f));
+        }
+
+        fixture.Coordinator.OnPreliminaryFloodingApplied += OnFlood;
+        try
+        {
+            Assert.That(game.TryAdvancePreparationTurn(1).Succeeded, Is.True);
+            Assert.That(floods, Is.Zero);
+            Assert.That(game.TryAdvancePreparationTurn(2).Succeeded, Is.True);
+            Assert.That(floods, Is.EqualTo(1));
+            Assert.That(game.GetOpenPreparationDecisionWindow(), Is.EqualTo(3));
+            Assert.That(game.TryAdvancePreparationTurn(3).Succeeded, Is.True);
+            Assert.That(floods, Is.EqualTo(1));
+        }
+        finally
+        {
+            fixture.Coordinator.OnPreliminaryFloodingApplied -= OnFlood;
+        }
+        yield return null;
+    }
+
+    [UnityTest]
     public IEnumerator PreliminaryFlooding_ConfiguredThreshold_CommitsExactlyOnce()
     {
         // Arrange
@@ -493,7 +536,7 @@ public sealed class WaterLifecyclePlayModeTests : WaterPlayModeFixture
 
         Assert.That(gameState.TryEnterCampaignSelect().Succeeded, Is.True);
         ScenarioInitializationResult result = gameState.TryBeginScenarioInitialization(
-            new Dev_WaterScenarioConfiguration("scenario", fixture.Map, fixture.Scenario));
+            new Dev_WaterScenarioConfiguration("scenario", fixture.Map, fixture.Scenario, PreparationSchedule(1)));
 
         Assert.That(result.Succeeded, Is.True, result.Message);
         Assert.That(fixture.Provider.CallCount, Is.EqualTo(1));
@@ -514,20 +557,20 @@ public sealed class WaterLifecyclePlayModeTests : WaterPlayModeFixture
         Assert.That(gameState.TryEnterCampaignSelect().Succeeded, Is.True);
 
         ScenarioInitializationResult missingWater = gameState.TryBeginScenarioInitialization(
-            new Dev_ScenarioConfiguration("no-water-data"));
+            new Dev_ScenarioConfiguration("no-water-data", PreparationSchedule(1)));
         Assert.That(missingWater.Succeeded, Is.False);
         Assert.That(missingWater.FailedInitializer, Is.EqualTo("Water"));
         Assert.That(water.Controller.IsInitialized, Is.False);
 
         Assert.That(gameState.TryBeginScenarioInitialization(
-            new Dev_WaterScenarioConfiguration("first", first.Map, first.Scenario)).Succeeded, Is.True);
+            new Dev_WaterScenarioConfiguration("first", first.Map, first.Scenario, PreparationSchedule(1))).Succeeded, Is.True);
         Vector2Int thirdCell = new Vector2Int(2, 0);
         Assert.That(water.Controller.TryGetWaterDepth(thirdCell, out _), Is.False);
         Assert.That(water.Controller.TryCommitBarrierBatch(new[]
         {
             new WaterBarrierEdge(true, Vector2Int.right, 8f, 0f)
         }), Is.True);
-        Assert.That(gameState.TryBeginCrisis().Succeeded, Is.True);
+        Assert.That(gameState.TryAdvancePreparationTurn(gameState.GetOpenPreparationDecisionWindow().Value).Succeeded, Is.True);
         Assert.That(gameState.TryAcknowledgeCrisisStart().Succeeded, Is.True);
         Assert.That(water.Coordinator.NotifyCrisisTimeAdvanced(0.25f).Succeeded, Is.True);
         Assert.That(water.Controller.GetWaterDepth(Vector2Int.zero), Is.EqualTo(0.5f).Within(Tolerance));
@@ -535,17 +578,23 @@ public sealed class WaterLifecyclePlayModeTests : WaterPlayModeFixture
         Assert.That(gameState.TryEnterCampaignSelect().Succeeded, Is.True);
 
         Assert.That(gameState.TryBeginScenarioInitialization(
-            new Dev_WaterScenarioConfiguration("second", second.Map, second.Scenario)).Succeeded, Is.True);
+            new Dev_WaterScenarioConfiguration("second", second.Map, second.Scenario, PreparationSchedule(1))).Succeeded, Is.True);
         Assert.That(water.Controller.TryGetWaterDepth(thirdCell, out float initialDepth), Is.True);
         Assert.That(initialDepth, Is.EqualTo(3f).Within(Tolerance));
         Assert.That(water.Controller.TryGetBarrierX(Vector2Int.right, out float height, out float seepage), Is.True);
         Assert.That(height, Is.Zero);
         Assert.That(seepage, Is.Zero);
-        Assert.That(gameState.TryBeginCrisis().Succeeded, Is.True);
+        Assert.That(gameState.TryAdvancePreparationTurn(gameState.GetOpenPreparationDecisionWindow().Value).Succeeded, Is.True);
         Assert.That(gameState.TryAcknowledgeCrisisStart().Succeeded, Is.True);
         Assert.That(water.Coordinator.NotifyCrisisTimeAdvanced(0.25f).Succeeded, Is.True);
         Assert.That(water.Controller.GetWaterDepth(Vector2Int.zero), Is.EqualTo(1.5f).Within(Tolerance));
         yield return null;
+    }
+
+    private static Dev_PreparationSchedule PreparationSchedule(int turns)
+    {
+        var start = new DateTime(2030, 1, 1);
+        return new Dev_PreparationSchedule(start, start.AddDays(turns), turns);
     }
 
     private static WaterSourceSpec Rainfall(float depthPerSecond)

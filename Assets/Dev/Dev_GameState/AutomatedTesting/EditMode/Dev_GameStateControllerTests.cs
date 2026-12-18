@@ -26,7 +26,7 @@ namespace FloodGame.Dev.GameState.Tests
             controller.OnGameFlowChanged += _ => events++;
 
             ScenarioInitializationResult invalid = controller.TryBeginScenarioInitialization(
-                new Dev_ScenarioConfiguration("scenario"));
+                new Dev_ScenarioConfiguration("scenario", Dev_PreparationDecisionWindowTests.OneTurnSchedule));
             GameStateResult redundant = controller.TryEnterCampaignSelect();
             GameStateResult repeated = controller.TryEnterCampaignSelect();
 
@@ -124,7 +124,7 @@ namespace FloodGame.Dev.GameState.Tests
             controller.OnGamePhaseChanged += _ => eventOrder.Add("phase");
             controller.OnCrisisPresentationRequested += _ => eventOrder.Add("presentation");
 
-            GameStateResult crisis = controller.TryBeginCrisis();
+            GameStateResult crisis = controller.TryAdvancePreparationTurn(controller.GetOpenPreparationDecisionWindow().Value);
 
             Assert.That(crisis.Succeeded, Is.True);
             Assert.That(controller.GetGamePhase(), Is.EqualTo(GamePhase.Crisis));
@@ -144,7 +144,7 @@ namespace FloodGame.Dev.GameState.Tests
         public void CrisisDurationExpiry_TransitionsImmediatelyToScoring()
         {
             Dev_GameStateController controller = CreateGameplayController();
-            Assert.That(controller.TryBeginCrisis().Succeeded, Is.True);
+            Assert.That(controller.TryAdvancePreparationTurn(controller.GetOpenPreparationDecisionWindow().Value).Succeeded, Is.True);
             Assert.That(controller.TryAcknowledgeCrisisStart().Succeeded, Is.True);
 
             GameStateResult expired = controller.TryReportCrisisDurationElapsed();
@@ -174,7 +174,7 @@ namespace FloodGame.Dev.GameState.Tests
             Assert.That(phaseEvents, Is.Zero);
 
             controller = CreateGameplayController();
-            Assert.That(controller.TryBeginCrisis().Succeeded, Is.True);
+            Assert.That(controller.TryAdvancePreparationTurn(controller.GetOpenPreparationDecisionWindow().Value).Succeeded, Is.True);
             GameStateResult repeatedCrisis = controller.TryBeginCrisis();
             Assert.That(repeatedCrisis.FailureCode, Is.EqualTo(GameStateFailureCode.InvalidTransition));
         }
@@ -190,7 +190,7 @@ namespace FloodGame.Dev.GameState.Tests
             Assert.That(controller.TryEnterCampaignSelect().Succeeded, Is.True);
 
             ScenarioInitializationResult initialized = controller.TryBeginScenarioInitialization(
-                new Dev_ScenarioConfiguration("next-scenario"));
+                new Dev_ScenarioConfiguration("next-scenario", Dev_PreparationDecisionWindowTests.OneTurnSchedule));
 
             Assert.That(initialized.Succeeded, Is.True);
             Assert.That(controller.GetGamePhase(), Is.EqualTo(GamePhase.Preparation));
@@ -236,7 +236,7 @@ namespace FloodGame.Dev.GameState.Tests
             Dev_GameStateController controller = new Dev_GameStateController();
             Assert.That(controller.TryEnterCampaignSelect().Succeeded, Is.True);
             ScenarioInitializationResult initialized = controller.TryBeginScenarioInitialization(
-                new Dev_ScenarioConfiguration("scenario"));
+                new Dev_ScenarioConfiguration("scenario", Dev_PreparationDecisionWindowTests.OneTurnSchedule));
             Assert.That(initialized.Succeeded, Is.True, initialized.Message);
             return controller;
         }
