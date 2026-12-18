@@ -1,0 +1,17 @@
+{
+    "name": "Dev.InputSystem.EditModeTests",
+    "rootNamespace": "FloodGame.Dev.InputSystem.Tests",
+    "references": [
+        "Dev.InputSystem.Runtime",
+        "Dev.GameState.Runtime",
+        "Unity.InputSystem",
+        "Unity.InputSystem.TestFramework"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false,
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ]
+}
