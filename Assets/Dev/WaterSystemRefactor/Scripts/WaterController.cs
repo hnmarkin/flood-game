@@ -71,8 +71,7 @@ public class WaterController : MonoBehaviour
     /// <summary>Changes only after a successful new-run reset, including while listeners are disabled.</summary>
     public ulong SimulationRunId => _simulationRunId;
     public WaterProfileStage ActiveProfileStage => _activeProfileStage;
-    public WaterGameFlow GameFlow => _gameFlow;
-    public WaterGamePhase GamePhase => _gamePhase;
+    public GamePhase GamePhase => _gamePhase;
     public float StormIntensityPercent => _stormIntensityPercent;
 
     private void Start()
@@ -182,7 +181,6 @@ public class WaterController : MonoBehaviour
         _engine = null;
         _barrierGrid = null;
         _resolvedSettings = null;
-        _resolvedInitialSources = Array.Empty<WaterSourceSpec>();
         _resolvedContinuousSources = Array.Empty<WaterSourceSpec>();
         _activeProfileStage = WaterProfileStage.Baseline;
         _gameFlow = GameFlow.MainMenu;
@@ -747,20 +745,6 @@ public class WaterController : MonoBehaviour
     private float GetFloodedTileWaterThreshold()
     {
         return IsFiniteNonNegative(floodedTileWaterThreshold) ? floodedTileWaterThreshold : 0.01f;
-    }
-
-    private void RefreshLifecycleStepping()
-    {
-        bool shouldRun = _gameFlow == WaterGameFlow.Gameplay && _gamePhase == WaterGamePhase.Crisis;
-        if (shouldRun)
-        {
-            if (!_simulationRunning)
-                BeginSimulation();
-        }
-        else
-        {
-            PauseSimulation();
-        }
     }
 
     private static bool IsFinitePositive(float value)
