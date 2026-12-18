@@ -56,7 +56,6 @@ public class WaterController : MonoBehaviour
     private float _autoStepTimer;
     private bool _initialized;
     private bool _simulationRunning;
-    private bool _simulationBatchInProgress;
     private bool _hasStartedSimulationThisRun;
     private ulong _simulationRunId;
     private WaterStepSummary _lastSummary;
@@ -232,7 +231,32 @@ public class WaterController : MonoBehaviour
                 out WaterSourceSpec[] sources))
             return false;
 
-        return TryCommitSimulationBatch(simulatedDuration, sources, settings, WaterProfileStage.Preliminary);
+        WaterState projectionState = _runtimeState.Clone();
+        WaterPhysicsBarrier projectionBarrier = _barrierGrid.Clone();
+        WaterPhysics projectionEngine = _engine.CloneForState(projectionState, projectionBarrier);
+        projectionEngine.Reconfigure(settings);
+
+        List<WaterStepSummary> summaries = new List<WaterStepSummary>();
+        if (!RunSimulationForDuration(projectionEngine, sources, simulatedDuration, summaries))
+            return false;
+
+        _runtimeState = projectionState;
+        _barrierGrid = projectionBarrier;
+        _engine = projectionEngine;
+        _resolvedSettings = settings;
+        _resolvedContinuousSources = sources;
+        _activeProfileStage = WaterProfileStage.Preliminary;
+        RefreshStormIntensity();
+
+        if (summaries.Count > 0)
+        {
+            _lastSummary = summaries[summaries.Count - 1];
+            OnWaterSimulationStepped?.Invoke(_lastSummary);
+        }
+
+        waterRenderer?.Initialize(_runtimeState, _mapAccessor);
+
+        return true;
     }
 
     public bool TryGetPreliminaryFlooding(out WaterPreliminaryFloodingConfig configuration)
@@ -242,13 +266,13 @@ public class WaterController : MonoBehaviour
         return scenario != null && scenario.TryGetPreliminaryFlooding(out configuration, out _);
     }
 
-    /// <summary>Commits all normal microsteps as one Water update when the batch succeeds.</summary>
+    /// <summary>Runs complete normal microsteps without changing Game State turn or action progress.</summary>
     public bool RunSimulationForDuration(float simulatedDuration)
     {
-        if (!IsFinitePositive(simulatedDuration) || !EnsureInitialized())
+        if (!EnsureInitialized() || !IsFinitePositive(simulatedDuration))
             return false;
 
-        return TryCommitSimulationBatch(simulatedDuration, _resolvedContinuousSources);
+        return RunSimulationForDuration(_engine, _resolvedContinuousSources, simulatedDuration, null);
     }
 
     public bool StepSimulation()
@@ -649,59 +673,12 @@ public class WaterController : MonoBehaviour
         return true;
     }
 
-    private bool TryCommitSimulationBatch(
-        float simulatedDuration,
-        WaterSourceSpec[] continuousSources,
-        WaterSimulationSettings settings = null,
-        WaterProfileStage profileStage = default)
-    {
-        if (_simulationBatchInProgress)
-            return false;
-
-        _simulationBatchInProgress = true;
-        try
-        {
-            WaterState stagedState = _runtimeState.Clone();
-            // Physics reads barrier edges during a step. The live grid remains owned by this run.
-            WaterPhysics stagedEngine = _engine.CloneForState(stagedState, _barrierGrid);
-            if (settings != null)
-                stagedEngine.Reconfigure(settings);
-
-            if (!TrySimulateDuration(stagedEngine, continuousSources, simulatedDuration, out WaterStepSummary? summary))
-                return false;
-
-            _runtimeState = stagedState;
-            _engine = stagedEngine;
-            if (settings != null)
-            {
-                _resolvedSettings = settings;
-                _resolvedContinuousSources = continuousSources;
-                _activeProfileStage = profileStage;
-            }
-
-            if (summary.HasValue)
-                _lastSummary = summary.Value;
-
-            waterRenderer?.ApplyState(_runtimeState, _mapAccessor);
-            RefreshStormIntensity();
-            if (summary.HasValue)
-                OnWaterSimulationStepped?.Invoke(_lastSummary);
-
-            return true;
-        }
-        finally
-        {
-            _simulationBatchInProgress = false;
-        }
-    }
-
-    private bool TrySimulateDuration(
+    private bool RunSimulationForDuration(
         WaterPhysics engine,
         WaterSourceSpec[] continuousSources,
         float simulatedDuration,
-        out WaterStepSummary? lastSummary)
+        List<WaterStepSummary> summaries)
     {
-        lastSummary = null;
         float remaining = simulatedDuration;
         int safetyLimit = 100000;
         while (remaining > 0.0001f && safetyLimit-- > 0)
@@ -710,11 +687,23 @@ public class WaterController : MonoBehaviour
                 return false;
 
             float deltaTime = Mathf.Min(remaining, engine.GetSimulationStepDuration(modifiers));
-            lastSummary = engine.Step(continuousSources, modifiers, deltaTime);
+            WaterStepSummary summary = engine.Step(continuousSources, modifiers, deltaTime);
             remaining -= deltaTime;
+
+            if (summaries != null)
+            {
+                summaries.Add(summary);
+            }
+            else
+            {
+                _lastSummary = summary;
+                waterRenderer?.ApplyDirty();
+                RefreshStormIntensity();
+                OnWaterSimulationStepped?.Invoke(summary);
+            }
         }
 
-        if (remaining > 0.0001f)
+        if (safetyLimit <= 0)
         {
             Debug.LogError("[WaterController] Simulation duration exceeded the simulation safety limit.");
             return false;

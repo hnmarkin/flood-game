@@ -339,45 +339,6 @@ public sealed class WaterLifecyclePlayModeTests : WaterPlayModeFixture
     }
 
     [UnityTest]
-    public IEnumerator CrisisSimulation_LaterModifierFailureLeavesBatchRetryable()
-    {
-        WaterControllerFixture fixture = CreateControllerFixture(
-            WaterConfigurationMode.Production,
-            continuousSources: new[] { Rainfall(2f) });
-        Assert.That(fixture.Coordinator.NotifyGameFlowChanged(GameFlow.Gameplay).Succeeded, Is.True);
-        Assert.That(fixture.Coordinator.NotifyGamePhaseChanged(GamePhase.Crisis).Succeeded, Is.True);
-        Assert.That(fixture.Coordinator.NotifyCrisisTimeStarted().Succeeded, Is.True);
-        int stepEvents = 0;
-        int stormEvents = 0;
-        float observedDepth = 0f;
-        fixture.Controller.OnWaterSimulationStepped += _ =>
-        {
-            stepEvents++;
-            observedDepth = fixture.Controller.GetWaterDepth(Vector2Int.zero);
-        };
-        fixture.Controller.OnStormIntensityChanged += _ => stormEvents++;
-        float initialStorm = fixture.Controller.StormIntensityPercent;
-        fixture.Provider.FailOnCall = fixture.Provider.CallCount + 2;
-        LogAssert.Expect(
-            LogType.Error,
-            "[WaterController] Production simulation requires a resolved modifier provider: intentional test failure");
-
-        Assert.That(fixture.Coordinator.NotifyCrisisTimeAdvanced(0.5f).Succeeded, Is.False);
-        Assert.That(fixture.Controller.GetWaterDepth(Vector2Int.zero), Is.Zero);
-        Assert.That(fixture.Controller.GetLastStepSummary().StepIndex, Is.Zero);
-        Assert.That(fixture.Controller.StormIntensityPercent, Is.EqualTo(initialStorm));
-        Assert.That(stepEvents, Is.Zero);
-        Assert.That(stormEvents, Is.Zero);
-
-        Assert.That(fixture.Coordinator.NotifyCrisisTimeAdvanced(0.5f).Succeeded, Is.True);
-        Assert.That(fixture.Controller.GetLastStepSummary().StepIndex, Is.EqualTo(2));
-        Assert.That(stepEvents, Is.EqualTo(1));
-        Assert.That(stormEvents, Is.EqualTo(1));
-        Assert.That(observedDepth, Is.EqualTo(1f).Within(Tolerance));
-        yield return null;
-    }
-
-    [UnityTest]
     public IEnumerator PublicSetters_InvalidValues_RejectWithoutMutatingState()
     {
         // Arrange

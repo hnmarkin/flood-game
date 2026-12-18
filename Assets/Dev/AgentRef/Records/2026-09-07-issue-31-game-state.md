@@ -4,4 +4,4 @@ Added a scene-independent Game State controller with authoritative Flow, Phase, 
 
 PR #35 review fixes resume acknowledged Crisis Water after Pause, refresh forecasts on profile changes, initialize Water once after Modifiers, detach rendering on teardown, and preserve Campaign Select and Main Menu recovery after cleanup errors. Crisis expiry now requires start acknowledgement.
 
-PR #35 follow-up makes Crisis Water advancement transactional and binds each Game State run to the selected map and Water scenario definitions. The Preparation-turn handoff is tracked in issue #33.
+Game State now binds Water to the selected map and scenario definitions. Transactional Crisis advancement was deferred after benchmarking the full-grid copy. Revisit partial-advance retry behavior when Time Tracker takes over Crisis progression in issue #33.
