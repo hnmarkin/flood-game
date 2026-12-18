@@ -19,6 +19,7 @@ namespace FloodGame.Dev.GameState
         private string _activeToolId;
         private string _scenarioId;
         private bool _scenarioActive;
+        private Dev_ScenarioInitializationContext _scenarioContext;
         private bool _crisisAwaitingAcknowledgement;
         private int _preparationDecisionWindow;
         private PreparationWindowState _preparationWindowState;
@@ -27,8 +28,11 @@ namespace FloodGame.Dev.GameState
         internal bool IsPublishingPreparationTransaction { get; set; }
 
         private bool IsPublishingLedgerChange => IsPublishingPreparationTransaction ||
-            _initializers.Modifiers is Dev_ModifierInitializer { IsPublishing: true } ||
-            _initializers.Resources is Dev_ResourceInitializer { IsPublishing: true };
+            _scenarioContext?.Modifiers?.IsPublishing == true ||
+            _scenarioContext?.Resources?.IsPublishing == true;
+
+        internal bool OwnsPreparationLedgers(Dev_ModifierController modifiers, Dev_ResourceController resources) =>
+            _scenarioContext?.Modifiers == modifiers && _scenarioContext?.Resources == resources;
 
         private enum PreparationWindowState
         {
@@ -163,22 +167,29 @@ namespace FloodGame.Dev.GameState
                 }
             }
 
-            Dev_ScenarioInitializationContext context =
-                new Dev_ScenarioInitializationContext(scenario, GetSnapshot());
-
-            foreach (IDevScenarioInitializer initializer in _initializers.InDocumentedOrder())
+            var context = new Dev_ScenarioInitializationContext(scenario, GetSnapshot());
+            _scenarioContext = context;
+            context.IsInitializing = true;
+            try
             {
-                attemptedInitializers.Add(initializer);
-                GameStateResult initializerResult = initializer.Initialize(context);
-                if (initializerResult.Succeeded)
-                    continue;
+                foreach (IDevScenarioInitializer initializer in _initializers.InDocumentedOrder())
+                {
+                    attemptedInitializers.Add(initializer);
+                    GameStateResult initializerResult = initializer.Initialize(context);
+                    if (initializerResult.Succeeded)
+                        continue;
 
-                return FailedInitialization(
-                    scenario.ScenarioId,
-                    GameStateFailureCode.InitializerFailed,
-                    initializer.Name + " initialization failed: " + initializerResult.Message,
-                    initializer.Name,
-                    attemptedInitializers);
+                    return FailedInitialization(
+                        scenario.ScenarioId,
+                        GameStateFailureCode.InitializerFailed,
+                        initializer.Name + " initialization failed: " + initializerResult.Message,
+                        initializer.Name,
+                        attemptedInitializers);
+                }
+            }
+            finally
+            {
+                context.IsInitializing = false;
             }
 
             _initializedScenarioSystems.Clear();
@@ -557,15 +568,31 @@ namespace FloodGame.Dev.GameState
         private List<string> TeardownInitializers(
             IList<IDevScenarioInitializer> initializers)
         {
-            List<string> errors = new List<string>();
-            for (int i = initializers.Count - 1; i >= 0; i--)
+            Dev_ScenarioInitializationContext context = _scenarioContext;
+            if (context != null)
             {
-                IDevScenarioInitializer initializer = initializers[i];
-                GameStateResult result = initializer.Teardown();
-                if (!result.Succeeded)
+                context.IsInitializing = false;
+                context.IsTearingDown = true;
+            }
+
+            List<string> errors = new List<string>();
+            try
+            {
+                for (int i = initializers.Count - 1; i >= 0; i--)
                 {
-                    errors.Add(initializer.Name + " teardown failed: " + result.Message);
+                    IDevScenarioInitializer initializer = initializers[i];
+                    GameStateResult result = initializer.Teardown();
+                    if (!result.Succeeded)
+                    {
+                        errors.Add(initializer.Name + " teardown failed: " + result.Message);
+                    }
                 }
+            }
+            finally
+            {
+                if (context != null)
+                    context.IsTearingDown = false;
+                _scenarioContext = null;
             }
 
             return errors;

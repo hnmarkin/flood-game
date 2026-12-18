@@ -7,6 +7,7 @@ namespace FloodGame.Dev.GameState
     {
         private readonly Dev_ResourceController _controller;
         private readonly Func<IScenarioConfiguration, Dev_ResourceScenarioValues> _getValues;
+        private Dev_ScenarioInitializationContext _context;
 
         public Dev_ResourceInitializer(Dev_ResourceController controller,
             Func<IScenarioConfiguration, Dev_ResourceScenarioValues> getValues)
@@ -16,17 +17,22 @@ namespace FloodGame.Dev.GameState
         }
 
         public string Name => "Resources";
-        internal bool IsPublishing => _controller.IsPublishing;
-
         public GameStateResult Initialize(Dev_ScenarioInitializationContext context)
         {
-            if (context == null || context.StartingState.GameFlow != GameFlow.Loading || _controller.IsInitialized)
+            if (context == null || !context.IsInitializing || context.Resources != null || _controller.IsInitialized)
                 return GameStateResult.Failure(GameStateFailureCode.InvalidTransition,
                     "Starting resources can only be installed when initializing a new scenario.");
-            return InitializeValues(_getValues(context.Scenario));
+
+            GameStateResult result = InitializeValues(_getValues(context.Scenario));
+            if (result.Succeeded)
+            {
+                _context = context;
+                context.Resources = _controller;
+            }
+            return result;
         }
 
-        internal GameStateResult InitializeValues(Dev_ResourceScenarioValues values)
+        private GameStateResult InitializeValues(Dev_ResourceScenarioValues values)
         {
             if (_controller.IsInitialized || _controller.IsPublishing)
                 return GameStateResult.Failure(GameStateFailureCode.InvalidTransition,
@@ -69,12 +75,16 @@ namespace FloodGame.Dev.GameState
 
         public GameStateResult Teardown()
         {
-            if (_controller.IsPublishing)
+            if (_context == null)
+                return GameStateResult.Success();
+            if (!_context.IsTearingDown || _controller.IsPublishing)
                 return GameStateResult.Failure(GameStateFailureCode.InvalidTransition,
-                    "Cannot tear down resources while publishing a ledger change.");
-            bool changed = _controller.IsInitialized;
+                    "Only Game State can tear down the active resource ledger, outside ledger notifications.");
+
             _controller.Clear();
-            return GameStateResult.Success(changed);
+            _context.Resources = null;
+            _context = null;
+            return GameStateResult.Success(true);
         }
 
         private static GameStateResult Invalid(string reason) =>

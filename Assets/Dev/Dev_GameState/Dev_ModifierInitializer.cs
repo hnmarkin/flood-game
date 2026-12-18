@@ -7,6 +7,7 @@ namespace FloodGame.Dev.GameState
     {
         private readonly Dev_ModifierController _controller;
         private readonly Func<IScenarioConfiguration, Dev_ModifierScenarioValues> _getValues;
+        private Dev_ScenarioInitializationContext _context;
 
         public Dev_ModifierInitializer(Dev_ModifierController controller,
             Func<IScenarioConfiguration, Dev_ModifierScenarioValues> getValues)
@@ -16,17 +17,22 @@ namespace FloodGame.Dev.GameState
         }
 
         public string Name => "Modifiers";
-        internal bool IsPublishing => _controller.IsPublishing;
-
         public GameStateResult Initialize(Dev_ScenarioInitializationContext context)
         {
-            if (context == null || context.StartingState.GameFlow != GameFlow.Loading || _controller.IsInitialized)
+            if (context == null || !context.IsInitializing || context.Modifiers != null || _controller.IsInitialized)
                 return GameStateResult.Failure(GameStateFailureCode.InvalidTransition,
                     "Modifier baselines can only be installed when initializing a new scenario.");
-            return InitializeValues(_getValues(context.Scenario));
+
+            GameStateResult result = InitializeValues(_getValues(context.Scenario));
+            if (result.Succeeded)
+            {
+                _context = context;
+                context.Modifiers = _controller;
+            }
+            return result;
         }
 
-        internal GameStateResult InitializeValues(Dev_ModifierScenarioValues values)
+        private GameStateResult InitializeValues(Dev_ModifierScenarioValues values)
         {
             if (_controller.IsInitialized || _controller.IsPublishing)
                 return GameStateResult.Failure(GameStateFailureCode.InvalidTransition,
@@ -74,12 +80,16 @@ namespace FloodGame.Dev.GameState
 
         public GameStateResult Teardown()
         {
-            if (_controller.IsPublishing)
+            if (_context == null)
+                return GameStateResult.Success();
+            if (!_context.IsTearingDown || _controller.IsPublishing)
                 return GameStateResult.Failure(GameStateFailureCode.InvalidTransition,
-                    "Cannot tear down modifiers while publishing a ledger change.");
-            bool changed = _controller.IsInitialized;
+                    "Only Game State can tear down the active modifier ledger, outside ledger notifications.");
+
             _controller.Clear();
-            return GameStateResult.Success(changed);
+            _context.Modifiers = null;
+            _context = null;
+            return GameStateResult.Success(true);
         }
 
         private static bool IsValidBaseline(Dev_ModifierDefinition definition, float value) =>

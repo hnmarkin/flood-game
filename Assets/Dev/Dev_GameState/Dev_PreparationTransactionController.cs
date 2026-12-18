@@ -151,6 +151,11 @@ namespace FloodGame.Dev.GameState
                 return Dev_LedgerResult.Failure(Dev_LedgerError.NotInitialized,
                     $"Preparation action '{actionId}' requires both ledgers to be initialized.");
             }
+            if (!_gameState.OwnsPreparationLedgers(_modifiers, _resources))
+            {
+                return Dev_LedgerResult.Failure(Dev_LedgerError.InvalidState,
+                    $"Preparation action '{actionId}' requires the ledgers belonging to the active scenario.");
+            }
 
             window = currentWindow.Value;
             return Dev_LedgerResult.Success();

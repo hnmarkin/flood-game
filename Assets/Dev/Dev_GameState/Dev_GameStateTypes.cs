@@ -339,6 +339,10 @@ namespace FloodGame.Dev.GameState
 
         public IScenarioConfiguration Scenario { get; }
         public GameStateSnapshot StartingState { get; }
+        internal bool IsInitializing { get; set; }
+        internal bool IsTearingDown { get; set; }
+        internal Dev_ModifierController Modifiers { get; set; }
+        internal Dev_ResourceController Resources { get; set; }
     }
 
     public interface IDevScenarioInitializer

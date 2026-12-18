@@ -60,7 +60,7 @@ namespace FloodGame.Dev.GameState.Tests
 
             Assert.That(fixture.Transactions.TryApplyPreparationAction("grant", "card", entries, grant).Succeeded,
                 Is.True);
-            Assert.That(fixture.Resources.TryApplyResourceDeltas("upkeep",
+            Assert.That(fixture.Resources.TrySetResourceDeltas("upkeep",
                 new[] { new Dev_ResourceDelta(Dev_ResourceKey.Money, -14) }).Succeeded, Is.True);
             int beforeUndo = changes;
             Assert.That(fixture.Transactions.TryUndoPreparationAction("grant").Succeeded, Is.False);
@@ -78,7 +78,7 @@ namespace FloodGame.Dev.GameState.Tests
             Assert.That(fixture.Transactions.TryApplyPreparationAction("reduce", "card",
                 new[] { new Dev_ModifierContribution(Dev_ModifierKey.DrainageEfficiency, 0.5f) },
                 new[] { new Dev_ResourceDelta(Dev_ResourceKey.Money, -3) }).Succeeded, Is.True);
-            Assert.That(fixture.Modifiers.TryApplyModifierTransaction("scenario-effect",
+            Assert.That(fixture.Modifiers.TrySetModifierContributions("scenario-effect",
                 new[] { new Dev_ModifierContribution(Dev_ModifierKey.DrainageEfficiency, 200) }).Succeeded, Is.True);
 
             Assert.That(fixture.Transactions.TryUndoPreparationAction("reduce").Code,
@@ -118,6 +118,22 @@ namespace FloodGame.Dev.GameState.Tests
             Assert.That(fixture.GameState.TryReportCrisisDurationElapsed().Succeeded, Is.True);
             Assert.That(fixture.Transactions.TryUndoPreparationAction("first").Succeeded, Is.False);
             Assert.That(fixture.Resources.GetResourceAmount(Dev_ResourceKey.Money), Is.EqualTo(11));
+        }
+
+        [Test]
+        public void ApplyRejectsLedgersFromAnotherActiveScenario()
+        {
+            var active = new Fixture();
+            var other = new Fixture();
+            var mismatched = new Dev_PreparationTransactionController(active.GameState, other.Modifiers, other.Resources);
+
+            Dev_LedgerResult result = mismatched.TryApplyPreparationAction("misrouted", "card",
+                Array.Empty<Dev_ModifierContribution>(), new[] { new Dev_ResourceDelta(Dev_ResourceKey.Money, -1) });
+
+            Assert.That(result.Code, Is.EqualTo(Dev_LedgerError.InvalidState));
+            Assert.That(active.Resources.GetResourceAmount(Dev_ResourceKey.Money), Is.EqualTo(10));
+            Assert.That(other.Resources.GetResourceAmount(Dev_ResourceKey.Money), Is.EqualTo(10));
+            Assert.That(other.Resources.GetHistory(), Is.Empty);
         }
 
         private static void AssertActionHistory<T>(IReadOnlyList<Dev_LedgerTransaction<T>> history)

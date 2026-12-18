@@ -3,40 +3,6 @@ using System.Collections.Generic;
 
 namespace FloodGame.Dev.GameState
 {
-    internal sealed class Dev_ResourceTracker : Dev_LedgerTracker<Dev_ResourceKey, int, Dev_ResourceDelta>
-    {
-        internal Dictionary<Dev_ResourceKey, Dev_ResourceDefinition> Definitions { get; set; }
-    }
-
-    internal static class Dev_ResourceResolver
-    {
-        internal static Dev_LedgerResult Resolve(Dev_ResourceTracker tracker,
-            Dev_LedgerTransaction<Dev_ResourceDelta> applied, Dev_LedgerTransaction<Dev_ResourceDelta> reversed,
-            out Dictionary<Dev_ResourceKey, int> values)
-        {
-            values = new Dictionary<Dev_ResourceKey, int>();
-            var totals = new Dictionary<Dev_ResourceKey, long>();
-            foreach (var entry in (applied ?? reversed).Entries)
-            {
-                if (!tracker.Values.TryGetValue(entry.Key, out int current))
-                    return Dev_LedgerResult.Failure(Dev_LedgerError.InvalidArgument, $"Unknown resource '{entry.Key}'.");
-                if (!totals.TryGetValue(entry.Key, out long total))
-                    total = current;
-                totals[entry.Key] = total + (applied != null ? (long)entry.Amount : -(long)entry.Amount);
-            }
-
-            foreach (var pair in totals)
-            {
-                var definition = tracker.Definitions[pair.Key];
-                if (pair.Value < definition.Minimum || pair.Value > definition.Maximum)
-                    return Dev_LedgerResult.Failure(Dev_LedgerError.OutOfBounds,
-                        $"Resource {pair.Key} would become {pair.Value}, outside [{definition.Minimum}, {definition.Maximum}].");
-                values.Add(pair.Key, (int)pair.Value);
-            }
-            return Dev_LedgerResult.Success();
-        }
-    }
-
     public sealed class Dev_ResourceController
     {
         private readonly Dev_ResourceTracker _tracker = new Dev_ResourceTracker();
@@ -59,10 +25,10 @@ namespace FloodGame.Dev.GameState
             return IsInitialized && _tracker.Values.TryGetValue(key, out value);
         }
 
-        public Dev_LedgerResult CanApplyResourceDeltas(string sourceId, IReadOnlyList<Dev_ResourceDelta> entries) =>
+        public Dev_LedgerResult CanSetResourceDeltas(string sourceId, IReadOnlyList<Dev_ResourceDelta> entries) =>
             PrepareApply(null, sourceId, null, entries, out _);
 
-        public Dev_LedgerResult TryApplyResourceDeltas(string sourceId, IReadOnlyList<Dev_ResourceDelta> entries)
+        public Dev_LedgerResult TrySetResourceDeltas(string sourceId, IReadOnlyList<Dev_ResourceDelta> entries)
         {
             var result = PrepareApply(null, sourceId, null, entries, out var change);
             if (!result.Succeeded)
