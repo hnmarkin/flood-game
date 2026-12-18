@@ -38,7 +38,9 @@ public abstract class WaterPlayModeFixture
         bool addProjectionController = false,
         bool includeCrisisProfile = true,
         WaterSourceSpec[] continuousSources = null,
-        float[] initialDepths = null)
+        float[] initialDepths = null,
+        Vector2Int mapOrigin = default,
+        bool[] existingCells = null)
     {
         GameObject root = Track(new GameObject("WaterControllerFixture"));
         root.SetActive(false);
@@ -48,7 +50,8 @@ public abstract class WaterPlayModeFixture
         WaterLifecycleCoordinator coordinator = root.AddComponent<WaterLifecycleCoordinator>();
 
         TerrainTypeDef terrain = CreateTerrain(CreateProductionRenderer());
-        MapDef map = CreateMap(2, 1, terrain, initialDepths ?? new[] { 0f, 0f });
+        float[] depths = initialDepths ?? new[] { 0f, 0f };
+        MapDef map = CreateMap(depths.Length, 1, terrain, depths, mapOrigin, existingCells);
         ScenarioDef scenario = includeScenario
             ? CreateScenario(includeCrisisProfile, continuousSources)
             : null;
@@ -179,7 +182,13 @@ public abstract class WaterPlayModeFixture
         return terrain;
     }
 
-    private MapDef CreateMap(int width, int height, TerrainTypeDef terrain, float[] depths)
+    private MapDef CreateMap(
+        int width,
+        int height,
+        TerrainTypeDef terrain,
+        float[] depths,
+        Vector2Int origin = default,
+        bool[] existingCells = null)
     {
         MapDef map = Track(ScriptableObject.CreateInstance<MapDef>());
         var cells = new MapCellDef[width * height];
@@ -189,11 +198,12 @@ public abstract class WaterPlayModeFixture
             {
                 int index = y * width + x;
                 float depth = depths[index];
-                cells[index] = CreateMapCell(true, 0, terrain, depth, depth > 0f);
+                bool exists = existingCells == null || existingCells[index];
+                cells[index] = CreateMapCell(exists, 0, terrain, depth, depth > 0f);
             }
         }
 
-        SetSerializedField(map, "origin", Vector2Int.zero);
+        SetSerializedField(map, "origin", origin);
         SetSerializedField(map, "width", width);
         SetSerializedField(map, "height", height);
         SetSerializedField(map, "cells", cells);

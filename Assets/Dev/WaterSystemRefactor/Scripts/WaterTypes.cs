@@ -42,6 +42,23 @@ public enum WaterBoundarySide
     West
 }
 
+/// <summary>One absolute tile-cell barrier edge committed as part of a placement batch.</summary>
+public readonly struct WaterBarrierEdge
+{
+    public WaterBarrierEdge(bool isXAxis, Vector2Int tileCell, float height, float seepage)
+    {
+        IsXAxis = isXAxis;
+        TileCell = tileCell;
+        Height = height;
+        Seepage = seepage;
+    }
+
+    public bool IsXAxis { get; }
+    public Vector2Int TileCell { get; }
+    public float Height { get; }
+    public float Seepage { get; }
+}
+
 /// <summary>Identifies the map region that a configured water source affects.</summary>
 public enum WaterSourceKind
 {

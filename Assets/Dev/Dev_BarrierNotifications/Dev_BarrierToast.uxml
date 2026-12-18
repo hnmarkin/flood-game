@@ -1,0 +1,7 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <Style src="Dev_BarrierToast.uss" />
+    <ui:VisualElement name="npc_toast" class="npc-toast hidden" picking-mode="Ignore">
+        <ui:Label name="npc_toast_name" class="npc-toast__name" text="" picking-mode="Ignore" />
+        <ui:Label name="npc_toast_text" class="npc-toast__text" text="" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>
