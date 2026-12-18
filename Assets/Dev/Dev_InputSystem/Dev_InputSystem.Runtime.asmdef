@@ -1,0 +1,8 @@
+{
+    "name": "Dev.InputSystem.Runtime",
+    "rootNamespace": "FloodGame.Dev.InputSystem",
+    "references": [
+        "Dev.GameState.Runtime",
+        "Unity.InputSystem"
+    ]
+}
