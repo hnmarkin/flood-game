@@ -304,6 +304,7 @@ public sealed class Dev_RuntimeHud : MonoBehaviour
             rect.anchorMax = new Vector2(0.5f, 0.5f);
             rect.pivot = new Vector2(0.5f, 0.5f);
             rect.anchoredPosition = positionOverride ?? Vector2.zero;
+            rect.sizeDelta = size;
         }
         else
         {

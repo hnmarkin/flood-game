@@ -116,8 +116,18 @@ public sealed class Dev_RuntimeIntegrationTests
                 Assert.That(waterSteps, Is.EqualTo(stepsBeforeAcknowledgement),
                     "Water and the Crisis clock must stay still while awaiting acknowledgement.");
 
-                Assert.That(hud.AcknowledgeCrisisButton.interactable, Is.True);
-                Click(hud.AcknowledgeCrisisButton);
+                Button acknowledgeButton = hud.AcknowledgeCrisisButton;
+                RectTransform buttonRect = (RectTransform)acknowledgeButton.transform;
+                Assert.That(buttonRect.rect.size, Is.EqualTo(new Vector2(260f, 46f)));
+                Vector2 clickPosition = RectTransformUtility.WorldToScreenPoint(null,
+                    buttonRect.TransformPoint(new Vector3(buttonRect.rect.xMax - 12f, 0f, 0f)));
+                var pointer = new PointerEventData(EventSystem.current) { position = clickPosition };
+                var hits = new System.Collections.Generic.List<RaycastResult>();
+                EventSystem.current.RaycastAll(pointer, hits);
+                Assert.That(hits, Is.Not.Empty);
+                Assert.That(hits[0].gameObject, Is.SameAs(acknowledgeButton.gameObject),
+                    "The visible edge of Acknowledge Crisis should receive the click.");
+                Click(acknowledgeButton);
                 Assert.That(firstMap.Water.IsSimulationRunning, Is.True);
                 yield return WaitUntil(
                     () => host.GameState.GetCrisisTime().Value.ElapsedHours > awaitingAcknowledgementTime &&
