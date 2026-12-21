@@ -33,6 +33,15 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "Escape",
+                    "type": "Button",
+                    "id": "a944601b-aa17-49fc-a651-175dac16f910",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "Pan",
                     "type": "Value",
                     "id": "4ae5833e-1201-480d-a46f-15c222b21063",
@@ -92,7 +101,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "KeyboardMouse",
-                    "action": "Secondary",
+                    "action": "Escape",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

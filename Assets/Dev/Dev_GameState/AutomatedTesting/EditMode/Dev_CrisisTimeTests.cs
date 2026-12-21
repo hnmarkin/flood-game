@@ -41,7 +41,7 @@ namespace FloodGame.Dev.GameState.Tests
             Assert.That(game.TryAcknowledgeCrisisStart().Succeeded, Is.True);
             Assert.That(game.TryAcknowledgeCrisisStart().Succeeded, Is.False);
             Assert.That(game.IsCrisisTimeAdvancing(), Is.True);
-            Assert.That(game.TrySetToolState(ToolState.Placement, "barrier").Succeeded, Is.True);
+            Assert.That(game.TrySetToolState(ToolState.BarrierPlacement).Succeeded, Is.True);
             Assert.That(game.TryAdvanceCrisisTime(60).Succeeded, Is.True);
             Assert.That(game.TryAdvanceCrisisTime(60).Succeeded, Is.False);
 

@@ -1,0 +1,13 @@
+{
+    "name": "Dev.ToolSystem.EditModeTests",
+    "references": [
+        "Dev.ToolSystem.Runtime",
+        "Dev.GameState.Runtime",
+        "Dev.InputSystem.Runtime",
+        "Unity.InputSystem",
+        "Unity.InputSystem.TestFramework"
+    ],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false,
+    "optionalUnityReferences": ["TestAssemblies"]
+}

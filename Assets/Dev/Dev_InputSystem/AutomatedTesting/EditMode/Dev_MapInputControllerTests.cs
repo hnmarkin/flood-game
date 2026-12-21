@@ -70,7 +70,8 @@ namespace FloodGame.Dev.InputSystem.Tests
             Assert.That(input.Positions, Is.EqualTo(new[] { screenPoint, Vector2.zero }));
             Assert.That(input.Presses, Is.EqualTo(1));
             Assert.That(input.Releases, Is.EqualTo(1));
-            Assert.That(input.SecondaryPresses, Is.EqualTo(2));
+            Assert.That(input.SecondaryPresses, Is.EqualTo(1));
+            Assert.That(input.EscapePresses, Is.EqualTo(1));
             Assert.That(input.Pan, Is.EqualTo(new[]
             {
                 Vector2.up, Vector2.zero, Vector2.up, Vector2.zero,
@@ -368,7 +369,7 @@ namespace FloodGame.Dev.InputSystem.Tests
         }
 
         [Test]
-        public void ToolModeChangesDoNotControlDeliveryAndInputDoesNotChangeTheActiveTool()
+        public void RawMapInputDoesNotSelectATool()
         {
             var mouse = InputDevices.AddDevice<Mouse>();
             var gameState = new Dev_GameStateController();
@@ -377,19 +378,9 @@ namespace FloodGame.Dev.InputSystem.Tests
             using var input = new InputLog(controller);
             controller.Enable();
 
-            Assert.That(gameState.TrySetToolState(ToolState.Placement, "barrier").Succeeded, Is.True);
             PressAndRelease(mouse.leftButton);
             Assert.That(input.Presses, Is.EqualTo(1));
-            Assert.That(gameState.GetToolState(), Is.EqualTo(ToolState.Placement));
-            Assert.That(gameState.GetActiveToolId(), Is.EqualTo("barrier"));
-
-            Assert.That(gameState.TryAdvancePreparationTurn(gameState.GetOpenPreparationDecisionWindow().Value)
-                .Succeeded, Is.True);
-            Assert.That(gameState.TrySetToolState(ToolState.Inspection, "tower").Succeeded, Is.True);
-            PressAndRelease(mouse.leftButton);
-            Assert.That(input.Presses, Is.EqualTo(2));
-            Assert.That(gameState.GetToolState(), Is.EqualTo(ToolState.Inspection));
-            Assert.That(gameState.GetActiveToolId(), Is.EqualTo("tower"));
+            Assert.That(gameState.GetToolState(), Is.EqualTo(ToolState.Normal));
         }
 
         [Test]
@@ -454,8 +445,9 @@ namespace FloodGame.Dev.InputSystem.Tests
                 _controller = controller;
                 _controller.PointerPositionChanged += Positions.Add;
                 _controller.PrimaryPressed += RecordPress;
-                _controller.PrimaryReleasedOrCanceled += RecordRelease;
+                _controller.PrimaryReleased += RecordRelease;
                 _controller.SecondaryPressed += RecordSecondaryPress;
+                _controller.EscapePressed += RecordEscapePress;
                 _controller.PanChanged += Pan.Add;
                 _controller.EdgePanChanged += EdgePan.Add;
                 _controller.Zoomed += Zoom.Add;
@@ -468,13 +460,15 @@ namespace FloodGame.Dev.InputSystem.Tests
             public int Presses { get; private set; }
             public int Releases { get; private set; }
             public int SecondaryPresses { get; private set; }
+            public int EscapePresses { get; private set; }
 
             public void Dispose()
             {
                 _controller.PointerPositionChanged -= Positions.Add;
                 _controller.PrimaryPressed -= RecordPress;
-                _controller.PrimaryReleasedOrCanceled -= RecordRelease;
+                _controller.PrimaryReleased -= RecordRelease;
                 _controller.SecondaryPressed -= RecordSecondaryPress;
+                _controller.EscapePressed -= RecordEscapePress;
                 _controller.PanChanged -= Pan.Add;
                 _controller.EdgePanChanged -= EdgePan.Add;
                 _controller.Zoomed -= Zoom.Add;
@@ -483,6 +477,7 @@ namespace FloodGame.Dev.InputSystem.Tests
             private void RecordPress() => Presses++;
             private void RecordRelease() => Releases++;
             private void RecordSecondaryPress() => SecondaryPresses++;
+            private void RecordEscapePress() => EscapePresses++;
         }
     }
 }

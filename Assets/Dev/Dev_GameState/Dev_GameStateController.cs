@@ -16,7 +16,6 @@ namespace FloodGame.Dev.GameState
         private GameFlow _gameFlow = GameFlow.MainMenu;
         private GamePhase _gamePhase = GamePhase.Preparation;
         private ToolState _toolState = ToolState.Normal;
-        private string _activeToolId;
         private string _scenarioId;
         private bool _scenarioActive;
         private Dev_ScenarioInitializationContext _scenarioContext;
@@ -76,11 +75,6 @@ namespace FloodGame.Dev.GameState
             return _toolState;
         }
 
-        public string GetActiveToolId()
-        {
-            return _activeToolId;
-        }
-
         public string GetScenarioId()
         {
             return _scenarioId;
@@ -104,7 +98,6 @@ namespace FloodGame.Dev.GameState
                 _gameFlow,
                 _gamePhase,
                 _toolState,
-                _activeToolId,
                 _scenarioId,
                 IsCrisisAwaitingAcknowledgement());
         }
@@ -375,43 +368,30 @@ namespace FloodGame.Dev.GameState
                 { GameFlow: GameFlow.Gameplay, GamePhase: GamePhase.Preparation };
         }
 
-        public GameStateResult TrySetToolState(ToolState toolState, string activeToolId)
+        internal GameStateResult TrySetToolState(ToolState toolState)
         {
-            if (_advancingPreparation || _changingCrisisTime)
-                return GameStateResult.Failure(GameStateFailureCode.InvalidTransition,
-                    "Tool State cannot change during a time transition.");
-
             if (!Enum.IsDefined(typeof(ToolState), toolState))
-            {
-                return GameStateResult.Failure(
-                    GameStateFailureCode.InvalidArgument,
-                    "Tool State is not defined.");
-            }
+                return GameStateResult.Failure(GameStateFailureCode.InvalidArgument, "Tool State is not defined.");
 
             if (_gameFlow != GameFlow.Gameplay)
                 return FailureForCurrentFlow(GameFlow.Gameplay);
 
-            if (toolState == ToolState.Normal)
+            if (_advancingPreparation || _beginningCrisis || _changingCrisisTime || _changingFlow ||
+                _gamePhase == GamePhase.Scoring)
             {
-                activeToolId = null;
-            }
-            else if (string.IsNullOrWhiteSpace(activeToolId))
-            {
-                return GameStateResult.Failure(
-                    GameStateFailureCode.InvalidArgument,
-                    "A non-Normal Tool State requires an active tool ID.");
+                return GameStateResult.Failure(GameStateFailureCode.InvalidTransition,
+                    "Tool State cannot change during a lifecycle transition or in Scoring.");
             }
 
-            if (_toolState == toolState && _activeToolId == activeToolId)
-            {
-                return GameStateResult.Failure(
-                    GameStateFailureCode.RedundantRequest,
+            if (_toolState == toolState)
+                return GameStateResult.Failure(GameStateFailureCode.RedundantRequest,
                     "The requested Tool State is already active.");
-            }
 
-            PublishToolState(toolState, activeToolId);
+            PublishToolState(toolState);
             return GameStateResult.Success(true);
         }
+
+        internal void ResetToolState() => PublishToolState(ToolState.Normal);
 
         public GameStateResult TryBeginCrisis()
         {
@@ -456,7 +436,7 @@ namespace FloodGame.Dev.GameState
                 }
 
                 _preparationWindowState = PreparationWindowState.Closed;
-                PublishToolState(ToolState.Normal, null);
+                ResetToolState();
                 _gamePhase = GamePhase.Crisis;
                 _time.EnterCrisis();
                 OnGamePhaseChanged?.Invoke(new GamePhaseChangedEventArgs(previous, _gamePhase, GetSnapshot()));
@@ -569,7 +549,7 @@ namespace FloodGame.Dev.GameState
             GameStateResult waterPhase = _initializers.Water?.NotifyGamePhaseChanged(GamePhase.Scoring);
             try
             {
-                PublishToolState(ToolState.Normal, null);
+                ResetToolState();
                 OnGamePhaseChanged?.Invoke(new GamePhaseChangedEventArgs(GamePhase.Crisis, _gamePhase, GetSnapshot()));
                 OnCrisisTimeAdvanced?.Invoke(advance);
             }
@@ -602,8 +582,22 @@ namespace FloodGame.Dev.GameState
                     "Scenario ending requires an active Gameplay or Pause state.");
             }
 
+            _changingFlow = true;
+            try
+            {
+                return EndScenario();
+            }
+            finally
+            {
+                _changingFlow = false;
+            }
+        }
+
+        private GameStateResult EndScenario()
+        {
             _preparationWindowState = PreparationWindowState.Closed;
             OnScenarioEnding?.Invoke(new ScenarioEndingEventArgs(_scenarioId, GetSnapshot()));
+            ResetToolState();
 
             List<string> teardownErrors = TeardownInitializers(_initializedScenarioSystems);
             GameStateFailureCode failureCode = teardownErrors.Count > 0
@@ -622,7 +616,6 @@ namespace FloodGame.Dev.GameState
                 }
             }
 
-            PublishToolState(ToolState.Normal, null);
             PublishPhase(GamePhase.Preparation);
             _scenarioActive = false;
             _time = null;
@@ -680,7 +673,7 @@ namespace FloodGame.Dev.GameState
             }
 
             if (next == GameFlow.Pause)
-                PublishToolState(ToolState.Normal, null);
+                ResetToolState();
 
             PublishFlow(next);
             return GameStateResult.Success(true);
@@ -699,7 +692,7 @@ namespace FloodGame.Dev.GameState
             _scenarioId = null;
             _initializedScenarioSystems.Clear();
             _preparationWindowState = PreparationWindowState.Closed;
-            PublishToolState(ToolState.Normal, null);
+            ResetToolState();
             PublishPhase(GamePhase.Preparation);
 
             if (_gameFlow == GameFlow.Loading)
@@ -759,7 +752,7 @@ namespace FloodGame.Dev.GameState
 
         private void ResetTransientScenarioState()
         {
-            PublishToolState(ToolState.Normal, null);
+            ResetToolState();
             PublishPhase(GamePhase.Preparation);
             _scenarioActive = false;
             _time = null;
@@ -767,21 +760,14 @@ namespace FloodGame.Dev.GameState
             _scenarioId = null;
         }
 
-        private void PublishToolState(ToolState next, string nextActiveToolId)
+        private void PublishToolState(ToolState next)
         {
-            if (_toolState == next && _activeToolId == nextActiveToolId)
+            if (_toolState == next)
                 return;
 
             ToolState previous = _toolState;
-            string previousActiveToolId = _activeToolId;
             _toolState = next;
-            _activeToolId = nextActiveToolId;
-            OnToolStateChanged?.Invoke(new ToolStateChangedEventArgs(
-                previous,
-                _toolState,
-                previousActiveToolId,
-                _activeToolId,
-                GetSnapshot()));
+            OnToolStateChanged?.Invoke(new ToolStateChangedEventArgs(previous, _toolState, GetSnapshot()));
         }
 
         private void PublishFlow(GameFlow next)
