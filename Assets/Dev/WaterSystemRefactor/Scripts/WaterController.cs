@@ -10,6 +10,8 @@ using FloodGame.Dev.GameState;
 /// </summary>
 public class WaterController : MonoBehaviour
 {
+    private const int MaxCrisisMicrosteps = 100000;
+
     [Header("Map Definition")]
     [FormerlySerializedAs("mapData")]
     [SerializeField] private MapDef mapDef;
@@ -54,7 +56,6 @@ public class WaterController : MonoBehaviour
     private GameFlow _gameFlow = GameFlow.Loading;
     private GamePhase _gamePhase = GamePhase.Preparation;
     private float _autoStepTimer;
-    private double _pendingCrisisSeconds;
     private bool _initialized;
     private bool _simulationRunning;
     private bool _hasStartedSimulationThisRun;
@@ -176,17 +177,10 @@ public class WaterController : MonoBehaviour
         return BeginSimulation();
     }
 
-    internal void EndCrisisSimulation()
-    {
-        PauseSimulation();
-        _pendingCrisisSeconds = 0;
-    }
-
     public bool ResetSimulation()
     {
         _simulationRunning = false;
         _autoStepTimer = 0f;
-        _pendingCrisisSeconds = 0;
 
         bool initialized = InitializeRuntimeState(_selectedScenario, resetStartedRun: true);
         return initialized;
@@ -197,7 +191,6 @@ public class WaterController : MonoBehaviour
     {
         _simulationRunning = false;
         _autoStepTimer = 0f;
-        _pendingCrisisSeconds = 0;
         _initialized = false;
         waterRenderer?.Initialize(null, null);
         _selectedScenario = null;
@@ -299,25 +292,16 @@ public class WaterController : MonoBehaviour
         if (!IsFinitePositive(stepSize))
             return false;
 
-        // WaterPhysics clamps its timestep to this minimum. Carry smaller clock deltas between ticks.
-        const float minimumStep = 0.0001f;
-        double remaining = _pendingCrisisSeconds + simulatedDuration;
-        if (remaining < minimumStep)
-        {
-            _pendingCrisisSeconds = remaining;
-            return true;
-        }
-
+        double remaining = simulatedDuration;
         double stepCount = Math.Ceiling(remaining / stepSize);
-        if (stepCount > 100000)
+        if (stepCount > MaxCrisisMicrosteps)
             return false;
 
-        _pendingCrisisSeconds = 0;
         int steps = (int)stepCount;
         for (int i = 0; i < steps; i++)
         {
             float delta = (float)(remaining / (steps - i));
-            StepSimulation(delta, modifiers);
+            PublishLiveStep(_engine.StepForDuration(_resolvedContinuousSources, modifiers, delta));
             remaining -= delta;
         }
         return true;
@@ -331,7 +315,8 @@ public class WaterController : MonoBehaviour
         if (!TryResolveModifiers(out WaterModifierSnapshot modifiers))
             return false;
 
-        return StepSimulation(_engine.GetSimulationStepDuration(modifiers), modifiers);
+        PublishLiveStep(_engine.Step(_resolvedContinuousSources, modifiers, _engine.GetSimulationStepDuration(modifiers)));
+        return true;
     }
 
     public WaterStepSummary GetLastStepSummary()
@@ -492,8 +477,20 @@ public class WaterController : MonoBehaviour
         return InitializeRuntimeState(_selectedScenario, resetStartedRun: false);
     }
 
-    internal bool InitializeScenario(Dev_WaterScenarioConfiguration scenario)
+    internal bool InitializeScenario(Dev_WaterScenarioConfiguration scenario, out string error)
     {
+        error = "Water Controller could not initialize the selected scenario.";
+        if (!TryResolveProfile(scenario.WaterScenario, WaterProfileStage.Crisis, out var settings, out _))
+            return false;
+
+        Dev_CrisisSchedule schedule = scenario.CrisisSchedule;
+        float simulatedDuration = (float)(schedule.DurationHours * schedule.WaterSimulationSecondsPerGameHour);
+        if (!IsFinitePositive(simulatedDuration) || simulatedDuration > (double)settings.dt * MaxCrisisMicrosteps)
+        {
+            error = "Crisis Water duration must be positive and fit within the Water microstep budget.";
+            return false;
+        }
+
         return InitializeRuntimeState(scenario, resetStartedRun: true, startingScenario: true);
     }
 
@@ -584,7 +581,6 @@ public class WaterController : MonoBehaviour
             _committedBarrierEdges.Clear();
             _simulationRunning = false;
             _autoStepTimer = 0f;
-            _pendingCrisisSeconds = 0;
             _gamePhase = GamePhase.Preparation;
         }
 
@@ -713,13 +709,12 @@ public class WaterController : MonoBehaviour
         return true;
     }
 
-    private bool StepSimulation(float simulatedDeltaTime, WaterModifierSnapshot modifiers)
+    private void PublishLiveStep(WaterStepSummary summary)
     {
-        _lastSummary = _engine.Step(_resolvedContinuousSources, modifiers, simulatedDeltaTime);
+        _lastSummary = summary;
         waterRenderer?.ApplyDirty();
         RefreshStormIntensity();
         OnWaterSimulationStepped?.Invoke(_lastSummary);
-        return true;
     }
 
     private bool RunSimulationForDuration(
@@ -736,20 +731,8 @@ public class WaterController : MonoBehaviour
                 return false;
 
             float deltaTime = Mathf.Min(remaining, engine.GetSimulationStepDuration(modifiers));
-            WaterStepSummary summary = engine.Step(continuousSources, modifiers, deltaTime);
+            summaries.Add(engine.Step(continuousSources, modifiers, deltaTime));
             remaining -= deltaTime;
-
-            if (summaries != null)
-            {
-                summaries.Add(summary);
-            }
-            else
-            {
-                _lastSummary = summary;
-                waterRenderer?.ApplyDirty();
-                RefreshStormIntensity();
-                OnWaterSimulationStepped?.Invoke(summary);
-            }
         }
 
         if (safetyLimit <= 0)

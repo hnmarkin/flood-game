@@ -64,6 +64,45 @@ public sealed class WaterLifecyclePlayModeTests : WaterPlayModeFixture
     }
 
     [UnityTest]
+    public IEnumerator CrisisWaterTime_PreservesAClockAdvanceShorterThanTheStandaloneMinimumStep()
+    {
+        WaterControllerFixture fixture = CreateControllerFixture(initialize: false,
+            continuousSources: new[] { Rainfall(2f) });
+        var game = new Dev_GameStateController(new Dev_ScenarioInitializerSet(water: fixture.Coordinator));
+        var schedule = new Dev_CrisisSchedule(TimeSpan.Zero, 1, 1, 0.00005);
+        Assert.That(game.TryEnterCampaignSelect().Succeeded, Is.True);
+        Assert.That(game.TryBeginScenarioInitialization(new Dev_WaterScenarioConfiguration(
+            "short-water-tick", fixture.Map, fixture.Scenario, PreparationSchedule(1), schedule)).Succeeded, Is.True);
+        Assert.That(game.TryAdvancePreparationTurn(game.GetOpenPreparationDecisionWindow().Value).Succeeded, Is.True);
+        Assert.That(game.TryAcknowledgeCrisisStart().Succeeded, Is.True);
+
+        Assert.That(game.TryAdvanceCrisisTime(1f).Succeeded, Is.True);
+
+        Assert.That(game.GetGamePhase(), Is.EqualTo(GamePhase.Scoring));
+        Assert.That(fixture.Controller.GetLastStepSummary().DeltaTime, Is.EqualTo(0.00005f).Within(0.00000001f));
+        Assert.That(fixture.Controller.GetWaterDepth(Vector2Int.zero), Is.EqualTo(0.0001f).Within(0.00000001f));
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator ScenarioInitialization_RejectsWaterTimeBeyondTheCrisisStepBudget()
+    {
+        WaterControllerFixture fixture = CreateControllerFixture(initialize: false);
+        var game = new Dev_GameStateController(new Dev_ScenarioInitializerSet(water: fixture.Coordinator));
+        var schedule = new Dev_CrisisSchedule(TimeSpan.Zero, 24, 1, 100000);
+        Assert.That(game.TryEnterCampaignSelect().Succeeded, Is.True);
+
+        var result = game.TryBeginScenarioInitialization(new Dev_WaterScenarioConfiguration(
+            "large-water-tick", fixture.Map, fixture.Scenario, PreparationSchedule(1), schedule));
+
+        Assert.That(result.Succeeded, Is.False);
+        Assert.That(result.Message, Does.Contain("Crisis Water duration"));
+        Assert.That(game.GetGameFlow(), Is.EqualTo(GameFlow.CampaignSelect));
+        Assert.That(fixture.Controller.IsInitialized, Is.False);
+        yield return null;
+    }
+
+    [UnityTest]
     public IEnumerator SuccessfulStartsAndRunIdentity_FollowSuccessfulResetOnly()
     {
         WaterControllerFixture fixture = CreateControllerFixture(initialize: false);

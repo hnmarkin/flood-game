@@ -37,11 +37,11 @@ public sealed class WaterLifecycleCoordinator : MonoBehaviour, IDevGameStateWate
                 "The selected scenario does not supply Water definitions.");
         }
 
-        return waterController.InitializeScenario(scenario)
+        return waterController.InitializeScenario(scenario, out string error)
             ? GameStateResult.Success(true)
             : GameStateResult.Failure(
                 GameStateFailureCode.WaterAdapterFailed,
-                "Water Controller could not initialize the selected scenario.");
+                error);
     }
 
     public GameStateResult Teardown()
@@ -140,7 +140,7 @@ public sealed class WaterLifecycleCoordinator : MonoBehaviour, IDevGameStateWate
         if (gamePhase != GamePhase.Crisis)
         {
             _resumeCrisisSimulationOnGameplay = false;
-            waterController.EndCrisisSimulation();
+            waterController.PauseSimulation();
         }
 
         if (waterController.ActiveProfileStage != previousProfile)
@@ -257,7 +257,7 @@ public sealed class WaterLifecycleCoordinator : MonoBehaviour, IDevGameStateWate
 
         _resumeCrisisSimulationOnGameplay = false;
         bool wasRunning = waterController.IsSimulationRunning;
-        waterController.EndCrisisSimulation();
+        waterController.PauseSimulation();
         return GameStateResult.Success(wasRunning);
     }
 }

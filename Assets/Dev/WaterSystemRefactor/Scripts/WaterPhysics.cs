@@ -142,12 +142,18 @@ public sealed class WaterPhysics
         WaterModifierSnapshot modifiers,
         float simulatedDeltaTime)
     {
+        return StepForDuration(continuousSources, modifiers, Mathf.Max(0.0001f, simulatedDeltaTime));
+    }
+
+    // The Crisis handoff supplies a validated positive delta and preserves partial clock steps.
+    internal WaterStepSummary StepForDuration(
+        WaterSourceSpec[] continuousSources, WaterModifierSnapshot modifiers, float dt)
+    {
         if (_state == null)
             return default;
 
         modifiers.Sanitize();
 
-        float dt = Mathf.Max(0.0001f, simulatedDeltaTime);
         ApplyBoundarySources(dt);
         ApplyContinuousSources(continuousSources, modifiers, dt);
 

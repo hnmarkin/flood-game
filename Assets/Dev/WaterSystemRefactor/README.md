@@ -122,7 +122,7 @@ When Game State changes the time profile, it must explicitly notify `ProjectionC
 2. Game State routes flow and phase changes to `WaterLifecycleCoordinator.NotifyGameFlowChanged()` and `NotifyGamePhaseChanged()`. Game State owns pause/start decisions; no Water Started/Paused mirror event should be restored.
 3. After a successful time/profile transition, call `ProjectionController.NotifyTimeProfileChanged()`. Coalesce it with resource, modifier, defense, or game-time notifications when the same transition affects multiple forecast inputs.
 4. Call `WaterLifecycleCoordinator.NotifyNewRun()` before the initializer loop. Water rebuilds the simulation once at its ordered initialization step and then raises `OnWaterSimulationReset`.
-5. Crisis acknowledgement calls `NotifyCrisisTimeStarted()`. Each Time Tracker advance calls `NotifyCrisisTimeAdvanced()` with the elapsed game hours converted at the scenario's Water simulation rate. Water retains fractions below its minimum step during Crisis, including through Pause. Duration expiry calls `NotifyCrisisTimeStopped()` before the Scoring phase event is published.
+5. Crisis acknowledgement calls `NotifyCrisisTimeStarted()`. Each Time Tracker advance calls `NotifyCrisisTimeAdvanced()` with the elapsed game hours converted at the scenario's Water simulation rate. Crisis microsteps use that full duration, including short intervals. Scenario initialization rejects a Crisis Water duration that exceeds 100,000 configured Crisis microsteps. Duration expiry calls `NotifyCrisisTimeStopped()` before the Scoring phase event is published.
 6. Lifecycle tests assert Game State completion and notification ordering through the coordinator rather than Water-specific lifecycle enums or mirror events.
 
 ## Legacy Conversion
