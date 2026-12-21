@@ -56,6 +56,9 @@ public class ShelterController : MonoBehaviour
     private bool _candidateHighlightsWereShowingBeforePlacement;
     private int _placementStartedFrame = -1;
     private ShelterTypeDefinition _selectedShelterType;
+    private TileMapData _serializedCandidateMapData;
+    private JsonMapLoader _serializedCandidateLoader;
+    private bool _hasRuntimeCandidateData;
 
     public event Action OnSheltersChanged;
     public event Action<PlacedShelterData> OnShelterPlaced;
@@ -169,6 +172,92 @@ public class ShelterController : MonoBehaviour
 
         if (_isShowingCandidates)
             ShowShelterCandidates();
+    }
+
+    /// <summary>
+    /// Supplies run-owned legacy data to the existing candidate resolver. The caller
+    /// builds the data, while this controller keeps the legacy loader and zone wiring
+    /// inside Shelter and refreshes the normal candidate cache.
+    /// </summary>
+    public bool ConfigureCandidateData(TileMapData runtimeMapData, Action<JsonMapLoader> populateLoader)
+    {
+        if (runtimeMapData == null || populateLoader == null)
+            return false;
+
+        EnsureServices();
+        ResolveReferences();
+        if (zoneController == null || jsonMapLoader == null || terrainTilemap == null ||
+            jsonMapLoader.gameObject.activeInHierarchy)
+        {
+            Debug.LogError("[ShelterController] Runtime candidate data requires assigned zone/tilemap dependencies and an inactive JsonMapLoader GameObject.");
+            return false;
+        }
+
+        if (!_hasRuntimeCandidateData)
+        {
+            _serializedCandidateMapData = tileMapData;
+            _serializedCandidateLoader = jsonMapLoader;
+        }
+
+        _hasRuntimeCandidateData = true;
+        tileMapData = runtimeMapData;
+
+        try
+        {
+            populateLoader(jsonMapLoader);
+            zoneController.Configure(tileMapData, terrainTilemap, jsonMapLoader, debugLogs);
+            RefreshShelterCandidates();
+
+            for (int i = 0; i < _candidateResults.Count; i++)
+            {
+                if (_candidateResults[i] != null && _candidateResults[i].isValid)
+                    return true;
+            }
+        }
+        catch (Exception exception)
+        {
+            Debug.LogError("[ShelterController] Runtime candidate data could not be configured: " + exception.Message);
+        }
+
+        ClearCandidateData();
+        return false;
+    }
+
+    /// <summary>Clears the run-owned resolver inputs and restores serialized fixture references.</summary>
+    public void ClearCandidateData()
+    {
+        bool hadRuntimeCandidateData = _hasRuntimeCandidateData;
+        JsonMapLoader runtimeLoader = jsonMapLoader;
+        ExitShelterPlacementMode();
+        HideShelterCandidates();
+        _candidateResults.Clear();
+        _hasCachedCandidates = false;
+        _candidateResolver.RefreshCandidates(null, null, _candidateResults);
+        zoneController?.InvalidateZoneIndex();
+
+        if (hadRuntimeCandidateData)
+        {
+            tileMapData = _serializedCandidateMapData;
+            jsonMapLoader = _serializedCandidateLoader;
+
+            if (runtimeLoader != null)
+            {
+                runtimeLoader.payload = null;
+                runtimeLoader.popGrid = null;
+                runtimeLoader.geoidGrid = null;
+                runtimeLoader.catGrid = null;
+                runtimeLoader.rows = 0;
+                runtimeLoader.cols = 0;
+                runtimeLoader.cellToRC?.Clear();
+            }
+        }
+
+        if (_hasRuntimeCandidateData && zoneController != null)
+            zoneController.Configure(tileMapData, terrainTilemap, jsonMapLoader, debugLogs);
+
+        _serializedCandidateMapData = null;
+        _serializedCandidateLoader = null;
+        _hasRuntimeCandidateData = false;
     }
 
     [ContextMenu("Show Shelter Candidates")]
