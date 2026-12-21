@@ -160,7 +160,8 @@ public sealed class Dev_RuntimeIntegrationTests
 
             yield return null;
             Click(hud.EnterCampaignSelectButton);
-            yield return WaitUntil(() => host.CanStartScenario, "scenario unload did not finish");
+            yield return WaitUntil(() => host.CanStartScenario && hud.StartScenarioButton.interactable,
+                "the scenario did not become ready to restart");
             Click(hud.StartScenarioButton);
             yield return WaitForGameplay(host);
 
@@ -224,6 +225,9 @@ public sealed class Dev_RuntimeIntegrationTests
         scenarioSerialized.FindProperty("scenarioId").stringValue = "runtime-invalid-water";
         scenarioSerialized.ApplyModifiedPropertiesWithoutUndo();
 
+        LogAssert.Expect(
+            LogType.Error,
+            "[WaterController] Production configuration rejected Crisis profile: The Crisis water profile is invalid: dx, dy, and dt must be finite positive values.");
         GameStateResult failed = host.TryStartScenario(scenarioAsset);
         Assert.That(failed.Succeeded, Is.False);
         Assert.That(host.GameState.GetGameFlow(), Is.EqualTo(GameFlow.CampaignSelect));
@@ -283,27 +287,6 @@ public sealed class Dev_RuntimeIntegrationTests
         Assert.That(map.Shelter.GetAllPlacedShelters(), Is.Empty);
         Click(hud.ActivateShelterButton);
 
-        GameObject modal = CreateModalBlocker(hud);
-        Assert.That(hud.BlocksMapAt(screenPosition), Is.True);
-
-        SendMouse(syntheticMouse, screenPosition, held: true);
-        var pointerDown = new PointerEventData(EventSystem.current)
-        {
-            position = screenPosition,
-            button = PointerEventData.InputButton.Left,
-        };
-        Assert.That(ExecuteEvents.Execute(
-            modal,
-            pointerDown,
-            ExecuteEvents.pointerDownHandler), Is.True,
-            "The modal should receive the pointer down before dismissing.");
-        Assert.That(modal.activeSelf, Is.False);
-
-        // The release arrives after the modal hid. It cannot acquire a map gesture
-        // because the corresponding press began over blocking UI.
-        SendMouse(syntheticMouse, screenPosition);
-        Assert.That(map.Shelter.GetAllPlacedShelters(), Is.Empty);
-
         int placementAttempts = 0;
         void RecordAttempt(Vector3Int _) => placementAttempts++;
         map.Shelter.OnShelterPlacementAttempted += RecordAttempt;
@@ -317,14 +300,48 @@ public sealed class Dev_RuntimeIntegrationTests
             Assert.That(placementAttempts, Is.EqualTo(1),
                 "Invalid map occupancy should still go through Shelter's placement attempt validation.");
             Assert.That(map.Shelter.GetAllPlacedShelters(), Is.Empty);
+
+            placementAttempts = 0;
+            Canvas.ForceUpdateCanvases();
+            Assert.That(hud.BlocksMapAt(screenPosition), Is.False, "The candidate should be over the map.");
+            GameObject modal = CreateModalBlocker(hud);
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+            Assert.That(RectTransformUtility.RectangleContainsScreenPoint(
+                (RectTransform)modal.transform, screenPosition), Is.True,
+                $"The projected candidate at {screenPosition} should be inside the overlay modal.");
+            Image modalImage = modal.GetComponent<Image>();
+            Assert.That(hud.BlocksMapAt(screenPosition), Is.True,
+                $"The modal should block {screenPosition}. Graphic depth: {modalImage.depth}, " +
+                $"canvas: {modalImage.canvas.pixelRect}, display: {Display.main.renderingWidth}x{Display.main.renderingHeight}.");
+
+            SendMouse(syntheticMouse, screenPosition, held: true);
+            var pointerDown = new PointerEventData(EventSystem.current)
+            {
+                position = screenPosition,
+                button = PointerEventData.InputButton.Left,
+            };
+            Assert.That(ExecuteEvents.Execute(
+                modal,
+                pointerDown,
+                ExecuteEvents.pointerDownHandler), Is.True,
+                "The modal should receive the pointer down before dismissing.");
+            Assert.That(modal.activeSelf, Is.False);
+            Assert.That(hud.BlocksMapAt(screenPosition), Is.False);
+
+            SendMouse(syntheticMouse, screenPosition);
+            Assert.That(placementAttempts, Is.Zero, "A modal press must never reach Shelter placement.");
+            Assert.That(map.Shelter.GetAllPlacedShelters(), Is.Empty);
+
+            SendMouse(syntheticMouse, screenPosition, held: true);
+            SendMouse(syntheticMouse, screenPosition);
+            Assert.That(placementAttempts, Is.EqualTo(1), "A fresh map gesture should attempt placement once.");
         }
         finally
         {
             map.Shelter.OnShelterPlacementAttempted -= RecordAttempt;
         }
 
-        SendMouse(syntheticMouse, screenPosition, held: true);
-        SendMouse(syntheticMouse, screenPosition);
         Assert.That(map.Shelter.GetAllPlacedShelters(), Has.Count.EqualTo(1));
         Assert.That(map.Shelter.IsShelterPlacementModeActive, Is.False);
         Assert.That(host.GameState.GetToolState(), Is.EqualTo(ToolState.Normal));
