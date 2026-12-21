@@ -23,14 +23,37 @@ public sealed class Dev_ShelterToolPlayModeTests
     public IEnumerator ModalDismissalAndPlacementUseExclusiveInputAndClearPreview()
     {
         yield return new EnterPlayMode();
+        RunFixture();
+        yield return null;
+        yield return new ExitPlayMode();
+    }
+
+    private static void RunFixture()
+    {
         var root = new GameObject("Shelter fixture");
         var dependencies = new GameObject("Dependencies");
         dependencies.SetActive(false);
         var mapData = ScriptableObject.CreateInstance<TileMapData>();
         var tile = ScriptableObject.CreateInstance<Tile>();
+        InputSettings previousInputSettings = InputDevices.settings;
+        var inputSettings = Object.Instantiate(previousInputSettings);
+        inputSettings.updateMode = InputSettings.UpdateMode.ProcessEventsManually;
+        inputSettings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+        inputSettings.editorInputBehaviorInPlayMode =
+            InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+        InputDevices.settings = inputSettings;
         var mouse = InputDevices.AddDevice<Mouse>();
         Dev_MapInputController input = null;
         Dev_ToolController router = null;
+        ShelterController shelter = null;
+        int placed = 0;
+        int attempts = 0;
+        int presses = 0;
+        int releases = 0;
+        void RecordPlacement(PlacedShelterData _) => placed++;
+        void RecordAttempt(Vector3Int _) => attempts++;
+        void RecordPress() => presses++;
+        void RecordRelease() => releases++;
         try
         {
             var grid = root.AddComponent<Grid>();
@@ -59,7 +82,7 @@ public sealed class Dev_ShelterToolPlayModeTests
             shelterHost.transform.SetParent(root.transform);
             shelterHost.SetActive(false);
             var presentation = shelterHost.AddComponent<ShelterPresentation>();
-            var shelter = shelterHost.AddComponent<ShelterController>();
+            shelter = shelterHost.AddComponent<ShelterController>();
             Set(shelter, "barrierController", barrier);
             Set(shelter, "zoneController", zone);
             Set(shelter, "jsonMapLoader", loader);
@@ -87,6 +110,8 @@ public sealed class Dev_ShelterToolPlayModeTests
             Assert.That(game.TryBeginScenarioInitialization(scenario).Succeeded, Is.True);
             var asset = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/Dev/Dev_InputSystem/Dev_MapInputActions.inputactions");
             input = new Dev_MapInputController(asset, game);
+            input.PrimaryPressed += RecordPress;
+            input.PrimaryReleased += RecordRelease;
             var events = new GameObject("UI events", typeof(EventSystem));
             events.transform.SetParent(root.transform);
             var eventSystem = events.GetComponent<EventSystem>();
@@ -109,10 +134,8 @@ public sealed class Dev_ShelterToolPlayModeTests
             var ghost = shelterHost.transform.Find("ShelterPlacementGhost");
             Assert.That(ghost, Is.Not.Null);
             Assert.That(ghost.gameObject.activeSelf, Is.True);
-            int placed = 0;
-            int attempts = 0;
-            shelter.OnShelterPlaced += _ => placed++;
-            shelter.OnShelterPlacementAttempted += _ => attempts++;
+            shelter.OnShelterPlaced += RecordPlacement;
+            shelter.OnShelterPlacementAttempted += RecordAttempt;
             modal.SetActive(true);
             Physics2D.SyncTransforms();
             var pointerDown = new PointerEventData(eventSystem)
@@ -128,6 +151,8 @@ public sealed class Dev_ShelterToolPlayModeTests
                 pointerDown, ExecuteEvents.pointerDownHandler), Is.True);
             Assert.That(modal.activeSelf, Is.False, "Pointer down should dismiss the blocking modal.");
             SendMouse(mouse, screen);
+            Assert.That(presses, Is.EqualTo(1));
+            Assert.That(releases, Is.EqualTo(1));
             Assert.That(placed, Is.Zero);
             Assert.That(attempts, Is.Zero);
             var invalid = (Vector2)camera.WorldToScreenPoint(terrain.GetCellCenterWorld(new Vector3Int(3, 3, 0)));
@@ -145,16 +170,28 @@ public sealed class Dev_ShelterToolPlayModeTests
         }
         finally
         {
+            if (shelter != null)
+            {
+                shelter.OnShelterPlaced -= RecordPlacement;
+                shelter.OnShelterPlacementAttempted -= RecordAttempt;
+            }
+
+            if (input != null)
+            {
+                input.PrimaryPressed -= RecordPress;
+                input.PrimaryReleased -= RecordRelease;
+            }
+
             router?.Dispose();
             input?.Dispose();
             InputDevices.RemoveDevice(mouse);
+            InputDevices.settings = previousInputSettings;
+            Object.Destroy(inputSettings);
             Object.Destroy(root);
             Object.Destroy(dependencies);
             Object.Destroy(mapData);
             Object.Destroy(tile);
         }
-        yield return null;
-        yield return new ExitPlayMode();
     }
 
     private static GameObject CreateModal(Transform parent)
