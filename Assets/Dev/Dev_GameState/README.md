@@ -3,7 +3,7 @@
 This folder contains the disposable Game State foundation. It owns the
 authoritative Game Flow, Game Phase, and Tool State values, but not UI, Water physics,
 input routing, placement validation, LLM behavior, or scene lookup. Its Time Controller
-owns the Preparation calendar and scheduled work.
+owns the Preparation calendar, scheduled work, and Crisis clock.
 
 ## Ownership and lifetime
 
@@ -87,5 +87,20 @@ count to Water. If a handler or Water fails, pass the same ID to
 window opens after time is published. The final turn closes Preparation and requests
 Crisis. If only the Crisis transition fails, retry it with `TryBeginCrisis`.
 
-Issue #41 will start the Crisis clock after `TryAcknowledgeCrisisStart` and report
-duration expiry through `TryReportCrisisDurationElapsed`.
+## Crisis clock
+
+Create a Dev Crisis Schedule asset and pass its `CreateSchedule()` result to the
+selected scenario configuration. Author the start time in 24-hour `HH:mm` format and
+the real seconds per game hour. The asset defaults to 24 game hours and one Water
+simulation second per game hour. Adjust the Water rate per scenario to control the
+amount of Water simulation over the configured Crisis duration.
+
+Bind a single `Dev_CrisisClockDriver` to the application's Game State instance. Display
+the announcement in response to `OnCrisisPresentationRequested` and submit
+`TryAcknowledgeCrisisStart` after it is dismissed. The clock and live Water stay still
+until then and during Flow Pause. Each tick uses the latest resolved Event Pacing.
+
+Read the clock with `GetCrisisTime()` and observe `OnCrisisTimeAdvanced` for successful
+advances. The final advance completes Water progression, enters Scoring, and publishes
+`OnCrisisDurationElapsed` once. Scoring presentation and LLM work can subscribe to
+`OnGamePhaseChanged`.

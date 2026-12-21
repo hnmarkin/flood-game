@@ -40,7 +40,7 @@ namespace FloodGame.Dev.GameState.Tests
             Assert.That(gameState.TryEnterCampaignSelect().Succeeded, Is.True);
             ScenarioInitializationResult result = gameState.TryBeginScenarioInitialization(
                 new Dev_ScenarioConfiguration("flood-test",
-                    new Dev_PreparationSchedule(new System.DateTime(2030, 1, 1), new System.DateTime(2030, 1, 2), 1)));
+                    new Dev_PreparationSchedule(new System.DateTime(2030, 1, 1), new System.DateTime(2030, 1, 2), 1), new Dev_CrisisSchedule(System.TimeSpan.Zero, 24, 1)));
             Assert.That(result.Succeeded, Is.True, result.Message);
             WaterModifierSnapshot snapshot = water.InitialSnapshot;
             Assert.That(snapshot.DrainageEfficiency, Is.EqualTo(1.25f));

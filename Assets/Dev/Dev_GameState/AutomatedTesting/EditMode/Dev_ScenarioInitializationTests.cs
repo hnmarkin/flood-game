@@ -18,7 +18,7 @@ namespace FloodGame.Dev.GameState.Tests
 
             Assert.That(controller.TryEnterCampaignSelect().Succeeded, Is.True);
             ScenarioInitializationResult result = controller.TryBeginScenarioInitialization(
-                new Dev_ScenarioConfiguration("scenario", Dev_PreparationDecisionWindowTests.OneTurnSchedule));
+                new Dev_ScenarioConfiguration("scenario", Dev_PreparationDecisionWindowTests.OneTurnSchedule, new Dev_CrisisSchedule(System.TimeSpan.Zero, 24, 1)));
 
             Assert.That(result.Succeeded, Is.True, result.Message);
             Assert.That(calls, Is.EqualTo(new[]
@@ -52,7 +52,7 @@ namespace FloodGame.Dev.GameState.Tests
 
             Assert.That(controller.TryEnterCampaignSelect().Succeeded, Is.True);
             ScenarioInitializationResult result = controller.TryBeginScenarioInitialization(
-                new Dev_ScenarioConfiguration("scenario", Dev_PreparationDecisionWindowTests.OneTurnSchedule));
+                new Dev_ScenarioConfiguration("scenario", Dev_PreparationDecisionWindowTests.OneTurnSchedule, new Dev_CrisisSchedule(System.TimeSpan.Zero, 24, 1)));
 
             Assert.That(result.Succeeded, Is.False);
             Assert.That(result.FailedInitializer, Is.EqualTo("Water"));
@@ -118,7 +118,7 @@ namespace FloodGame.Dev.GameState.Tests
             controller.OnScenarioInitializationFailed += args => events.Add("Failed:" + args.State.GameFlow);
 
             ScenarioInitializationResult result = controller.TryBeginScenarioInitialization(
-                new Dev_ScenarioConfiguration("scenario", Dev_PreparationDecisionWindowTests.OneTurnSchedule));
+                new Dev_ScenarioConfiguration("scenario", Dev_PreparationDecisionWindowTests.OneTurnSchedule, new Dev_CrisisSchedule(System.TimeSpan.Zero, 24, 1)));
 
             Assert.That(result.FailedInitializer, Is.EqualTo("Water"));
             Assert.That(result.TeardownErrors, Has.Count.EqualTo(1));
@@ -127,7 +127,7 @@ namespace FloodGame.Dev.GameState.Tests
             water.RejectedFlow = null;
             water.FailInitialization = false;
             Assert.That(controller.TryBeginScenarioInitialization(
-                new Dev_ScenarioConfiguration("retry", Dev_PreparationDecisionWindowTests.OneTurnSchedule)).Succeeded, Is.True);
+                new Dev_ScenarioConfiguration("retry", Dev_PreparationDecisionWindowTests.OneTurnSchedule, new Dev_CrisisSchedule(System.TimeSpan.Zero, 24, 1))).Succeeded, Is.True);
         }
 
         [Test]
@@ -145,7 +145,7 @@ namespace FloodGame.Dev.GameState.Tests
                     water: water));
             Assert.That(controller.TryEnterCampaignSelect().Succeeded, Is.True);
             Assert.That(controller.TryBeginScenarioInitialization(
-                new Dev_ScenarioConfiguration("scenario", Dev_PreparationDecisionWindowTests.OneTurnSchedule)).Succeeded, Is.True);
+                new Dev_ScenarioConfiguration("scenario", Dev_PreparationDecisionWindowTests.OneTurnSchedule, new Dev_CrisisSchedule(System.TimeSpan.Zero, 24, 1))).Succeeded, Is.True);
             calls.Clear();
             List<GameFlow> flows = new List<GameFlow>();
             controller.OnGameFlowChanged += args => flows.Add(args.Current);
@@ -166,6 +166,7 @@ namespace FloodGame.Dev.GameState.Tests
         {
             public string ScenarioId => "invalid";
             public Dev_PreparationSchedule PreparationSchedule => null;
+            public Dev_CrisisSchedule CrisisSchedule => null;
 
             public bool TryValidate(out string error)
             {

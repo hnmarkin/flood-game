@@ -20,10 +20,10 @@ namespace FloodGame.Dev.GameState
         private string _scenarioId;
         private bool _scenarioActive;
         private Dev_ScenarioInitializationContext _scenarioContext;
-        private bool _crisisAwaitingAcknowledgement;
         private int _preparationDecisionWindow;
         private PreparationWindowState _preparationWindowState;
         private bool _beginningCrisis;
+        private bool _changingCrisisTime;
         private bool _advancingPreparation;
         private bool _changingFlow;
         private Dev_TimeController _time;
@@ -57,6 +57,8 @@ namespace FloodGame.Dev.GameState
         public event Action<ScenarioEndingEventArgs> OnScenarioEnding;
         public event Action<CrisisPresentationRequestedEventArgs> OnCrisisPresentationRequested;
         public event Action<CrisisStartAcknowledgedEventArgs> OnCrisisStartAcknowledged;
+        public event Action<Dev_CrisisTimeAdvance> OnCrisisTimeAdvanced;
+        public event Action<Dev_CrisisTime> OnCrisisDurationElapsed;
         public event Action<Dev_PreparationTime> OnPreparationTurnAdvanced;
 
         public GameFlow GetGameFlow()
@@ -86,8 +88,15 @@ namespace FloodGame.Dev.GameState
 
         public bool IsCrisisAwaitingAcknowledgement()
         {
-            return _crisisAwaitingAcknowledgement;
+            return _time?.IsCrisisAwaitingAcknowledgement == true;
         }
+
+        public bool IsCrisisTimeAdvancing() =>
+            _gameFlow == GameFlow.Gameplay && _gamePhase == GamePhase.Crisis && _time?.IsCrisisRunning == true;
+
+        public Dev_CrisisTime? GetCrisisTime() => _scenarioActive ? _time?.GetCrisisTime() : null;
+
+        public double? GetCrisisDurationHours() => _scenarioActive ? _time?.CrisisDurationHours : null;
 
         public GameStateSnapshot GetSnapshot()
         {
@@ -97,7 +106,7 @@ namespace FloodGame.Dev.GameState
                 _toolState,
                 _activeToolId,
                 _scenarioId,
-                _crisisAwaitingAcknowledgement);
+                IsCrisisAwaitingAcknowledgement());
         }
 
         public GameStateResult TryEnterCampaignSelect()
@@ -160,8 +169,16 @@ namespace FloodGame.Dev.GameState
                     new List<IDevScenarioInitializer>());
             }
 
+            Dev_CrisisSchedule crisisSchedule = scenario.CrisisSchedule;
+            if (crisisSchedule == null || !crisisSchedule.TryValidate(out scenarioError))
+            {
+                return FailedInitialization(scenario.ScenarioId, GameStateFailureCode.InvalidScenario,
+                    crisisSchedule == null ? "A Crisis schedule is required." : scenarioError, null,
+                    new List<IDevScenarioInitializer>());
+            }
+
             _scenarioId = scenario.ScenarioId;
-            _time = new Dev_TimeController(schedule);
+            _time = new Dev_TimeController(schedule, crisisSchedule);
             List<IDevScenarioInitializer> attemptedInitializers =
                 new List<IDevScenarioInitializer>();
 
@@ -360,9 +377,9 @@ namespace FloodGame.Dev.GameState
 
         public GameStateResult TrySetToolState(ToolState toolState, string activeToolId)
         {
-            if (_advancingPreparation)
+            if (_advancingPreparation || _changingCrisisTime)
                 return GameStateResult.Failure(GameStateFailureCode.InvalidTransition,
-                    "Tool State cannot change while a Preparation turn is completing.");
+                    "Tool State cannot change during a time transition.");
 
             if (!Enum.IsDefined(typeof(ToolState), toolState))
             {
@@ -441,99 +458,137 @@ namespace FloodGame.Dev.GameState
                 _preparationWindowState = PreparationWindowState.Closed;
                 PublishToolState(ToolState.Normal, null);
                 _gamePhase = GamePhase.Crisis;
-                _crisisAwaitingAcknowledgement = true;
+                _time.EnterCrisis();
+                OnGamePhaseChanged?.Invoke(new GamePhaseChangedEventArgs(previous, _gamePhase, GetSnapshot()));
+                OnCrisisPresentationRequested?.Invoke(new CrisisPresentationRequestedEventArgs(GetSnapshot()));
+                return GameStateResult.Success(true);
             }
             finally
             {
                 _beginningCrisis = false;
             }
-
-            OnGamePhaseChanged?.Invoke(new GamePhaseChangedEventArgs(
-                previous,
-                _gamePhase,
-                GetSnapshot()));
-            OnCrisisPresentationRequested?.Invoke(new CrisisPresentationRequestedEventArgs(
-                GetSnapshot()));
-            return GameStateResult.Success(true);
         }
 
         public GameStateResult TryAcknowledgeCrisisStart()
         {
-            if (_advancingPreparation || _gameFlow != GameFlow.Gameplay || _gamePhase != GamePhase.Crisis)
+            if (_advancingPreparation || _beginningCrisis || _changingCrisisTime || _changingFlow ||
+                IsPublishingLedgerChange || _gameFlow != GameFlow.Gameplay || _gamePhase != GamePhase.Crisis)
             {
                 return GameStateResult.Failure(
                     GameStateFailureCode.InvalidTransition,
                     "Crisis acknowledgement requires active Gameplay and Crisis.");
             }
 
-            if (!_crisisAwaitingAcknowledgement)
+            if (!IsCrisisAwaitingAcknowledgement())
             {
                 return GameStateResult.Failure(
                     GameStateFailureCode.RedundantRequest,
                     "Crisis start has already been acknowledged.");
             }
 
-            if (_initializers.Water != null)
+            _changingCrisisTime = true;
+            try
             {
-                GameStateResult waterResult = _initializers.Water.NotifyCrisisTimeStarted();
-                if (!waterResult.Succeeded)
+                if (_initializers.Water != null)
                 {
-                    return GameStateResult.Failure(
-                        GameStateFailureCode.WaterAdapterFailed,
-                        "Water Crisis start failed: " + waterResult.Message);
+                    GameStateResult waterResult = _initializers.Water.NotifyCrisisTimeStarted();
+                    if (!waterResult.Succeeded)
+                    {
+                        return GameStateResult.Failure(
+                            GameStateFailureCode.WaterAdapterFailed,
+                            "Water Crisis start failed: " + waterResult.Message);
+                    }
                 }
-            }
 
-            _crisisAwaitingAcknowledgement = false;
-            OnCrisisStartAcknowledged?.Invoke(new CrisisStartAcknowledgedEventArgs(
-                GetSnapshot()));
-            return GameStateResult.Success(true);
+                _time.AcknowledgeCrisisStart();
+                OnCrisisStartAcknowledged?.Invoke(new CrisisStartAcknowledgedEventArgs(GetSnapshot()));
+                return GameStateResult.Success(true);
+            }
+            finally
+            {
+                _changingCrisisTime = false;
+            }
         }
 
-        public GameStateResult TryReportCrisisDurationElapsed()
+        public GameStateResult TryAdvanceCrisisTime(float unscaledDeltaSeconds)
         {
-            if (_gameFlow != GameFlow.Gameplay || _gamePhase != GamePhase.Crisis ||
-                _crisisAwaitingAcknowledgement)
+            if (_changingCrisisTime || _changingFlow || _advancingPreparation || IsPublishingLedgerChange ||
+                !IsCrisisTimeAdvancing())
             {
-                return GameStateResult.Failure(
-                    GameStateFailureCode.InvalidTransition,
-                    "Crisis duration can expire only during acknowledged Crisis Gameplay.");
+                return GameStateResult.Failure(GameStateFailureCode.InvalidTransition,
+                    "Crisis time can advance only during acknowledged Crisis Gameplay.");
             }
 
-            if (_initializers.Water != null)
+            if (!Dev_CrisisSchedule.IsPositiveFinite(unscaledDeltaSeconds))
+                return GameStateResult.Failure(GameStateFailureCode.InvalidArgument,
+                    "The wall-clock delta must be finite and positive.");
+
+            float eventPacing = 1f;
+            if (_scenarioContext?.Modifiers is Dev_ModifierController modifiers)
+                eventPacing = modifiers.GetModifierValue(Dev_ModifierKey.EventPacing);
+
+            if (!_time.TryPlanCrisisAdvance(unscaledDeltaSeconds, eventPacing, out var advance))
+                return GameStateResult.Failure(GameStateFailureCode.InvalidArgument,
+                    "The wall-clock delta is too small to advance the Crisis clock.");
+
+            _changingCrisisTime = true;
+            try
             {
-                GameStateResult waterStopResult = _initializers.Water.NotifyCrisisTimeStopped();
-                if (!waterStopResult.Succeeded)
+                if (_initializers.Water != null)
                 {
-                    return GameStateResult.Failure(
-                        GameStateFailureCode.WaterAdapterFailed,
-                        "Water Crisis stop failed: " + waterStopResult.Message);
+                    float waterSeconds = (float)advance.WaterSimulationSeconds;
+                    if (!Dev_CrisisSchedule.IsPositiveFinite(waterSeconds))
+                        return GameStateResult.Failure(GameStateFailureCode.InvalidArgument,
+                            "The Crisis delta does not translate into a finite, positive Water duration.");
+
+                    GameStateResult waterResult = _initializers.Water.NotifyCrisisTimeAdvanced(waterSeconds);
+                    if (!waterResult.Succeeded)
+                        return GameStateResult.Failure(GameStateFailureCode.WaterAdapterFailed,
+                            "Water Crisis advance failed: " + waterResult.Message);
                 }
 
-                GameStateResult waterPhaseResult =
-                    _initializers.Water.NotifyGamePhaseChanged(GamePhase.Scoring);
-                if (!waterPhaseResult.Succeeded)
+                _time.CommitCrisisAdvance(advance);
+                if (!advance.IsFinal)
                 {
-                    return GameStateResult.Failure(
-                        GameStateFailureCode.WaterAdapterFailed,
-                        "Water Scoring transition failed: " + waterPhaseResult.Message);
+                    OnCrisisTimeAdvanced?.Invoke(advance);
+                    return GameStateResult.Success(true);
                 }
+
+                return CompleteCrisis(advance);
             }
+            finally
+            {
+                _changingCrisisTime = false;
+            }
+        }
 
-            PublishToolState(ToolState.Normal, null);
-            GamePhase previous = _gamePhase;
+        private GameStateResult CompleteCrisis(Dev_CrisisTimeAdvance advance)
+        {
             _gamePhase = GamePhase.Scoring;
-            _crisisAwaitingAcknowledgement = false;
-            OnGamePhaseChanged?.Invoke(new GamePhaseChangedEventArgs(
-                previous,
-                _gamePhase,
-                GetSnapshot()));
+            GameStateResult waterStop = _initializers.Water?.NotifyCrisisTimeStopped();
+            GameStateResult waterPhase = _initializers.Water?.NotifyGamePhaseChanged(GamePhase.Scoring);
+            try
+            {
+                PublishToolState(ToolState.Normal, null);
+                OnGamePhaseChanged?.Invoke(new GamePhaseChangedEventArgs(GamePhase.Crisis, _gamePhase, GetSnapshot()));
+                OnCrisisTimeAdvanced?.Invoke(advance);
+            }
+            finally
+            {
+                OnCrisisDurationElapsed?.Invoke(advance.Current);
+            }
+
+            if (waterStop?.Succeeded == false || waterPhase?.Succeeded == false)
+                return GameStateResult.Failure(GameStateFailureCode.WaterAdapterFailed,
+                    $"Scoring began with a Water lifecycle failure. Stop: {waterStop?.Message} Phase: {waterPhase?.Message}",
+                    changed: true);
+
             return GameStateResult.Success(true);
         }
 
         public GameStateResult TryEndScenario()
         {
-            if (_beginningCrisis || _advancingPreparation || _changingFlow || IsPublishingLedgerChange)
+            if (_beginningCrisis || _changingCrisisTime || _advancingPreparation || _changingFlow || IsPublishingLedgerChange)
             {
                 return GameStateResult.Failure(
                     GameStateFailureCode.InvalidTransition,
@@ -572,7 +627,6 @@ namespace FloodGame.Dev.GameState
             _scenarioActive = false;
             _time = null;
             _scenarioId = null;
-            _crisisAwaitingAcknowledgement = false;
             _initializedScenarioSystems.Clear();
 
             PublishFlow(GameFlow.MainMenu);
@@ -583,7 +637,7 @@ namespace FloodGame.Dev.GameState
 
         private GameStateResult TryChangeFlow(GameFlow next)
         {
-            if (_advancingPreparation || _beginningCrisis || _changingFlow)
+            if (_advancingPreparation || _beginningCrisis || _changingCrisisTime || _changingFlow)
                 return GameStateResult.Failure(GameStateFailureCode.InvalidTransition,
                     "Game Flow cannot change during a turn or lifecycle transition.");
 
@@ -644,7 +698,6 @@ namespace FloodGame.Dev.GameState
             _time = null;
             _scenarioId = null;
             _initializedScenarioSystems.Clear();
-            _crisisAwaitingAcknowledgement = false;
             _preparationWindowState = PreparationWindowState.Closed;
             PublishToolState(ToolState.Normal, null);
             PublishPhase(GamePhase.Preparation);
@@ -708,7 +761,6 @@ namespace FloodGame.Dev.GameState
         {
             PublishToolState(ToolState.Normal, null);
             PublishPhase(GamePhase.Preparation);
-            _crisisAwaitingAcknowledgement = false;
             _scenarioActive = false;
             _time = null;
             _preparationWindowState = PreparationWindowState.Closed;

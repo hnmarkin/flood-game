@@ -74,7 +74,7 @@ namespace FloodGame.Dev.GameState.Tests
             Assert.That(game.TryEndScenario().Succeeded, Is.True);
             Assert.That(game.TryEnterCampaignSelect().Succeeded, Is.True);
 
-            var failure = game.TryBeginScenarioInitialization(new Dev_ScenarioConfiguration("invalid", Dev_PreparationDecisionWindowTests.OneTurnSchedule));
+            var failure = game.TryBeginScenarioInitialization(new Dev_ScenarioConfiguration("invalid", Dev_PreparationDecisionWindowTests.OneTurnSchedule, new Dev_CrisisSchedule(System.TimeSpan.Zero, 24, 1)));
 
             Assert.That(failure.Succeeded, Is.False);
             Assert.That(failure.Message, Does.Contain("EventPacing"));
@@ -195,7 +195,7 @@ namespace FloodGame.Dev.GameState.Tests
         private static void Start(Dev_GameStateController game, string scenarioId)
         {
             Assert.That(game.TryEnterCampaignSelect().Succeeded, Is.True);
-            var result = game.TryBeginScenarioInitialization(new Dev_ScenarioConfiguration(scenarioId, Dev_PreparationDecisionWindowTests.OneTurnSchedule));
+            var result = game.TryBeginScenarioInitialization(new Dev_ScenarioConfiguration(scenarioId, Dev_PreparationDecisionWindowTests.OneTurnSchedule, new Dev_CrisisSchedule(System.TimeSpan.Zero, 24, 1)));
             Assert.That(result.Succeeded, Is.True, result.Message);
         }
 

@@ -115,7 +115,7 @@ namespace FloodGame.Dev.GameState.Tests
             Assert.That(fixture.Transactions.TryApplyPreparationAction("crisis", "card", noModifiers,
                 new[] { new Dev_ResourceDelta(Dev_ResourceKey.Money, 1) }).Succeeded, Is.False);
             Assert.That(fixture.GameState.TryAcknowledgeCrisisStart().Succeeded, Is.True);
-            Assert.That(fixture.GameState.TryReportCrisisDurationElapsed().Succeeded, Is.True);
+            Assert.That(fixture.GameState.TryAdvanceCrisisTime(24f).Succeeded, Is.True);
             Assert.That(fixture.Transactions.TryUndoPreparationAction("first").Succeeded, Is.False);
             Assert.That(fixture.Resources.GetResourceAmount(Dev_ResourceKey.Money), Is.EqualTo(11));
         }
@@ -176,7 +176,7 @@ namespace FloodGame.Dev.GameState.Tests
                 Assert.That(GameState.TryEnterCampaignSelect().Succeeded, Is.True);
                 ScenarioInitializationResult result =
                     GameState.TryBeginScenarioInitialization(new Dev_ScenarioConfiguration("training",
-                        new Dev_PreparationSchedule(new System.DateTime(2030, 1, 1), new System.DateTime(2030, 1, 3), 2)));
+                        new Dev_PreparationSchedule(new System.DateTime(2030, 1, 1), new System.DateTime(2030, 1, 3), 2), new Dev_CrisisSchedule(System.TimeSpan.Zero, 24, 1)));
                 Assert.That(result.Succeeded, Is.True, result.Message);
                 Transactions = new Dev_PreparationTransactionController(GameState, Modifiers, Resources);
             }

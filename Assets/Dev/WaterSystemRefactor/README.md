@@ -118,11 +118,11 @@ When Game State changes the time profile, it must explicitly notify `ProjectionC
 
 ### Game State hookup checklist
 
-1. For a Game State run with Water, pass a `Dev_WaterScenarioConfiguration` containing the selected `MapDef`, `ScenarioDef`, and Preparation schedule. Water initializes those definitions after Modifiers. Invalid scenario configuration returns the flow to Campaign Select. The Water controller's Inspector definitions support standalone Dev runs.
+1. For a Game State run with Water, pass a `Dev_WaterScenarioConfiguration` containing the selected `MapDef`, `ScenarioDef`, and Preparation and Crisis schedules. Water initializes those definitions after Modifiers. Invalid scenario configuration returns the flow to Campaign Select. The Water controller's Inspector definitions support standalone Dev runs.
 2. Game State routes flow and phase changes to `WaterLifecycleCoordinator.NotifyGameFlowChanged()` and `NotifyGamePhaseChanged()`. Game State owns pause/start decisions; no Water Started/Paused mirror event should be restored.
 3. After a successful time/profile transition, call `ProjectionController.NotifyTimeProfileChanged()`. Coalesce it with resource, modifier, defense, or game-time notifications when the same transition affects multiple forecast inputs.
 4. Call `WaterLifecycleCoordinator.NotifyNewRun()` before the initializer loop. Water rebuilds the simulation once at its ordered initialization step and then raises `OnWaterSimulationReset`.
-5. Crisis acknowledgement calls `NotifyCrisisTimeStarted()`. Each authoritative Time Tracker advancement calls `NotifyCrisisTimeAdvanced()`; duration expiry calls `NotifyCrisisTimeStopped()` before the Scoring transition.
+5. Crisis acknowledgement calls `NotifyCrisisTimeStarted()`. Each Time Tracker advance calls `NotifyCrisisTimeAdvanced()` with the elapsed game hours converted at the scenario's Water simulation rate. Water retains fractions below its minimum step during Crisis, including through Pause. Duration expiry calls `NotifyCrisisTimeStopped()` before the Scoring phase event is published.
 6. Lifecycle tests assert Game State completion and notification ordering through the coordinator rather than Water-specific lifecycle enums or mirror events.
 
 ## Legacy Conversion
@@ -143,7 +143,7 @@ The deterministic `RefactorScene` bootstrapper authors `MapDef` only in the edit
 6. Add `WaterLifecycleCoordinator`, assign the controller, and have Game State call its notification methods. In Production, simulation runs only while Game Flow is `Gameplay` and Game Phase is `Crisis`; `BeginSimulation()` is the direct development/manual entry point.
 7. Optionally add `ProjectionController` for forecasts. Assign the same water controller and wire the projection controller on the lifecycle coordinator so a profile transition refreshes the forecast. Notify the projection controller after game-time, completed-defense, or water-affecting modifier changes.
 
-The controller supports automatic interval stepping and explicit manual stepping. The Space-key path is a development-only input until the project input integration exists.
+Standalone Dev runs support automatic interval stepping and explicit manual stepping with Space. Game State runs receive live Crisis steps exclusively through the coordinator.
 
 ## Automated Tests
 

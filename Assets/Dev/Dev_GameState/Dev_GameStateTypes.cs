@@ -278,6 +278,8 @@ namespace FloodGame.Dev.GameState
         event Action<ScenarioEndingEventArgs> OnScenarioEnding;
         event Action<CrisisPresentationRequestedEventArgs> OnCrisisPresentationRequested;
         event Action<CrisisStartAcknowledgedEventArgs> OnCrisisStartAcknowledged;
+        event Action<Dev_CrisisTimeAdvance> OnCrisisTimeAdvanced;
+        event Action<Dev_CrisisTime> OnCrisisDurationElapsed;
         event Action<Dev_PreparationTime> OnPreparationTurnAdvanced;
 
         GameFlow GetGameFlow();
@@ -286,6 +288,9 @@ namespace FloodGame.Dev.GameState
         string GetActiveToolId();
         string GetScenarioId();
         bool IsCrisisAwaitingAcknowledgement();
+        bool IsCrisisTimeAdvancing();
+        Dev_CrisisTime? GetCrisisTime();
+        double? GetCrisisDurationHours();
         GameStateSnapshot GetSnapshot();
         int? GetOpenPreparationDecisionWindow();
         Dev_PreparationTime? GetPreparationTime();
@@ -301,7 +306,7 @@ namespace FloodGame.Dev.GameState
         GameStateResult TrySetToolState(ToolState toolState, string activeToolId);
         GameStateResult TryBeginCrisis();
         GameStateResult TryAcknowledgeCrisisStart();
-        GameStateResult TryReportCrisisDurationElapsed();
+        GameStateResult TryAdvanceCrisisTime(float unscaledDeltaSeconds);
         GameStateResult TryEndScenario();
     }
 
@@ -309,20 +314,24 @@ namespace FloodGame.Dev.GameState
     {
         string ScenarioId { get; }
         Dev_PreparationSchedule PreparationSchedule { get; }
+        Dev_CrisisSchedule CrisisSchedule { get; }
 
         bool TryValidate(out string error);
     }
 
     public class Dev_ScenarioConfiguration : IScenarioConfiguration
     {
-        public Dev_ScenarioConfiguration(string scenarioId, Dev_PreparationSchedule preparationSchedule)
+        public Dev_ScenarioConfiguration(string scenarioId, Dev_PreparationSchedule preparationSchedule,
+            Dev_CrisisSchedule crisisSchedule)
         {
             ScenarioId = scenarioId;
             PreparationSchedule = preparationSchedule;
+            CrisisSchedule = crisisSchedule;
         }
 
         public string ScenarioId { get; }
         public Dev_PreparationSchedule PreparationSchedule { get; }
+        public Dev_CrisisSchedule CrisisSchedule { get; }
 
         public virtual bool TryValidate(out string error)
         {
