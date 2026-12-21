@@ -17,17 +17,34 @@ namespace FloodGame.Dev.InputSystem
         private readonly InputAction _secondary;
         private readonly InputAction _pan;
         private readonly InputAction _zoom;
+        private readonly Func<Rect> _getEdgePanViewport;
+        private readonly float _edgePanWidth;
         private bool _enabled;
         private bool _mapInputEnabled;
         private bool _disposed;
         private float _pendingZoom;
+        private Vector2 _edgePanDirection;
 
         public Dev_MapInputController(InputActionAsset asset, IDevGameState gameState)
+            : this(asset, gameState, null)
+        {
+        }
+
+        public Dev_MapInputController(
+            InputActionAsset asset,
+            IDevGameState gameState,
+            Func<Rect> getEdgePanViewport,
+            float edgePanWidth = 24f)
         {
             if (asset == null)
                 throw new ArgumentNullException(nameof(asset));
 
             _gameState = gameState ?? throw new ArgumentNullException(nameof(gameState));
+            if (getEdgePanViewport != null && (!(edgePanWidth > 0f) || float.IsInfinity(edgePanWidth)))
+                throw new ArgumentOutOfRangeException(nameof(edgePanWidth));
+
+            _getEdgePanViewport = getEdgePanViewport;
+            _edgePanWidth = edgePanWidth;
             _asset = Object.Instantiate(asset);
             try
             {
@@ -50,6 +67,7 @@ namespace FloodGame.Dev.InputSystem
         public event Action PrimaryReleasedOrCanceled;
         public event Action SecondaryPressed;
         public event Action<Vector2> PanChanged;
+        public event Action<Vector2> EdgePanChanged;
         public event Action<float> Zoomed;
 
         public void Enable()
@@ -68,6 +86,8 @@ namespace FloodGame.Dev.InputSystem
             _pan.canceled += OnPanCanceled;
             _zoom.performed += OnZoom;
             InputUpdates.onAfterUpdate += PublishZoom;
+            if (_getEdgePanViewport != null)
+                InputUpdates.onAfterUpdate += UpdateEdgePan;
             _gameState.OnGameFlowChanged += OnGameFlowChanged;
             _gameState.OnGamePhaseChanged += OnGamePhaseChanged;
             _gameState.OnScenarioEnding += OnScenarioEnding;
@@ -91,6 +111,8 @@ namespace FloodGame.Dev.InputSystem
             _pan.canceled -= OnPanCanceled;
             _zoom.performed -= OnZoom;
             InputUpdates.onAfterUpdate -= PublishZoom;
+            if (_getEdgePanViewport != null)
+                InputUpdates.onAfterUpdate -= UpdateEdgePan;
             SetMapInputEnabled(false);
         }
 
@@ -122,6 +144,11 @@ namespace FloodGame.Dev.InputSystem
             return true;
         }
 
+        public Vector2 GetEdgePanDirection()
+        {
+            return CanDeliverInput() ? _edgePanDirection : Vector2.zero;
+        }
+
         private void DestroyAsset()
         {
             if (Application.isPlaying)
@@ -149,6 +176,7 @@ namespace FloodGame.Dev.InputSystem
             else
             {
                 _pendingZoom = 0;
+                _edgePanDirection = Vector2.zero;
                 _map.Disable();
             }
         }
@@ -207,6 +235,41 @@ namespace FloodGame.Dev.InputSystem
         {
             if (CanDeliverInput())
                 PanChanged?.Invoke(Vector2.zero);
+        }
+
+        private void UpdateEdgePan()
+        {
+            if (!CanDeliverInput())
+                return;
+
+            var direction = Vector2.zero;
+            if (TryGetPointerPosition(out var position))
+            {
+                Rect viewport = _getEdgePanViewport();
+                if (viewport.Contains(position))
+                {
+                    direction.x = GetEdgeAxis(position.x, viewport.xMin, viewport.xMax);
+                    direction.y = GetEdgeAxis(position.y, viewport.yMin, viewport.yMax);
+                    direction.Normalize();
+                }
+            }
+
+            if (direction == _edgePanDirection)
+                return;
+
+            _edgePanDirection = direction;
+            EdgePanChanged?.Invoke(direction);
+        }
+
+        private float GetEdgeAxis(float position, float min, float max)
+        {
+            float width = Mathf.Min(_edgePanWidth, (max - min) * 0.5f);
+            if (position < min + width)
+                return -1f;
+            if (position > max - width)
+                return 1f;
+
+            return 0f;
         }
 
         private void OnZoom(InputAction.CallbackContext context)

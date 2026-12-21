@@ -82,6 +82,108 @@ namespace FloodGame.Dev.InputSystem.Tests
         }
 
         [Test]
+        public void HoldingWAcrossInputUpdatesPublishesOnlyPressAndReleaseDirections()
+        {
+            var keyboard = InputDevices.AddDevice<Keyboard>();
+            var gameState = new Dev_GameStateController();
+            StartGameplay(gameState);
+            using var controller = new Dev_MapInputController(LoadAsset(), gameState);
+            using var input = new InputLog(controller);
+            controller.Enable();
+
+            Press(keyboard.wKey);
+            for (var frame = 0; frame < 5; frame++)
+            {
+                currentTime += 1.0 / 60.0;
+                InputDevices.Update();
+            }
+
+            Assert.That(input.Pan, Is.EqualTo(new[] { Vector2.up }));
+
+            Release(keyboard.wKey);
+
+            Assert.That(input.Pan, Is.EqualTo(new[] { Vector2.up, Vector2.zero }));
+        }
+
+        [TestCase(Key.W, Key.D)]
+        [TestCase(Key.UpArrow, Key.RightArrow)]
+        public void DiagonalPanIsNormalizedAndReturnsToTheRemainingDirection(Key up, Key right)
+        {
+            var keyboard = InputDevices.AddDevice<Keyboard>();
+            var gameState = new Dev_GameStateController();
+            StartGameplay(gameState);
+            using var controller = new Dev_MapInputController(LoadAsset(), gameState);
+            using var input = new InputLog(controller);
+            controller.Enable();
+
+            Press(keyboard[up]);
+            Press(keyboard[right]);
+            Release(keyboard[up]);
+            Release(keyboard[right]);
+
+            Assert.That(input.Pan.Count, Is.EqualTo(4));
+            Assert.That(input.Pan[0], Is.EqualTo(Vector2.up));
+            Assert.That(input.Pan[1].x, Is.EqualTo(0.7071068f).Within(0.00001f));
+            Assert.That(input.Pan[1].y, Is.EqualTo(0.7071068f).Within(0.00001f));
+            Assert.That(input.Pan[2], Is.EqualTo(Vector2.right));
+            Assert.That(input.Pan[3], Is.EqualTo(Vector2.zero));
+        }
+
+        [Test]
+        public void EdgePanPublishesDirectionChangesAndStopsOutsideTheViewport()
+        {
+            var mouse = InputDevices.AddDevice<Mouse>();
+            var gameState = new Dev_GameStateController();
+            StartGameplay(gameState);
+            using var controller = new Dev_MapInputController(
+                LoadAsset(), gameState, () => new Rect(100, 50, 200, 100), 20);
+            using var input = new InputLog(controller);
+            controller.Enable();
+
+            Set(mouse.position, new Vector2(200, 100));
+            Assert.That(input.EdgePan, Is.Empty);
+
+            Set(mouse.position, new Vector2(285, 100));
+            InputDevices.Update();
+            Assert.That(controller.GetEdgePanDirection(), Is.EqualTo(Vector2.right));
+            Assert.That(input.EdgePan, Is.EqualTo(new[] { Vector2.right }));
+
+            Set(mouse.position, new Vector2(285, 140));
+            Set(mouse.position, new Vector2(305, 140));
+            Assert.That(input.EdgePan.Count, Is.EqualTo(3));
+            Assert.That(input.EdgePan[1].x, Is.EqualTo(0.7071068f).Within(0.00001f));
+            Assert.That(input.EdgePan[1].y, Is.EqualTo(0.7071068f).Within(0.00001f));
+            Assert.That(input.EdgePan[2], Is.EqualTo(Vector2.zero));
+            Assert.That(controller.GetEdgePanDirection(), Is.EqualTo(Vector2.zero));
+        }
+
+        [Test]
+        public void EdgePanReevaluatesAStationaryPointerAfterPauseAndViewportChanges()
+        {
+            var mouse = InputDevices.AddDevice<Mouse>();
+            Set(mouse.position, new Vector2(10, 50));
+            var gameState = new Dev_GameStateController();
+            StartGameplay(gameState);
+            var viewport = new Rect(0, 0, 200, 100);
+            using var controller = new Dev_MapInputController(LoadAsset(), gameState, () => viewport);
+            using var input = new InputLog(controller);
+            controller.Enable();
+            InputDevices.Update();
+
+            Assert.That(gameState.TryPause().Succeeded, Is.True);
+            InputDevices.Update();
+            Assert.That(controller.GetEdgePanDirection(), Is.EqualTo(Vector2.zero));
+            Assert.That(input.EdgePan, Is.EqualTo(new[] { Vector2.left }));
+
+            Assert.That(gameState.TryResume().Succeeded, Is.True);
+            InputDevices.Update();
+            viewport = new Rect(-100, 0, 300, 100);
+            InputDevices.Update();
+
+            Assert.That(input.EdgePan, Is.EqualTo(new[] { Vector2.left, Vector2.left, Vector2.zero }));
+        }
+
+        [Test]
         public void FirstPrimaryPressCanReadTheStationaryPointerPosition()
         {
             var mouse = InputDevices.AddDevice<Mouse>();
@@ -355,11 +457,13 @@ namespace FloodGame.Dev.InputSystem.Tests
                 _controller.PrimaryReleasedOrCanceled += RecordRelease;
                 _controller.SecondaryPressed += RecordSecondaryPress;
                 _controller.PanChanged += Pan.Add;
+                _controller.EdgePanChanged += EdgePan.Add;
                 _controller.Zoomed += Zoom.Add;
             }
 
             public List<Vector2> Positions { get; } = new List<Vector2>();
             public List<Vector2> Pan { get; } = new List<Vector2>();
+            public List<Vector2> EdgePan { get; } = new List<Vector2>();
             public List<float> Zoom { get; } = new List<float>();
             public int Presses { get; private set; }
             public int Releases { get; private set; }
@@ -372,6 +476,7 @@ namespace FloodGame.Dev.InputSystem.Tests
                 _controller.PrimaryReleasedOrCanceled -= RecordRelease;
                 _controller.SecondaryPressed -= RecordSecondaryPress;
                 _controller.PanChanged -= Pan.Add;
+                _controller.EdgePanChanged -= EdgePan.Add;
                 _controller.Zoomed -= Zoom.Add;
             }
 
