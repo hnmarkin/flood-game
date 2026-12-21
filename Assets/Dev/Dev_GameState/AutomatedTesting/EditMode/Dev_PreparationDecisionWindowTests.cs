@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 
@@ -44,7 +44,7 @@ namespace FloodGame.Dev.GameState.Tests
             var game = new Dev_GameStateController(new Dev_ScenarioInitializerSet(preparationActions: initializer));
             Assert.That(game.TryEnterCampaignSelect().Succeeded, Is.True);
             var schedule = new Dev_PreparationSchedule(startProvided ? Start : (DateTime?)null, Start.AddDays(days), turns);
-            Assert.That(game.TryBeginScenarioInitialization(new Dev_ScenarioConfiguration("test", schedule)).FailureCode,
+            Assert.That(game.TryBeginScenarioInitialization(new Dev_ScenarioConfiguration("test", schedule, new Dev_CrisisSchedule(System.TimeSpan.Zero, 24, 1))).FailureCode,
                 Is.EqualTo(GameStateFailureCode.InvalidScenario));
             Assert.That(game.GetGameFlow(), Is.EqualTo(GameFlow.CampaignSelect));
             Assert.That(game.GetPreparationTime(), Is.Null);
@@ -98,7 +98,7 @@ namespace FloodGame.Dev.GameState.Tests
         {
             game ??= new Dev_GameStateController();
             Assert.That(game.TryEnterCampaignSelect().Succeeded, Is.True);
-            Assert.That(game.TryBeginScenarioInitialization(new Dev_ScenarioConfiguration("test", schedule)).Succeeded,
+            Assert.That(game.TryBeginScenarioInitialization(new Dev_ScenarioConfiguration("test", schedule, new Dev_CrisisSchedule(System.TimeSpan.Zero, 24, 1))).Succeeded,
                 Is.True);
             return game;
         }

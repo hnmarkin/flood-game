@@ -262,7 +262,7 @@ namespace FloodGame.Dev.InputSystem.Tests
             gameState.OnGameFlowChanged += TryInputDuringLoading;
             try
             {
-                var failed = gameState.TryBeginScenarioInitialization(new Dev_ScenarioConfiguration("", null));
+                var failed = gameState.TryBeginScenarioInitialization(new Dev_ScenarioConfiguration("", null, new Dev_CrisisSchedule(System.TimeSpan.Zero, 24, 1)));
                 Assert.That(failed.Succeeded, Is.False);
                 Assert.That(visitedLoading, Is.True);
                 Assert.That(gameState.GetGameFlow(), Is.EqualTo(GameFlow.CampaignSelect));
@@ -304,7 +304,7 @@ namespace FloodGame.Dev.InputSystem.Tests
             Assert.That(input.Presses, Is.EqualTo(2));
             Assert.That(input.Pan, Is.EqualTo(new[] { Vector2.up }));
 
-            Assert.That(gameState.TryReportCrisisDurationElapsed().Succeeded, Is.True);
+            Assert.That(gameState.TryAdvanceCrisisTime(24f).Succeeded, Is.True);
             Assert.That(gameState.GetGameFlow(), Is.EqualTo(GameFlow.Gameplay));
             Release(mouse.leftButton);
             Release(keyboard.wKey);
@@ -329,7 +329,7 @@ namespace FloodGame.Dev.InputSystem.Tests
                 Assert.That(gameState.TryAdvancePreparationTurn(gameState.GetOpenPreparationDecisionWindow().Value)
                     .Succeeded, Is.True);
                 Assert.That(gameState.TryAcknowledgeCrisisStart().Succeeded, Is.True);
-                Assert.That(gameState.TryReportCrisisDurationElapsed().Succeeded, Is.True);
+                Assert.That(gameState.TryAdvanceCrisisTime(24f).Succeeded, Is.True);
             }
 
             using var controller = new Dev_MapInputController(LoadAsset(), gameState);
@@ -441,7 +441,7 @@ namespace FloodGame.Dev.InputSystem.Tests
         {
             Assert.That(gameState.TryEnterCampaignSelect().Succeeded, Is.True);
             var schedule = new Dev_PreparationSchedule(ScenarioDate, ScenarioDate, 1);
-            var result = gameState.TryBeginScenarioInitialization(new Dev_ScenarioConfiguration("test", schedule));
+            var result = gameState.TryBeginScenarioInitialization(new Dev_ScenarioConfiguration("test", schedule, new Dev_CrisisSchedule(System.TimeSpan.Zero, 24, 1)));
             Assert.That(result.Succeeded, Is.True, result.Message);
         }
 

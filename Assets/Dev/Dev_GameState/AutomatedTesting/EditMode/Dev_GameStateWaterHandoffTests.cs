@@ -13,7 +13,7 @@ namespace FloodGame.Dev.GameState.Tests
             var game = new Dev_GameStateController(new Dev_ScenarioInitializerSet(water: water));
             Assert.That(game.TryEnterCampaignSelect().Succeeded, Is.True);
             Assert.That(game.TryBeginScenarioInitialization(new Dev_ScenarioConfiguration("scenario",
-                new Dev_PreparationSchedule(new System.DateTime(2030, 1, 1), new System.DateTime(2030, 1, 11), 3)))
+                new Dev_PreparationSchedule(new System.DateTime(2030, 1, 1), new System.DateTime(2030, 1, 11), 3), new Dev_CrisisSchedule(System.TimeSpan.Zero, 24, 1)))
                 .Succeeded, Is.True);
             int window = game.GetOpenPreparationDecisionWindow().Value;
             water.Calls.Clear();
@@ -117,19 +117,19 @@ namespace FloodGame.Dev.GameState.Tests
             Assert.That(controller.TryEnterCampaignSelect().Succeeded, Is.True);
             Assert.That(
                 controller.TryBeginScenarioInitialization(
-                    new Dev_ScenarioConfiguration("scenario", Dev_PreparationDecisionWindowTests.OneTurnSchedule)).Succeeded,
+                    new Dev_ScenarioConfiguration("scenario", Dev_PreparationDecisionWindowTests.OneTurnSchedule, new Dev_CrisisSchedule(System.TimeSpan.Zero, 24, 1))).Succeeded,
                 Is.True);
             Assert.That(controller.TryAdvancePreparationTurn(controller.GetOpenPreparationDecisionWindow().Value).Succeeded, Is.True);
             Assert.That(water.Calls, Does.Not.Contain("NotifyCrisisTimeStarted"));
             int callsBeforeExpiry = water.Calls.Count;
-            Assert.That(controller.TryReportCrisisDurationElapsed().FailureCode,
+            Assert.That(controller.TryAdvanceCrisisTime(24f).FailureCode,
                 Is.EqualTo(GameStateFailureCode.InvalidTransition));
             Assert.That(water.Calls.Count, Is.EqualTo(callsBeforeExpiry));
             Assert.That(controller.IsCrisisAwaitingAcknowledgement(), Is.True);
             Assert.That(controller.GetGamePhase(), Is.EqualTo(GamePhase.Crisis));
 
             Assert.That(controller.TryAcknowledgeCrisisStart().Succeeded, Is.True);
-            Assert.That(controller.TryReportCrisisDurationElapsed().Succeeded, Is.True);
+            Assert.That(controller.TryAdvanceCrisisTime(24f).Succeeded, Is.True);
 
             Assert.That(water.Calls, Is.EqualTo(new[]
             {
@@ -141,6 +141,7 @@ namespace FloodGame.Dev.GameState.Tests
                 "NotifyCompletedPreparationTurn:1",
                 "NotifyGamePhaseChanged:Crisis",
                 "NotifyCrisisTimeStarted",
+                "NotifyCrisisTimeAdvanced:24",
                 "NotifyCrisisTimeStopped",
                 "NotifyGamePhaseChanged:Scoring"
             }));
@@ -151,9 +152,40 @@ namespace FloodGame.Dev.GameState.Tests
             var game = new Dev_GameStateController(new Dev_ScenarioInitializerSet(water: water));
             Assert.That(game.TryEnterCampaignSelect().Succeeded, Is.True);
             Assert.That(game.TryBeginScenarioInitialization(new Dev_ScenarioConfiguration("scenario",
-                Dev_PreparationDecisionWindowTests.OneTurnSchedule)).Succeeded, Is.True);
+                Dev_PreparationDecisionWindowTests.OneTurnSchedule, new Dev_CrisisSchedule(System.TimeSpan.Zero, 24, 1))).Succeeded, Is.True);
             water.Calls.Clear();
             return game;
+        }
+
+        [Test]
+        public void RejectedWaterAdvanceLeavesClockUntouchedAndShutdownFailureCannotDelayScoring()
+        {
+            var water = new RecordingWaterAdapter { FailCrisisAdvance = true };
+            var game = StartScenario(water);
+            Assert.That(game.TryAdvancePreparationTurn(game.GetOpenPreparationDecisionWindow().Value).Succeeded, Is.True);
+            Assert.That(game.TryAcknowledgeCrisisStart().Succeeded, Is.True);
+            int advances = 0;
+            int expiries = 0;
+            game.OnCrisisTimeAdvanced += _ => advances++;
+            game.OnCrisisDurationElapsed += _ => expiries++;
+
+            var rejected = game.TryAdvanceCrisisTime(24);
+            Assert.That(rejected.FailureCode, Is.EqualTo(GameStateFailureCode.WaterAdapterFailed));
+            Assert.That(rejected.Changed, Is.False);
+            Assert.That(game.GetCrisisTime().Value.ElapsedHours, Is.Zero);
+            Assert.That(advances, Is.Zero);
+            Assert.That(expiries, Is.Zero);
+
+            water.FailCrisisAdvance = false;
+            water.FailCrisisStop = true;
+            var elapsed = game.TryAdvanceCrisisTime(24);
+            Assert.That(elapsed.FailureCode, Is.EqualTo(GameStateFailureCode.WaterAdapterFailed));
+            Assert.That(elapsed.Changed, Is.True);
+            Assert.That(game.GetGamePhase(), Is.EqualTo(GamePhase.Scoring));
+            Assert.That(water.Calls, Does.Contain("NotifyGamePhaseChanged:Scoring"));
+            Assert.That(game.TryAdvanceCrisisTime(24).Succeeded, Is.False);
+            Assert.That(advances, Is.EqualTo(1));
+            Assert.That(expiries, Is.EqualTo(1));
         }
 
         private sealed class RecordingWaterAdapter : IDevGameStateWaterAdapter
@@ -161,6 +193,8 @@ namespace FloodGame.Dev.GameState.Tests
             public List<string> Calls { get; } = new List<string>();
             public bool FailPreparation { get; set; }
             public bool FailCrisis { get; set; }
+            public bool FailCrisisAdvance { get; set; }
+            public bool FailCrisisStop { get; set; }
 
             public string Name => "Water";
 
@@ -213,13 +247,17 @@ namespace FloodGame.Dev.GameState.Tests
             public GameStateResult NotifyCrisisTimeAdvanced(float simulatedDuration)
             {
                 Calls.Add("NotifyCrisisTimeAdvanced:" + simulatedDuration);
-                return GameStateResult.Success();
+                return FailCrisisAdvance
+                    ? GameStateResult.Failure(GameStateFailureCode.WaterAdapterFailed, "Test advance failure.")
+                    : GameStateResult.Success();
             }
 
             public GameStateResult NotifyCrisisTimeStopped()
             {
                 Calls.Add("NotifyCrisisTimeStopped");
-                return GameStateResult.Success();
+                return FailCrisisStop
+                    ? GameStateResult.Failure(GameStateFailureCode.WaterAdapterFailed, "Test stop failure.")
+                    : GameStateResult.Success();
             }
         }
     }

@@ -4,8 +4,8 @@ using FloodGame.Dev.GameState;
 public sealed class Dev_WaterScenarioConfiguration : Dev_ScenarioConfiguration
 {
     public Dev_WaterScenarioConfiguration(string scenarioId, MapDef map, ScenarioDef waterScenario,
-        Dev_PreparationSchedule preparationSchedule)
-        : base(scenarioId, preparationSchedule)
+        Dev_PreparationSchedule preparationSchedule, Dev_CrisisSchedule crisisSchedule)
+        : base(scenarioId, preparationSchedule, crisisSchedule)
     {
         Map = map;
         WaterScenario = waterScenario;

@@ -10,6 +10,8 @@ using FloodGame.Dev.GameState;
 /// </summary>
 public class WaterController : MonoBehaviour
 {
+    private const int MaxCrisisMicrosteps = 100000;
+
     [Header("Map Definition")]
     [FormerlySerializedAs("mapData")]
     [SerializeField] private MapDef mapDef;
@@ -73,12 +75,13 @@ public class WaterController : MonoBehaviour
     public ulong SimulationRunId => _simulationRunId;
     public WaterProfileStage ActiveProfileStage => _activeProfileStage;
     public GamePhase GamePhase => _gamePhase;
+    internal bool CanAdvanceCrisis => _gameFlow == GameFlow.Gameplay && _gamePhase == GamePhase.Crisis;
     public float StormIntensityPercent => _stormIntensityPercent;
     private ScenarioDef BoundScenario => _selectedScenario == null ? scenarioDef : _selectedScenario.WaterScenario;
 
     private void Start()
     {
-        if (configurationMode == WaterConfigurationMode.Production)
+        if (!SupportsStandaloneStepping)
             return;
 
         if (initializeOnStart)
@@ -90,9 +93,7 @@ public class WaterController : MonoBehaviour
 
     private void Update()
     {
-        // Production Water advances only from the authoritative Time/Game State handoff.
-        // Automatic stepping remains available for explicitly Dev-only manual exploration.
-        if (configurationMode == WaterConfigurationMode.Production)
+        if (!SupportsStandaloneStepping)
             return;
 
         if (!_simulationRunning)
@@ -127,20 +128,29 @@ public class WaterController : MonoBehaviour
         return map != null && (BoundScenario != null || configurationMode == WaterConfigurationMode.DevDefaultsWithWarnings);
     }
 
-    /// <summary>Dev/manual entry point. Production callers start and advance through the Game State coordinator.</summary>
+    private bool SupportsStandaloneStepping =>
+        configurationMode != WaterConfigurationMode.Production && _selectedScenario == null;
+
+    /// <summary>Starts standalone Dev simulation.</summary>
     public bool BeginSimulation()
     {
-        if (_simulationRunning)
-            return false;
-
-        if (configurationMode == WaterConfigurationMode.Production &&
-            (_gameFlow != GameFlow.Gameplay || _gamePhase != GamePhase.Crisis))
+        if (configurationMode == WaterConfigurationMode.Production)
         {
-            Debug.LogError("[WaterController] Production automatic stepping requires Gameplay and Crisis lifecycle states.");
+            Debug.LogError("[WaterController] Production Crisis simulation must start through its lifecycle coordinator.");
             return false;
         }
 
-        if (!EnsureInitialized())
+        return SupportsStandaloneStepping && EnsureInitialized() && StartSimulation();
+    }
+
+    internal bool BeginCrisisSimulation()
+    {
+        return CanAdvanceCrisis && _initialized && StartSimulation();
+    }
+
+    private bool StartSimulation()
+    {
+        if (_simulationRunning)
             return false;
 
         _simulationRunning = true;
@@ -220,6 +230,9 @@ public class WaterController : MonoBehaviour
     /// <summary>Runs normal physics for an explicit amount of simulated time using the preliminary profile.</summary>
     public bool RunPreliminaryFlooding(float simulatedDuration)
     {
+        if (_selectedScenario != null && _gamePhase != GamePhase.Preparation)
+            return false;
+
         if (!IsFinitePositive(simulatedDuration))
         {
             Debug.LogError("[WaterController] Preliminary flooding requires a finite positive simulated duration.");
@@ -267,23 +280,43 @@ public class WaterController : MonoBehaviour
     }
 
     /// <summary>Runs complete normal microsteps without changing Game State turn or action progress.</summary>
-    public bool RunSimulationForDuration(float simulatedDuration)
+    internal bool TryAdvanceCrisisSimulation(float simulatedDuration)
     {
-        if (!EnsureInitialized() || !IsFinitePositive(simulatedDuration))
+        if (!_simulationRunning || !_initialized || _engine == null || !CanAdvanceCrisis ||
+            !IsFinitePositive(simulatedDuration) || !TryResolveModifiers(out WaterModifierSnapshot modifiers))
             return false;
 
-        return RunSimulationForDuration(_engine, _resolvedContinuousSources, simulatedDuration, null);
+        WaterModifierSnapshot stepModifiers = modifiers;
+        stepModifiers.EventPacing = 1f;
+        float stepSize = _engine.GetSimulationStepDuration(stepModifiers);
+        if (!IsFinitePositive(stepSize))
+            return false;
+
+        double remaining = simulatedDuration;
+        double stepCount = Math.Ceiling(remaining / stepSize);
+        if (stepCount > MaxCrisisMicrosteps)
+            return false;
+
+        int steps = (int)stepCount;
+        for (int i = 0; i < steps; i++)
+        {
+            float delta = (float)(remaining / (steps - i));
+            PublishLiveStep(_engine.StepForDuration(_resolvedContinuousSources, modifiers, delta));
+            remaining -= delta;
+        }
+        return true;
     }
 
     public bool StepSimulation()
     {
-        if (!EnsureInitialized())
+        if (!SupportsStandaloneStepping || !EnsureInitialized())
             return false;
 
         if (!TryResolveModifiers(out WaterModifierSnapshot modifiers))
             return false;
 
-        return StepSimulation(_engine.GetSimulationStepDuration(modifiers), modifiers);
+        PublishLiveStep(_engine.Step(_resolvedContinuousSources, modifiers, _engine.GetSimulationStepDuration(modifiers)));
+        return true;
     }
 
     public WaterStepSummary GetLastStepSummary()
@@ -444,8 +477,20 @@ public class WaterController : MonoBehaviour
         return InitializeRuntimeState(_selectedScenario, resetStartedRun: false);
     }
 
-    internal bool InitializeScenario(Dev_WaterScenarioConfiguration scenario)
+    internal bool InitializeScenario(Dev_WaterScenarioConfiguration scenario, out string error)
     {
+        error = "Water Controller could not initialize the selected scenario.";
+        if (!TryResolveProfile(scenario.WaterScenario, WaterProfileStage.Crisis, out var settings, out _))
+            return false;
+
+        Dev_CrisisSchedule schedule = scenario.CrisisSchedule;
+        float simulatedDuration = (float)(schedule.DurationHours * schedule.WaterSimulationSecondsPerGameHour);
+        if (!IsFinitePositive(simulatedDuration) || simulatedDuration > (double)settings.dt * MaxCrisisMicrosteps)
+        {
+            error = "Crisis Water duration must be positive and fit within the Water microstep budget.";
+            return false;
+        }
+
         return InitializeRuntimeState(scenario, resetStartedRun: true, startingScenario: true);
     }
 
@@ -664,13 +709,12 @@ public class WaterController : MonoBehaviour
         return true;
     }
 
-    private bool StepSimulation(float simulatedDeltaTime, WaterModifierSnapshot modifiers)
+    private void PublishLiveStep(WaterStepSummary summary)
     {
-        _lastSummary = _engine.Step(_resolvedContinuousSources, modifiers, simulatedDeltaTime);
+        _lastSummary = summary;
         waterRenderer?.ApplyDirty();
         RefreshStormIntensity();
         OnWaterSimulationStepped?.Invoke(_lastSummary);
-        return true;
     }
 
     private bool RunSimulationForDuration(
@@ -687,20 +731,8 @@ public class WaterController : MonoBehaviour
                 return false;
 
             float deltaTime = Mathf.Min(remaining, engine.GetSimulationStepDuration(modifiers));
-            WaterStepSummary summary = engine.Step(continuousSources, modifiers, deltaTime);
+            summaries.Add(engine.Step(continuousSources, modifiers, deltaTime));
             remaining -= deltaTime;
-
-            if (summaries != null)
-            {
-                summaries.Add(summary);
-            }
-            else
-            {
-                _lastSummary = summary;
-                waterRenderer?.ApplyDirty();
-                RefreshStormIntensity();
-                OnWaterSimulationStepped?.Invoke(summary);
-            }
         }
 
         if (safetyLimit <= 0)

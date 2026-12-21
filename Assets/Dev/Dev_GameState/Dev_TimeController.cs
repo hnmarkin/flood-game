@@ -47,13 +47,61 @@ namespace FloodGame.Dev.GameState
     internal sealed class Dev_TimeController
     {
         private readonly Dev_PreparationSchedule _schedule;
+        private readonly Dev_CrisisSchedule _crisisSchedule;
         private readonly List<ScheduledWork> _pending = new List<ScheduledWork>();
         private readonly HashSet<string> _usedIds = new HashSet<string>(StringComparer.Ordinal);
         private int _completedTurns;
+        private double _crisisElapsedHours;
+        private CrisisClockState _crisisState;
 
-        internal Dev_TimeController(Dev_PreparationSchedule schedule)
+        internal Dev_TimeController(Dev_PreparationSchedule schedule, Dev_CrisisSchedule crisisSchedule)
         {
             _schedule = schedule;
+            _crisisSchedule = crisisSchedule;
+        }
+
+        internal double CrisisDurationHours => _crisisSchedule.DurationHours;
+        internal bool IsCrisisAwaitingAcknowledgement => _crisisState == CrisisClockState.AwaitingAcknowledgement;
+        internal bool IsCrisisRunning => _crisisState == CrisisClockState.Running;
+
+        internal Dev_CrisisTime? GetCrisisTime() => _crisisState == CrisisClockState.Unstarted
+            ? (Dev_CrisisTime?)null
+            : CreateCrisisTime(_crisisElapsedHours);
+
+        internal void EnterCrisis() => _crisisState = CrisisClockState.AwaitingAcknowledgement;
+
+        internal void AcknowledgeCrisisStart() => _crisisState = CrisisClockState.Running;
+
+        internal bool TryPlanCrisisAdvance(float unscaledDeltaSeconds, float eventPacing, out Dev_CrisisTimeAdvance advance)
+        {
+            advance = default;
+            double deltaHours = unscaledDeltaSeconds * (double)eventPacing / _crisisSchedule.RealSecondsPerGameHour;
+            double nextElapsedHours = Math.Min(_crisisElapsedHours + deltaHours, CrisisDurationHours);
+            if (nextElapsedHours <= _crisisElapsedHours)
+                return false;
+
+            advance = new Dev_CrisisTimeAdvance(CreateCrisisTime(_crisisElapsedHours),
+                CreateCrisisTime(nextElapsedHours),
+                (nextElapsedHours - _crisisElapsedHours) * _crisisSchedule.WaterSimulationSecondsPerGameHour);
+            return true;
+        }
+
+        internal void CommitCrisisAdvance(Dev_CrisisTimeAdvance advance)
+        {
+            _crisisElapsedHours = advance.Current.ElapsedHours;
+            if (advance.IsFinal)
+                _crisisState = CrisisClockState.Elapsed;
+        }
+
+        private Dev_CrisisTime CreateCrisisTime(double elapsedHours) =>
+            new Dev_CrisisTime(_crisisSchedule.StartClockTime.Value, elapsedHours, CrisisDurationHours);
+
+        private enum CrisisClockState
+        {
+            Unstarted,
+            AwaitingAcknowledgement,
+            Running,
+            Elapsed
         }
 
         internal Dev_PreparationTime GetPreparationTime()

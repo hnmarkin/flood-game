@@ -37,11 +37,11 @@ public sealed class WaterLifecycleCoordinator : MonoBehaviour, IDevGameStateWate
                 "The selected scenario does not supply Water definitions.");
         }
 
-        return waterController.InitializeScenario(scenario)
+        return waterController.InitializeScenario(scenario, out string error)
             ? GameStateResult.Success(true)
             : GameStateResult.Failure(
                 GameStateFailureCode.WaterAdapterFailed,
-                "Water Controller could not initialize the selected scenario.");
+                error);
     }
 
     public GameStateResult Teardown()
@@ -98,7 +98,7 @@ public sealed class WaterLifecycleCoordinator : MonoBehaviour, IDevGameStateWate
         waterController.SetGameFlow(gameFlow);
         if (gameFlow == GameFlow.Gameplay && _resumeCrisisSimulationOnGameplay)
         {
-            if (!waterController.ResumeSimulation())
+            if (!waterController.BeginCrisisSimulation())
             {
                 waterController.SetGameFlow(GameFlow.Pause);
                 return GameStateResult.Failure(
@@ -202,7 +202,14 @@ public sealed class WaterLifecycleCoordinator : MonoBehaviour, IDevGameStateWate
                 "Water Controller is not assigned.");
         }
 
-        return waterController.BeginSimulation()
+        if (!waterController.CanAdvanceCrisis)
+        {
+            return GameStateResult.Failure(
+                GameStateFailureCode.InvalidTransition,
+                "Crisis simulation requires Gameplay and Crisis states.");
+        }
+
+        return waterController.BeginCrisisSimulation()
             ? GameStateResult.Success(true)
             : GameStateResult.Failure(
                 GameStateFailureCode.WaterAdapterFailed,
@@ -225,14 +232,14 @@ public sealed class WaterLifecycleCoordinator : MonoBehaviour, IDevGameStateWate
                 "Crisis simulation duration must be finite and positive.");
         }
 
-        if (!waterController.IsSimulationRunning)
+        if (!waterController.IsSimulationRunning || !waterController.CanAdvanceCrisis)
         {
             return GameStateResult.Failure(
                 GameStateFailureCode.InvalidTransition,
-                "Crisis simulation must be started before it can advance.");
+                "Water can advance only during started Crisis Gameplay.");
         }
 
-        return waterController.RunSimulationForDuration(simulatedDuration)
+        return waterController.TryAdvanceCrisisSimulation(simulatedDuration)
             ? GameStateResult.Success(true)
             : GameStateResult.Failure(
                 GameStateFailureCode.WaterAdapterFailed,
