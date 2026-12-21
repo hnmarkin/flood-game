@@ -1,0 +1,140 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a4e71fe190923d74db86b417f7614d28, type: 3}
+  m_Name: Dev_Ledger
+  m_EditorClassIdentifier: 
+  modifiers:
+  - Key: 0
+    DisplayName: DrainageEfficiency
+    Category: 0
+    Composition: 1
+    Minimum: 0
+    Maximum: 100
+    DefaultValue: 1
+    Baseline: 1
+  - Key: 1
+    DisplayName: BaseInfrastructureResilience
+    Category: 0
+    Composition: 1
+    Minimum: 0
+    Maximum: 100
+    DefaultValue: 1
+    Baseline: 1
+  - Key: 2
+    DisplayName: RainfallRate
+    Category: 0
+    Composition: 1
+    Minimum: 0
+    Maximum: 100
+    DefaultValue: 1
+    Baseline: 1
+  - Key: 3
+    DisplayName: AntecedentWetness
+    Category: 0
+    Composition: 1
+    Minimum: 0
+    Maximum: 100
+    DefaultValue: 1
+    Baseline: 1
+  - Key: 4
+    DisplayName: ExternalWaterLoad
+    Category: 0
+    Composition: 1
+    Minimum: 0
+    Maximum: 100
+    DefaultValue: 1
+    Baseline: 1
+  - Key: 5
+    DisplayName: WindStress
+    Category: 0
+    Composition: 1
+    Minimum: 0
+    Maximum: 100
+    DefaultValue: 0
+    Baseline: 0
+  - Key: 6
+    DisplayName: EventPacing
+    Category: 0
+    Composition: 1
+    Minimum: 0
+    Maximum: 100
+    DefaultValue: 1
+    Baseline: 1
+  - Key: 7
+    DisplayName: DefensePlacementSpeed
+    Category: 1
+    Composition: 1
+    Minimum: 0
+    Maximum: 100
+    DefaultValue: 1
+    Baseline: 1
+  - Key: 8
+    DisplayName: EvacuationSpeed
+    Category: 1
+    Composition: 1
+    Minimum: 0
+    Maximum: 100
+    DefaultValue: 1
+    Baseline: 1
+  - Key: 9
+    DisplayName: WarningWindow
+    Category: 1
+    Composition: 1
+    Minimum: 0
+    Maximum: 100
+    DefaultValue: 1
+    Baseline: 1
+  resources:
+  - Key: 0
+    Minimum: 0
+    Maximum: 1000
+    StartingAmount: 100
+  - Key: 1
+    Minimum: 0
+    Maximum: 1000
+    StartingAmount: 0
+  - Key: 2
+    Minimum: 0
+    Maximum: 1000
+    StartingAmount: 0
+  - Key: 3
+    Minimum: 0
+    Maximum: 1000
+    StartingAmount: 0
+  - Key: 4
+    Minimum: 0
+    Maximum: 1000
+    StartingAmount: 0
+  - Key: 5
+    Minimum: 0
+    Maximum: 1000
+    StartingAmount: 0
+  - Key: 6
+    Minimum: 0
+    Maximum: 1000
+    StartingAmount: 0
+  - Key: 7
+    Minimum: 0
+    Maximum: 1000
+    StartingAmount: 0
+  - Key: 8
+    Minimum: 0
+    Maximum: 1000
+    StartingAmount: 0
+  - Key: 9
+    Minimum: 0
+    Maximum: 1000
+    StartingAmount: 0
+  - Key: 10
+    Minimum: 0
+    Maximum: 1000
+    StartingAmount: 0
