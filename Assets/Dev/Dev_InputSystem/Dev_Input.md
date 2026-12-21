@@ -17,7 +17,7 @@ Controls depend on the scene and the active interaction. Use **Dev map controls*
 | **Right mouse button** | Secondary action for the active tool. Shelter Placement has no secondary action. |
 | **Esc** | In the issue #47 tool router, cancel a held map gesture and keep the tool selected. With no gesture in progress, deselect the tool and return to Normal. |
 
-The Dev action map accepts input during Gameplay in Preparation or Crisis. Camera controls work independently of tool selection and follow the camera's input and UI gates. Before the issue #47 router is wired, the Dev input framework reports Esc through the secondary action. [Dev map bindings](Dev_MapInputActions.inputactions) · [Input framework setup](README.md) · [Issue #47](https://github.com/hnmarkin/flood-game/issues/47)
+The Dev action map accepts input during Gameplay in Preparation or Crisis. Camera controls work independently of tool selection and follow the camera's input and UI gates. [Dev map bindings](Dev_MapInputActions.inputactions) · [Input framework setup](README.md) · [Issue #47](https://github.com/hnmarkin/flood-game/issues/47)
 
 ## UI controls
 

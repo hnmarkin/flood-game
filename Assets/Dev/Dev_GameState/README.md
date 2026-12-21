@@ -16,10 +16,12 @@ future gameplay systems.
 
 Game Flow is `MainMenu -> CampaignSelect -> Loading -> Gameplay`, with `Loading` returning
 to `CampaignSelect` when scenario initialization fails and `Gameplay <-> Pause`. Game Phase
-is one-way per scenario: `Preparation -> Crisis -> Scoring`. Tool State is `Normal`,
-`Placement`, or `Inspection` and may be changed only during active Gameplay.
+is one-way per scenario: `Preparation -> Crisis -> Scoring`. Tool State identifies the
+interaction directly. Its values are `Normal`, `Inspection`, `BarrierPlacement`,
+`ShelterPlacement`, and `EvacuationSelection`. The Dev Tool Controller requests
+activation during Gameplay in Preparation or Crisis.
 
-Pausing, ending a scenario, and every Phase transition clear active-tool identity before
+Pausing, ending a scenario, and every Phase transition reset Tool State to `Normal` before
 the owning Flow or Phase event is published. Redundant and illegal requests return a failed
 result without changing state or publishing a transition event.
 

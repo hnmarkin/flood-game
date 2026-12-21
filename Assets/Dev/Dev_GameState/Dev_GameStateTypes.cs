@@ -22,8 +22,10 @@ namespace FloodGame.Dev.GameState
     public enum ToolState
     {
         Normal,
-        Placement,
-        Inspection
+        Inspection,
+        BarrierPlacement,
+        ShelterPlacement,
+        EvacuationSelection
     }
 
     public enum GameStateFailureCode
@@ -136,14 +138,12 @@ namespace FloodGame.Dev.GameState
             GameFlow gameFlow,
             GamePhase gamePhase,
             ToolState toolState,
-            string activeToolId,
             string scenarioId,
             bool crisisAwaitingAcknowledgement)
         {
             GameFlow = gameFlow;
             GamePhase = gamePhase;
             ToolState = toolState;
-            ActiveToolId = activeToolId;
             ScenarioId = scenarioId;
             CrisisAwaitingAcknowledgement = crisisAwaitingAcknowledgement;
         }
@@ -151,7 +151,6 @@ namespace FloodGame.Dev.GameState
         public GameFlow GameFlow { get; }
         public GamePhase GamePhase { get; }
         public ToolState ToolState { get; }
-        public string ActiveToolId { get; }
         public string ScenarioId { get; }
         public bool CrisisAwaitingAcknowledgement { get; }
     }
@@ -189,21 +188,15 @@ namespace FloodGame.Dev.GameState
         public ToolStateChangedEventArgs(
             ToolState previous,
             ToolState current,
-            string previousActiveToolId,
-            string currentActiveToolId,
             GameStateSnapshot state)
         {
             Previous = previous;
             Current = current;
-            PreviousActiveToolId = previousActiveToolId;
-            CurrentActiveToolId = currentActiveToolId;
             State = state;
         }
 
         public ToolState Previous { get; }
         public ToolState Current { get; }
-        public string PreviousActiveToolId { get; }
-        public string CurrentActiveToolId { get; }
         public GameStateSnapshot State { get; }
     }
 
@@ -285,7 +278,6 @@ namespace FloodGame.Dev.GameState
         GameFlow GetGameFlow();
         GamePhase GetGamePhase();
         ToolState GetToolState();
-        string GetActiveToolId();
         string GetScenarioId();
         bool IsCrisisAwaitingAcknowledgement();
         bool IsCrisisTimeAdvancing();
@@ -303,7 +295,6 @@ namespace FloodGame.Dev.GameState
         GameStateResult TryCancelPreparationWork(string id);
         GameStateResult TryAdvancePreparationTurn(int expectedWindow);
         GameStateResult TryRetryPreparationTurn(int expectedWindow);
-        GameStateResult TrySetToolState(ToolState toolState, string activeToolId);
         GameStateResult TryBeginCrisis();
         GameStateResult TryAcknowledgeCrisisStart();
         GameStateResult TryAdvanceCrisisTime(float unscaledDeltaSeconds);

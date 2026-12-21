@@ -1,0 +1,5 @@
+{
+    "name": "Dev.ToolSystem.Runtime",
+    "rootNamespace": "FloodGame.Dev.ToolSystem",
+    "references": ["Dev.GameState.Runtime", "Dev.InputSystem.Runtime"]
+}

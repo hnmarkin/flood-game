@@ -14,7 +14,6 @@ namespace FloodGame.Dev.GameState.Tests
             Assert.That(controller.GetGameFlow(), Is.EqualTo(GameFlow.MainMenu));
             Assert.That(controller.GetGamePhase(), Is.EqualTo(GamePhase.Preparation));
             Assert.That(controller.GetToolState(), Is.EqualTo(ToolState.Normal));
-            Assert.That(controller.GetActiveToolId(), Is.Null);
             Assert.That(controller.IsCrisisAwaitingAcknowledgement(), Is.False);
         }
 
@@ -46,7 +45,7 @@ namespace FloodGame.Dev.GameState.Tests
             controller.OnGameFlowChanged += _ => eventOrder.Add("flow");
 
             Assert.That(
-                controller.TrySetToolState(ToolState.Placement, "barrier").Succeeded,
+                controller.TrySetToolState(ToolState.BarrierPlacement).Succeeded,
                 Is.True);
             eventOrder.Clear();
 
@@ -55,7 +54,6 @@ namespace FloodGame.Dev.GameState.Tests
             Assert.That(paused.Succeeded, Is.True);
             Assert.That(controller.GetGameFlow(), Is.EqualTo(GameFlow.Pause));
             Assert.That(controller.GetToolState(), Is.EqualTo(ToolState.Normal));
-            Assert.That(controller.GetActiveToolId(), Is.Null);
             Assert.That(eventOrder, Is.EqualTo(new[] { "tool", "flow" }));
         }
 
@@ -86,28 +84,27 @@ namespace FloodGame.Dev.GameState.Tests
         }
 
         [Test]
-        public void ToolStates_ValidateActiveIdentityAndRejectRedundantRequests()
+        public void ToolStates_RejectUnknownAndRedundantRequests()
         {
             Dev_GameStateController controller = new Dev_GameStateController();
 
-            GameStateResult outsideGameplay = controller.TrySetToolState(ToolState.Placement, "barrier");
+            GameStateResult outsideGameplay = controller.TrySetToolState(ToolState.BarrierPlacement);
             Assert.That(outsideGameplay.Succeeded, Is.False);
 
             controller = CreateGameplayController();
-            GameStateResult missingIdentity = controller.TrySetToolState(ToolState.Inspection, null);
-            GameStateResult placement = controller.TrySetToolState(ToolState.Placement, "barrier");
-            GameStateResult repeatedPlacement = controller.TrySetToolState(ToolState.Placement, "barrier");
-            GameStateResult inspection = controller.TrySetToolState(ToolState.Inspection, "inspection");
-            GameStateResult normal = controller.TrySetToolState(ToolState.Normal, "ignored");
-            GameStateResult repeatedNormal = controller.TrySetToolState(ToolState.Normal, null);
+            GameStateResult unknownState = controller.TrySetToolState((ToolState)999);
+            GameStateResult placement = controller.TrySetToolState(ToolState.BarrierPlacement);
+            GameStateResult repeatedPlacement = controller.TrySetToolState(ToolState.BarrierPlacement);
+            GameStateResult inspection = controller.TrySetToolState(ToolState.Inspection);
+            GameStateResult normal = controller.TrySetToolState(ToolState.Normal);
+            GameStateResult repeatedNormal = controller.TrySetToolState(ToolState.Normal);
 
-            Assert.That(missingIdentity.FailureCode, Is.EqualTo(GameStateFailureCode.InvalidArgument));
+            Assert.That(unknownState.FailureCode, Is.EqualTo(GameStateFailureCode.InvalidArgument));
             Assert.That(placement.Succeeded, Is.True);
             Assert.That(repeatedPlacement.FailureCode, Is.EqualTo(GameStateFailureCode.RedundantRequest));
             Assert.That(inspection.Succeeded, Is.True);
             Assert.That(normal.Succeeded, Is.True);
             Assert.That(controller.GetToolState(), Is.EqualTo(ToolState.Normal));
-            Assert.That(controller.GetActiveToolId(), Is.Null);
             Assert.That(repeatedNormal.FailureCode, Is.EqualTo(GameStateFailureCode.RedundantRequest));
         }
 
@@ -116,7 +113,7 @@ namespace FloodGame.Dev.GameState.Tests
         {
             Dev_GameStateController controller = CreateGameplayController();
             Assert.That(
-                controller.TrySetToolState(ToolState.Inspection, "inspection").Succeeded,
+                controller.TrySetToolState(ToolState.Inspection).Succeeded,
                 Is.True);
 
             List<string> eventOrder = new List<string>();
@@ -184,7 +181,7 @@ namespace FloodGame.Dev.GameState.Tests
         {
             Dev_GameStateController controller = CreateGameplayController();
             Assert.That(
-                controller.TrySetToolState(ToolState.Placement, "barrier").Succeeded,
+                controller.TrySetToolState(ToolState.BarrierPlacement).Succeeded,
                 Is.True);
             Assert.That(controller.TryEndScenario().Succeeded, Is.True);
             Assert.That(controller.TryEnterCampaignSelect().Succeeded, Is.True);
@@ -195,7 +192,6 @@ namespace FloodGame.Dev.GameState.Tests
             Assert.That(initialized.Succeeded, Is.True);
             Assert.That(controller.GetGamePhase(), Is.EqualTo(GamePhase.Preparation));
             Assert.That(controller.GetToolState(), Is.EqualTo(ToolState.Normal));
-            Assert.That(controller.GetActiveToolId(), Is.Null);
         }
 
         [Test]
@@ -203,7 +199,7 @@ namespace FloodGame.Dev.GameState.Tests
         {
             Dev_GameStateController controller = CreateGameplayController();
             Assert.That(
-                controller.TrySetToolState(ToolState.Placement, "barrier").Succeeded,
+                controller.TrySetToolState(ToolState.BarrierPlacement).Succeeded,
                 Is.True);
 
             List<string> eventOrder = new List<string>();

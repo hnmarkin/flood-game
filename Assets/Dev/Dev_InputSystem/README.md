@@ -12,8 +12,9 @@ See the [Game State lifecycle contract](../Dev_GameState/README.md).
 | Event | Default binding | Value |
 | --- | --- | --- |
 | `PointerPositionChanged` | Mouse position | Screen coordinates in pixels |
-| `PrimaryPressed`, `PrimaryReleasedOrCanceled` | Left mouse button | Button lifecycle |
-| `SecondaryPressed` | Right mouse button or Escape | Secondary/cancel request |
+| `PrimaryPressed`, `PrimaryReleased`, `PrimaryCanceled` | Left mouse button | Button lifecycle |
+| `SecondaryPressed` | Right mouse button | Secondary tool input |
+| `EscapePressed` | Escape | Tool gesture cancellation or deselection |
 | `PanChanged` | WASD or arrow keys | Direction; zero when released |
 | `EdgePanChanged` | Pointer near a configured viewport edge | Normalized direction; zero on leaving the edge |
 | `Zoomed` | Vertical mouse scroll | Net signed scroll delta per Input System update |
@@ -26,12 +27,12 @@ during shutdown, including cancellation callbacks. The `KeyboardMouse` scheme
 describes the default bindings. Additional bindings and schemes can use the
 same semantic actions.
 
-The future Tool subsystem owns tool registration and activation. It observes
-`OnToolStateChanged`, reads `GetToolState()` and `GetActiveToolId()`, and routes map
-input to the single active tool. Game State clears active-tool identity before
-publishing the associated Pause, scenario-exit, or Phase event. UI continues to
-handle its own input. Consumers own UI hit testing, camera conversion, and map
-gesture interpretation.
+Use one [Dev Tool Controller](../Dev_ToolSystem/Dev_ToolSystem.md) per map to activate
+tools and deliver their gestures. It observes the same Game State and subscribes to
+this input source. `Disabled` signals when the owner disables the source and pending
+input has been cleared. Camera consumers can independently subscribe to the pan and zoom
+events and apply their existing UI gates. See the [input reference](Dev_Input.md)
+for controls by context.
 
 ## Mouse edge scrolling
 

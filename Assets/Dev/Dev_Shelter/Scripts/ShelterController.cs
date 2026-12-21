@@ -59,6 +59,7 @@ public class ShelterController : MonoBehaviour
 
     public event Action OnSheltersChanged;
     public event Action<PlacedShelterData> OnShelterPlaced;
+    public event Action<Vector3Int> OnShelterPlacementAttempted;
     public event Action<bool> ShelterPlacementModeChanged;
 
     public bool IsShelterCandidateModeActive => _isShowingCandidates;
@@ -71,6 +72,32 @@ public class ShelterController : MonoBehaviour
     public float DefaultShelterSafety => defaultShelterSafety;
     public Camera MainCamera => mainCamera;
     public Tilemap PlacementTilemap => GetPlacementTilemap();
+
+    // Call RefreshShelterCandidates during setup before checking readiness.
+    public bool CanEnterShelterPlacementMode(out string reason)
+    {
+        if (!isActiveAndEnabled || barrierController == null || zoneController == null || jsonMapLoader == null ||
+            tileMapData == null || terrainTilemap == null || mainCamera == null)
+        {
+            reason = "Shelter placement dependencies are not ready.";
+            return false;
+        }
+
+        if (shelterTypes == null || shelterTypes.Count == 0 || shelterTypes[0] == null)
+        {
+            reason = "No default shelter type is available.";
+            return false;
+        }
+
+        if (!_hasCachedCandidates || _candidateResults.Count == 0)
+        {
+            reason = "No shelter candidates are ready.";
+            return false;
+        }
+
+        reason = null;
+        return true;
+    }
 
     private void Awake()
     {
@@ -301,6 +328,14 @@ public class ShelterController : MonoBehaviour
         if (!_isShelterPlacementModeActive || Time.frameCount == _placementStartedFrame)
             return;
 
+        HandlePlacementRelease(hoveredCell);
+    }
+
+    public void HandlePlacementRelease(Vector3Int hoveredCell)
+    {
+        if (!_isShelterPlacementModeActive)
+            return;
+
         bool canPlace = CanPlaceShelterOnCell(
             hoveredCell,
             out ShelterCandidateResult hoveredCandidate,
@@ -321,10 +356,13 @@ public class ShelterController : MonoBehaviour
                 Debug.Log($"[ShelterController] Invalid placement attempt at {hoveredCell}: {invalidReason}");
             }
 
-            return;
+        }
+        else
+        {
+            TryPlaceShelter(hoveredCandidate);
         }
 
-        TryPlaceShelter(hoveredCandidate);
+        OnShelterPlacementAttempted?.Invoke(hoveredCell);
     }
 
     public IReadOnlyList<ShelterCandidateResult> GetShelterCandidates()

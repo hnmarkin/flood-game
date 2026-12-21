@@ -2,6 +2,7 @@ using System;
 using FloodGame.Dev.GameState;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using InputUpdates = UnityEngine.InputSystem.InputSystem;
 using Object = UnityEngine.Object;
 
@@ -15,6 +16,7 @@ namespace FloodGame.Dev.InputSystem
         private readonly InputAction _pointerPosition;
         private readonly InputAction _primary;
         private readonly InputAction _secondary;
+        private readonly InputAction _escape;
         private readonly InputAction _pan;
         private readonly InputAction _zoom;
         private readonly Func<Rect> _getEdgePanViewport;
@@ -52,6 +54,7 @@ namespace FloodGame.Dev.InputSystem
                 _pointerPosition = _map.FindAction("PointerPosition", throwIfNotFound: true);
                 _primary = _map.FindAction("Primary", throwIfNotFound: true);
                 _secondary = _map.FindAction("Secondary", throwIfNotFound: true);
+                _escape = _map.FindAction("Escape", throwIfNotFound: true);
                 _pan = _map.FindAction("Pan", throwIfNotFound: true);
                 _zoom = _map.FindAction("Zoom", throwIfNotFound: true);
             }
@@ -64,8 +67,11 @@ namespace FloodGame.Dev.InputSystem
 
         public event Action<Vector2> PointerPositionChanged;
         public event Action PrimaryPressed;
-        public event Action PrimaryReleasedOrCanceled;
+        public event Action PrimaryReleased;
+        public event Action PrimaryCanceled;
         public event Action SecondaryPressed;
+        public event Action EscapePressed;
+        public event Action Disabled;
         public event Action<Vector2> PanChanged;
         public event Action<Vector2> EdgePanChanged;
         public event Action<float> Zoomed;
@@ -82,6 +88,7 @@ namespace FloodGame.Dev.InputSystem
             _primary.performed += OnPrimaryPressed;
             _primary.canceled += OnPrimaryReleasedOrCanceled;
             _secondary.performed += OnSecondaryPressed;
+            _escape.performed += OnEscapePressed;
             _pan.performed += OnPanChanged;
             _pan.canceled += OnPanCanceled;
             _zoom.performed += OnZoom;
@@ -107,6 +114,7 @@ namespace FloodGame.Dev.InputSystem
             _primary.performed -= OnPrimaryPressed;
             _primary.canceled -= OnPrimaryReleasedOrCanceled;
             _secondary.performed -= OnSecondaryPressed;
+            _escape.performed -= OnEscapePressed;
             _pan.performed -= OnPanChanged;
             _pan.canceled -= OnPanCanceled;
             _zoom.performed -= OnZoom;
@@ -114,6 +122,7 @@ namespace FloodGame.Dev.InputSystem
             if (_getEdgePanViewport != null)
                 InputUpdates.onAfterUpdate -= UpdateEdgePan;
             SetMapInputEnabled(false);
+            Disabled?.Invoke();
         }
 
         public void Dispose()
@@ -148,6 +157,8 @@ namespace FloodGame.Dev.InputSystem
         {
             return CanDeliverInput() ? _edgePanDirection : Vector2.zero;
         }
+
+        public bool IsMapInputEnabled() => CanDeliverInput();
 
         private void DestroyAsset()
         {
@@ -215,14 +226,32 @@ namespace FloodGame.Dev.InputSystem
 
         private void OnPrimaryReleasedOrCanceled(InputAction.CallbackContext context)
         {
-            if (CanDeliverInput())
-                PrimaryReleasedOrCanceled?.Invoke();
+            if (!CanDeliverInput())
+                return;
+
+            // Input System cancels an active button before clearing it on a device reset.
+            if (!context.control.device.added || !context.control.device.enabled ||
+                context.control is ButtonControl button &&
+                button.ReadValue() > button.pressPointOrDefault * InputUpdates.settings.buttonReleaseThreshold)
+            {
+                PrimaryCanceled?.Invoke();
+            }
+            else
+            {
+                PrimaryReleased?.Invoke();
+            }
         }
 
         private void OnSecondaryPressed(InputAction.CallbackContext context)
         {
             if (CanDeliverInput())
                 SecondaryPressed?.Invoke();
+        }
+
+        private void OnEscapePressed(InputAction.CallbackContext context)
+        {
+            if (CanDeliverInput())
+                EscapePressed?.Invoke();
         }
 
         private void OnPanChanged(InputAction.CallbackContext context)
