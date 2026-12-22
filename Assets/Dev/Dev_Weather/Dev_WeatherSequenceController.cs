@@ -235,6 +235,9 @@ public class Dev_WeatherSequenceController : MonoBehaviour
         if (!rainfallParticleSystem.gameObject.activeSelf)
             rainfallParticleSystem.gameObject.SetActive(true);
 
+        if (CurrentState == WeatherSequenceState.Clear)
+            ApplyRainSettings(0f, 0f, _authoredStartSpeedMultiplier);
+
         ParticleSystem.EmissionModule emission = rainfallParticleSystem.emission;
         emission.enabled = true;
 

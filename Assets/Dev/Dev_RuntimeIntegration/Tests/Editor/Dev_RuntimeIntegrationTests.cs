@@ -116,6 +116,8 @@ public sealed class Dev_RuntimeIntegrationTests
         weather.BindEffects(rain, null);
 
         weather.BeginLightRain();
+        Assert.That(rain.emission.rateOverTimeMultiplier, Is.Zero,
+            "A transition out of Clear should ramp in from zero emission.");
         weather.SetWeatherPaused(true);
         float pausedEmission = rain.emission.rateOverTimeMultiplier;
         for (int frame = 0; frame < 5; frame++) yield return null;
