@@ -115,7 +115,8 @@ public class Dev_LightningController : MonoBehaviour
 
     public void ConfigureWeatherStrikes(GameObject strikePrefab)
     {
-        StopLightningSequence();
+        if (IsSequenceRunning)
+            StopLightningSequence();
         lightningPrefabs = new List<LightningPrefabEntry>();
         if (strikePrefab == null) return;
         lightningPrefabs.Add(new LightningPrefabEntry
