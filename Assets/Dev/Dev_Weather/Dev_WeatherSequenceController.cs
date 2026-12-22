@@ -153,6 +153,8 @@ public class Dev_WeatherSequenceController : MonoBehaviour
         if (_gameState == null) return;
         if (_gameState.GetGamePhase() == FloodGame.Dev.GameState.GamePhase.Scoring)
         {
+            if (_gameState.GetGameFlow() != FloodGame.Dev.GameState.GameFlow.Gameplay)
+                _inspectionAccepted = false;
             SetWeatherPaused(false);
             ClearWeather();
             return;
