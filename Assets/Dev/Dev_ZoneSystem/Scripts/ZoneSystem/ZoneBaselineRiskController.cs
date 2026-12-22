@@ -122,6 +122,22 @@ public class ZoneBaselineRiskController : MonoBehaviour
     public event Action BaselineRiskCalculated;
     public event Action ShelterAdjustedRiskRefreshed;
 
+    public void ConfigureScenarioSources(
+        ZoneController zones,
+        JsonMapLoader loader,
+        TileMapData mapData,
+        Tilemap terrain)
+    {
+        zoneController = zones;
+        jsonMapLoader = loader;
+        tileMapData = mapData;
+        terrainTilemap = terrain;
+        _hasCalculatedRisk = false;
+        _riskByGeoid.Clear();
+        _sortedRiskData.Clear();
+        _riskResultsView = _sortedRiskData.AsReadOnly();
+    }
+
     private void Awake()
     {
         _riskResultsView = _sortedRiskData.AsReadOnly();
@@ -219,6 +235,57 @@ public class ZoneBaselineRiskController : MonoBehaviour
     public void RecalculateBaselineRisk()
     {
         TryCalculateBaselineRisk();
+    }
+
+    public bool RecalculateBaselineRiskNow() => TryCalculateBaselineRisk();
+
+    public void ClearBaselineRisk()
+    {
+        _hasCalculatedRisk = false;
+        _riskByGeoid.Clear();
+        _sortedRiskData.Clear();
+        _riskResultsView = _sortedRiskData.AsReadOnly();
+        BaselineRiskCleared?.Invoke();
+    }
+
+    public event Action BaselineRiskCleared;
+
+    public bool TryGetCommittedRiskData(string geoid, out ZoneBaselineRiskData data) =>
+        TryGetRiskData(geoid, out data);
+
+    public bool TryGetCommittedResults(out IReadOnlyList<ZoneBaselineRiskData> results) =>
+        TryGetCompletedBaselineRiskResults(out results);
+
+    public bool TryGetCommittedPopulation(string geoid, out int population)
+    {
+        population = 0;
+        if (zoneController == null)
+            zoneController = GetComponent<ZoneController>();
+        IReadOnlyDictionary<string, HashSet<Vector2Int>> lookup = zoneController != null
+            ? zoneController.GetAllZoneTiles() : null;
+        geoid = NormalizeGeoid(geoid);
+        if (lookup == null || string.IsNullOrEmpty(geoid) || !lookup.TryGetValue(geoid, out HashSet<Vector2Int> tiles))
+            return false;
+
+        bool firstNonZero = false;
+        foreach (Vector2Int tile in tiles)
+        {
+            bool hasRow = TryGetRowColumn(tile, out Vector2Int rc);
+            int value = GetPopulationValue(tile, rc, hasRow);
+            switch (populationAggregationMode)
+            {
+                case PopulationAggregationMode.SumPerTile:
+                    population = value > int.MaxValue - population ? int.MaxValue : population + value;
+                    break;
+                case PopulationAggregationMode.MaxPerZone:
+                    population = Mathf.Max(population, value);
+                    break;
+                case PopulationAggregationMode.FirstNonZero:
+                    if (!firstNonZero && value > 0) { population = value; firstNonZero = true; }
+                    break;
+            }
+        }
+        return true;
     }
 
     [ContextMenu("Recalculate Baseline Risk And Highlight")]

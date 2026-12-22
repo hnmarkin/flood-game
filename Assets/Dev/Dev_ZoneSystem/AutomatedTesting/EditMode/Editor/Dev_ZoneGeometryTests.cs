@@ -5,6 +5,29 @@ using UnityEngine;
 public sealed class ZoneGeometryTests
 {
     [Test]
+    public void ZoneController_ColdCommittedReadsDoNotInitializeOrInventData()
+    {
+        GameObject host = new GameObject("Cold Zone Controller Fixture");
+        try
+        {
+            ZoneController zones = host.AddComponent<ZoneController>();
+
+            Assert.That(zones.IsInitialized, Is.False);
+            Assert.That(zones.TryGetCommittedBaselineRisk("1001", out _), Is.False);
+            Assert.That(zones.TryGetCommittedBaselineRiskResults(out var results), Is.False);
+            Assert.That(results, Is.Null);
+            Assert.That(zones.TryGetCommittedPopulation("1001", out int population), Is.False);
+            Assert.That(population, Is.Zero);
+            Assert.That(zones.IsInitialized, Is.False);
+            Assert.That(zones.GetAllZoneTiles(), Is.Null);
+        }
+        finally
+        {
+            Object.DestroyImmediate(host);
+        }
+    }
+
+    [Test]
     public void BoundaryTiles_UseFourNeighborAdjacency()
     {
         HashSet<Vector2Int> zoneTiles = new HashSet<Vector2Int>

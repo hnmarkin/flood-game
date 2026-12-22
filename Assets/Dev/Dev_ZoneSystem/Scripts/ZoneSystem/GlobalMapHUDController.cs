@@ -2,9 +2,9 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 [RequireComponent(typeof(UIDocument))]
-public class GlobalHUDController : MonoBehaviour
+public class GlobalMapHUDController : MonoBehaviour
 {
-    public static GlobalHUDController Instance { get; private set; }
+    public static GlobalMapHUDController Instance { get; private set; }
 
     private Label _money;
     private Label _barriers;
@@ -38,7 +38,7 @@ public class GlobalHUDController : MonoBehaviour
 
     private UIDocument _document;
 
-    private void Awake()
+    protected virtual void Awake()
     {
         if (Instance != null && Instance != this)
         {
@@ -54,7 +54,7 @@ public class GlobalHUDController : MonoBehaviour
         _document = GetComponent<UIDocument>();
     }
 
-    private void OnEnable()
+    protected virtual void OnEnable()
     {
         BindUI();
         RefreshAll();

@@ -14,6 +14,17 @@ requests. `ZoneOutlineVisibilityController` coordinates hover processing and
 visibility policy, including optional suppression during Barrier boundary
 placement. `BarrierController` remains the owner of Barrier interaction state.
 
+`ZoneBaselineRiskController` owns the existing baseline calculation and
+mitigation-adjusted result fields for compatibility. `ZoneController` exposes
+explicit `InitializeScenarioZones` / `ClearScenarioZones` lifecycle methods and
+passive committed-result and population queries. Reads do not trigger a risk
+calculation. `HighRiskManager` remains the serialized compatibility component;
+new map HUD scene wiring may use `GlobalMapHUDController`, while older scenes
+retain `GlobalHUDController`.
+
+`ZoneActionToast` is retained here as an unused timed message presenter. It has
+no current callers or matching template and may be removed in a later cleanup.
+
 ## Scene setup
 
 1. Add `ZoneController` to the scene object that owns zone queries. Assign:

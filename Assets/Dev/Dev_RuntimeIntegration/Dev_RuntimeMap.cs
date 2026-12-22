@@ -36,6 +36,9 @@ public sealed class Dev_RuntimeMap : MonoBehaviour
     private Dev_MapInputController _mapInput;
     private Dev_ToolController _toolController;
     private TileMapData _candidateMapData;
+    private ZoneController _zoneController;
+    private ZoneBaselineRiskController _baselineRiskController;
+    private JsonMapLoader _zoneLoader;
     private Vector2 _keyboardPan;
     private bool _requireNeutralPan;
     private bool _bound;
@@ -126,9 +129,40 @@ public sealed class Dev_RuntimeMap : MonoBehaviour
                     "Shelter could not build a valid candidate from the selected MapDef.");
             }
 
+            _zoneController = GetComponentInChildren<ZoneController>(true);
+            _zoneLoader = GetComponentInChildren<JsonMapLoader>(true);
+            if (_zoneController != null && _zoneLoader != null)
+            {
+                PopulateLegacyCandidateMap(_zoneLoader);
+                _zoneController.Configure(
+                    _candidateMapData,
+                    shelterController.PlacementTilemap,
+                    _zoneLoader,
+                    true);
+                _baselineRiskController = _zoneController.GetComponent<ZoneBaselineRiskController>();
+                if (_baselineRiskController == null)
+                    _baselineRiskController = _zoneController.gameObject.AddComponent<ZoneBaselineRiskController>();
+                _baselineRiskController.ConfigureScenarioSources(
+                    _zoneController,
+                    _zoneLoader,
+                    _candidateMapData,
+                    shelterController.PlacementTilemap);
+                if (!_zoneController.InitializeScenarioZones())
+                    return GameStateResult.Failure(
+                        GameStateFailureCode.InitializerFailed,
+                        "Zone data could not be initialized for the selected map.");
+            }
+
             FrameMap();
 
             _mapInput = new Dev_MapInputController(_mapActions, _game, () => mapCamera.pixelRect);
+            ZoneHoverInputController zoneHover = GetComponentInChildren<ZoneHoverInputController>(true);
+            zoneHover?.BindSharedPointer(GetMapPointerPosition, HasMapPointerPosition, _blocksMapAt);
+            HoverTileTooltip tileTooltip = GetComponentInChildren<HoverTileTooltip>(true);
+            tileTooltip?.BindSharedPointer(GetMapPointerPosition, HasMapPointerPosition, _blocksMapAt);
+            ZoneOutlineVisibilityController outlinePolicy = GetComponentInChildren<ZoneOutlineVisibilityController>(true);
+            outlinePolicy?.BindCommittedToolState(() => _game != null &&
+                _game.GetToolState() == ToolState.BarrierPlacement);
             _toolController = new Dev_ToolController(
                 _game,
                 _mapInput,
@@ -204,6 +238,11 @@ public sealed class Dev_RuntimeMap : MonoBehaviour
         }
 
         ClearRunOwnedMapData();
+        if (_zoneController != null)
+            _zoneController.ClearScenarioZones();
+        _zoneController = null;
+        _baselineRiskController = null;
+        _zoneLoader = null;
         _initialized = false;
         _bound = false;
         _game = null;
@@ -388,4 +427,10 @@ public sealed class Dev_RuntimeMap : MonoBehaviour
             _candidateMapData = null;
         }
     }
+
+    private Vector2 GetMapPointerPosition() => _mapInput != null &&
+        _mapInput.TryGetPointerPosition(out Vector2 position) ? position : Vector2.zero;
+
+    private bool HasMapPointerPosition() => _mapInput != null &&
+        _mapInput.TryGetPointerPosition(out _);
 }

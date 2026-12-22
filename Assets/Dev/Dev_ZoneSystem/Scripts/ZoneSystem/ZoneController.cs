@@ -9,6 +9,7 @@ public class ZoneController : MonoBehaviour
     [SerializeField] private TileMapData tileMapData;
     [SerializeField] private Tilemap terrainTilemap;
     [SerializeField] private JsonMapLoader jsonMapLoader;
+    [SerializeField] private ZoneBaselineRiskController baselineRiskController;
 
     [Header("Outline Rendering")]
     [SerializeField] private Transform outlineRoot;
@@ -29,10 +30,49 @@ public class ZoneController : MonoBehaviour
     private bool _suppressPersistentOnShow;
     private bool _loggedMissingOutlineRenderer;
     private bool _isDestroying;
+    private ZoneBaselineRiskController _subscribedRiskController;
 
     public bool IsInitialized => _zoneIndex.IsInitialized;
     public int ZoneCount => _zoneIndex.ZoneCount;
     public Tilemap TerrainTilemap => terrainTilemap;
+    public event System.Action BaselineRiskCommitted;
+    public event System.Action BaselineRiskCleared;
+
+    private void OnEnable() => BindRiskController();
+
+    private void OnDisable()
+    {
+        if (_subscribedRiskController != null)
+        {
+            _subscribedRiskController.BaselineRiskCalculated -= OnBaselineRiskCalculated;
+            _subscribedRiskController.BaselineRiskCleared -= OnBaselineRiskCleared;
+            _subscribedRiskController = null;
+        }
+    }
+
+    private void BindRiskController()
+    {
+        ZoneBaselineRiskController candidate = baselineRiskController != null
+            ? baselineRiskController : GetComponent<ZoneBaselineRiskController>();
+        if (candidate == _subscribedRiskController)
+            return;
+
+        if (_subscribedRiskController != null)
+        {
+            _subscribedRiskController.BaselineRiskCalculated -= OnBaselineRiskCalculated;
+            _subscribedRiskController.BaselineRiskCleared -= OnBaselineRiskCleared;
+        }
+
+        _subscribedRiskController = candidate;
+        if (_subscribedRiskController != null)
+        {
+            _subscribedRiskController.BaselineRiskCalculated += OnBaselineRiskCalculated;
+            _subscribedRiskController.BaselineRiskCleared += OnBaselineRiskCleared;
+        }
+    }
+
+    private void OnBaselineRiskCalculated() => BaselineRiskCommitted?.Invoke();
+    private void OnBaselineRiskCleared() => BaselineRiskCleared?.Invoke();
 
     /// <summary>Side-effect-free resource check; map readiness is checked by setters.</summary>
     public bool IsOutlineRenderingAvailable =>
@@ -45,6 +85,7 @@ public class ZoneController : MonoBehaviour
 
     private void Start()
     {
+        BindRiskController();
         // One bounded retry allows another Awake to supply a missing reference.
         if (_outlineRenderer == null)
             EnsureOutlineRenderer();
@@ -89,7 +130,10 @@ public class ZoneController : MonoBehaviour
         debugLogs = enableDebugLogs;
 
         if (referencesChanged)
+        {
+            baselineRiskController?.ClearBaselineRisk();
             _zoneIndex.Clear();
+        }
     }
 
     public bool IsZoneLoaderReady()
@@ -106,6 +150,67 @@ public class ZoneController : MonoBehaviour
             return _zoneIndex.ZoneCount > 0;
 
         return RebuildZoneIndex();
+    }
+
+    /// <summary>Explicit scenario boundary for building zone data and its baseline assessment.</summary>
+    public bool InitializeScenarioZones()
+    {
+        if (!EnsureZoneIndexReadyForExternalUse())
+            return false;
+
+        if (baselineRiskController == null)
+            baselineRiskController = GetComponent<ZoneBaselineRiskController>();
+
+        BindRiskController();
+        return baselineRiskController != null && baselineRiskController.RecalculateBaselineRiskNow();
+    }
+
+    /// <summary>Clears all run-owned zone and risk data. Reads remain passive until initialized again.</summary>
+    public void ClearScenarioZones()
+    {
+        if (baselineRiskController == null)
+            baselineRiskController = GetComponent<ZoneBaselineRiskController>();
+
+        baselineRiskController?.ClearBaselineRisk();
+        _zoneIndex.Clear();
+        ClearOutlines(ZoneOutlineChannel.BaselineRisk);
+        ClearOutlines(ZoneOutlineChannel.Hover);
+    }
+
+    public bool TryGetCommittedBaselineRisk(string geoid, out ZoneBaselineRiskData data)
+    {
+        if (baselineRiskController == null)
+            baselineRiskController = GetComponent<ZoneBaselineRiskController>();
+
+        return baselineRiskController != null && baselineRiskController.TryGetCommittedRiskData(geoid, out data)
+            ? true
+            : SetDefaultRisk(out data);
+    }
+
+    public bool TryGetCommittedBaselineRiskResults(out IReadOnlyList<ZoneBaselineRiskData> results)
+    {
+        if (baselineRiskController == null)
+            baselineRiskController = GetComponent<ZoneBaselineRiskController>();
+
+        if (baselineRiskController != null)
+            return baselineRiskController.TryGetCommittedResults(out results);
+
+        results = null;
+        return false;
+    }
+
+    public bool TryGetCommittedPopulation(string geoid, out int population)
+    {
+        population = 0;
+        if (baselineRiskController == null)
+            baselineRiskController = GetComponent<ZoneBaselineRiskController>();
+        return baselineRiskController != null && baselineRiskController.TryGetCommittedPopulation(geoid, out population);
+    }
+
+    private static bool SetDefaultRisk(out ZoneBaselineRiskData data)
+    {
+        data = default;
+        return false;
     }
 
     public bool RebuildZoneIndex()

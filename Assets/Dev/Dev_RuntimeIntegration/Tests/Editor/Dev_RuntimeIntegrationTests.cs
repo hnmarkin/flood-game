@@ -58,6 +58,11 @@ public sealed class Dev_RuntimeIntegrationTests
             Assert.That(initializedCount, Is.EqualTo(1));
             Dev_RuntimeMap firstMap = host.MountedMap;
             Dev_MapInputController firstInput = firstMap.MapInput;
+            ZoneController firstZones = firstMap.GetComponentInChildren<ZoneController>(true);
+            Assert.That(firstZones, Is.Not.Null);
+            Assert.That(firstZones.IsInitialized, Is.True);
+            Assert.That(firstZones.TryGetCommittedBaselineRiskResults(out var firstRiskResults), Is.True);
+            Assert.That(firstRiskResults, Has.Count.EqualTo(firstZones.ZoneCount));
             int startingMoney = host.Resources.GetResourceAmount(Dev_ResourceKey.Money);
             float startingPacing = host.Modifiers.GetModifierValue(Dev_ModifierKey.EventPacing);
             int waterSteps = 0;
@@ -165,6 +170,8 @@ public sealed class Dev_RuntimeIntegrationTests
 
             Assert.That(host.TryEndScenario().Succeeded, Is.True);
             Assert.That(host.MountedMap, Is.Null);
+            Assert.That(firstZones.IsInitialized, Is.False,
+                "Zone state from the ended run must be cleared before the map unloads.");
             Assert.That(firstInput.IsMapInputEnabled(), Is.False);
             Assert.Throws<ObjectDisposedException>(() => firstInput.Enable());
 

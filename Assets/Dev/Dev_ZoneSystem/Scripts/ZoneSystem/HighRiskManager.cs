@@ -157,13 +157,11 @@ public class HighRiskManager : MonoBehaviour
 
         ClearShownRiskZones();
 
-        if (!baselineRiskController.EnsureBaselineRiskCalculated())
+        if (!zoneController.TryGetCommittedBaselineRiskResults(out IReadOnlyList<ZoneBaselineRiskData> allRiskZones))
         {
             Debug.LogWarning("[HighRiskManager] Baseline risk is not ready yet, so no risk markers were shown.");
             return false;
         }
-
-        IReadOnlyList<ZoneBaselineRiskData> allRiskZones = baselineRiskController.GetAllRiskResults();
 
         if (allRiskZones == null || allRiskZones.Count == 0)
         {
@@ -492,9 +490,15 @@ public class HighRiskManager : MonoBehaviour
     {
         bool isValid = true;
 
-        if (baselineRiskController == null)
+        if (zoneController == null && baselineRiskController != null)
+            zoneController = baselineRiskController.GetComponent<ZoneController>();
+
+        if (baselineRiskController == null && zoneController != null)
+            baselineRiskController = zoneController.GetComponent<ZoneBaselineRiskController>();
+
+        if (zoneController == null)
         {
-            Debug.LogError("[HighRiskManager] ZoneBaselineRiskController is not assigned.");
+            Debug.LogError("[HighRiskManager] ZoneController is not assigned.");
             isValid = false;
         }
 
