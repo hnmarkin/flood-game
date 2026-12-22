@@ -21,6 +21,7 @@ public sealed class Dev_RuntimeHost : MonoBehaviour
     [SerializeField] private Dev_RuntimeScenario scenario;
     [SerializeField] private InputActionAsset mapActions;
     [SerializeField] private Dev_RuntimeHud hud;
+    [SerializeField] private Dev_WeatherSequenceController weather;
 
     private Dev_GameStateController game;
     private Dev_PreparationTransactionController transactions;
@@ -61,6 +62,8 @@ public sealed class Dev_RuntimeHost : MonoBehaviour
                 ? null : selectedScenario.Ledger.CreateResourceValues()),
             new PreparationInitializer(Resources),
             water: new MountedWater(() => mountedMap)));
+        if (weather != null)
+            weather.BindGameState(game);
         transactions = new Dev_PreparationTransactionController(game, Modifiers, Resources);
         GetComponent<Dev_CrisisClockDriver>().Bind(game);
         if (hud != null)
@@ -72,6 +75,8 @@ public sealed class Dev_RuntimeHost : MonoBehaviour
     public GameStateResult TryPause() => game.TryPause();
 
     public GameStateResult TryResume() => game.TryResume();
+
+    public void NotifyRiskInspectionAccepted() => weather?.AcceptRiskInspection();
 
     public void RequestStartScenario() => StartCoroutine(StartDefaultScenario());
 

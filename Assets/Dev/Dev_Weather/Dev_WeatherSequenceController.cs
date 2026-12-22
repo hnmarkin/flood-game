@@ -35,6 +35,11 @@ public class Dev_WeatherSequenceController : MonoBehaviour
 
     public WeatherSequenceState CurrentState { get; private set; } = WeatherSequenceState.Clear;
 
+    private FloodGame.Dev.GameState.IDevGameState _gameState;
+    private bool _inspectionAccepted;
+    private bool _paused;
+    private ParticleSystem _boundRain;
+
     private void Awake()
     {
         ResolveSceneReferences();
@@ -43,6 +48,7 @@ public class Dev_WeatherSequenceController : MonoBehaviour
 
     private void OnDisable()
     {
+        UnbindGameState();
         StopRainTransition();
         StopLightningDelay();
         StopLightning();
@@ -50,7 +56,6 @@ public class Dev_WeatherSequenceController : MonoBehaviour
         {
             rainfallParticleSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             ApplyRainSettings(_authoredRateOverTimeMultiplier, _authoredRateOverDistanceMultiplier, _authoredStartSpeedMultiplier);
-            rainfallParticleSystem.gameObject.SetActive(false);
         }
         CurrentState = WeatherSequenceState.Clear;
     }
@@ -67,9 +72,65 @@ public class Dev_WeatherSequenceController : MonoBehaviour
 
     public void ResolveSceneReferences()
     {
-        if (rainfallParticleSystem == null)
-            rainfallParticleSystem = FindRainfallParticleSystem();
+        CaptureRainDefaults();
+    }
 
+    public void BindGameState(FloodGame.Dev.GameState.IDevGameState gameState)
+    {
+        UnbindGameState();
+        _gameState = gameState;
+        if (_gameState == null || !isActiveAndEnabled) return;
+        _gameState.OnGamePhaseChanged += OnGamePhaseChanged;
+        _gameState.OnGameFlowChanged += OnGameFlowChanged;
+        ApplyCommittedState();
+    }
+
+    public void UnbindGameState()
+    {
+        if (_gameState != null)
+        {
+            _gameState.OnGamePhaseChanged -= OnGamePhaseChanged;
+            _gameState.OnGameFlowChanged -= OnGameFlowChanged;
+        }
+        _gameState = null;
+        ClearWeather();
+    }
+
+    public void AcceptRiskInspection()
+    {
+        if (_inspectionAccepted || _gameState == null || _gameState.GetGameFlow() != FloodGame.Dev.GameState.GameFlow.Gameplay ||
+            _gameState.GetGamePhase() != FloodGame.Dev.GameState.GamePhase.Preparation) return;
+        _inspectionAccepted = true;
+        BeginLightRain();
+    }
+
+    public void SetWeatherPaused(bool paused)
+    {
+        if (_paused == paused) return;
+        _paused = paused;
+        if (rainfallParticleSystem == null) return;
+        if (_paused) rainfallParticleSystem.Pause(true);
+        else if (CurrentState != WeatherSequenceState.Clear) rainfallParticleSystem.Play(true);
+    }
+
+    private void OnGamePhaseChanged(FloodGame.Dev.GameState.GamePhaseChangedEventArgs _) => ApplyCommittedState();
+    private void OnGameFlowChanged(FloodGame.Dev.GameState.GameFlowChangedEventArgs _) => ApplyCommittedState();
+
+    private void ApplyCommittedState()
+    {
+        if (_gameState == null) return;
+        bool paused = _gameState.GetGameFlow() == FloodGame.Dev.GameState.GameFlow.Pause;
+        SetWeatherPaused(paused);
+        if (paused) return;
+        if (_gameState.GetGameFlow() != FloodGame.Dev.GameState.GameFlow.Gameplay ||
+            _gameState.GetGamePhase() == FloodGame.Dev.GameState.GamePhase.Scoring)
+        {
+            ClearWeather();
+            return;
+        }
+        if (_gameState.GetGamePhase() == FloodGame.Dev.GameState.GamePhase.Crisis) BeginHeavyStorm();
+        else if (_inspectionAccepted) BeginLightRain();
+        else ClearWeather();
     }
 
     public void ClearWeather()
@@ -80,14 +141,10 @@ public class Dev_WeatherSequenceController : MonoBehaviour
         StopLightningDelay();
         StopLightning();
 
-        if (rainfallParticleSystem != null && _capturedRainDefaults && rainfallParticleSystem.name == "Rainfall")
+        if (rainfallParticleSystem != null && _capturedRainDefaults)
         {
-            if (!rainfallParticleSystem.gameObject.activeSelf)
-                rainfallParticleSystem.gameObject.SetActive(true);
-
-            ApplyRainSettings(0f, 0f, _authoredStartSpeedMultiplier);
             rainfallParticleSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            rainfallParticleSystem.gameObject.SetActive(false);
+            ApplyRainSettings(_authoredRateOverTimeMultiplier, _authoredRateOverDistanceMultiplier, _authoredStartSpeedMultiplier);
         }
 
         CurrentState = WeatherSequenceState.Clear;
@@ -98,6 +155,7 @@ public class Dev_WeatherSequenceController : MonoBehaviour
 
     public void BeginLightRain()
     {
+        if (CurrentState == WeatherSequenceState.LightRain) return;
         ResolveSceneReferences();
         StopLightningDelay();
         StopLightning();
@@ -111,6 +169,7 @@ public class Dev_WeatherSequenceController : MonoBehaviour
 
     public void BeginHeavyStorm()
     {
+        if (CurrentState == WeatherSequenceState.HeavyStorm) return;
         ResolveSceneReferences();
         CaptureRainDefaults();
         StopLightningDelay();
@@ -128,9 +187,9 @@ public class Dev_WeatherSequenceController : MonoBehaviour
     {
         CaptureRainDefaults();
 
-        if (!isActiveAndEnabled || rainfallParticleSystem == null || rainfallParticleSystem.name != "Rainfall")
+        if (!isActiveAndEnabled || rainfallParticleSystem == null)
         {
-            Debug.LogWarning($"[WeatherSequenceController] Cannot enter {state}: controller must be enabled and the Rainfall ParticleSystem must be configured.", this);
+            Debug.LogWarning($"[WeatherSequenceController] Cannot enter {state}: assign the dedicated rainfall ParticleSystem.", this);
             return false;
         }
 
@@ -144,6 +203,7 @@ public class Dev_WeatherSequenceController : MonoBehaviour
             rainfallParticleSystem.Play(true);
 
         StopRainTransition();
+        if (CurrentState == state) return true;
         _rainTransitionRoutine = StartCoroutine(TransitionRainRoutine(targetRateOverTime, targetRateOverDistance, targetStartSpeed));
         CurrentState = state;
 
@@ -172,13 +232,14 @@ public class Dev_WeatherSequenceController : MonoBehaviour
 
         while (elapsed < rainTransitionDuration)
         {
+            if (_paused) { yield return null; continue; }
             float t = Mathf.Clamp01(elapsed / rainTransitionDuration);
             ApplyRainSettings(
                 Mathf.Lerp(startRateOverTime, targetRateOverTime, t),
                 Mathf.Lerp(startRateOverDistance, targetRateOverDistance, t),
                 Mathf.Lerp(startSpeed, targetStartSpeed, t));
 
-            elapsed += Time.deltaTime;
+            elapsed += Time.unscaledDeltaTime;
             yield return null;
         }
 
@@ -188,8 +249,12 @@ public class Dev_WeatherSequenceController : MonoBehaviour
 
     private IEnumerator StartLightningAfterDelayRoutine()
     {
-        if (lightningDelayAfterHeavyRainBegins > 0f)
-            yield return new WaitForSeconds(lightningDelayAfterHeavyRainBegins);
+        float elapsed = 0f;
+        while (elapsed < lightningDelayAfterHeavyRainBegins)
+        {
+            if (!_paused) elapsed += Time.unscaledDeltaTime;
+            yield return null;
+        }
 
         _lightningDelayRoutine = null;
 
@@ -201,7 +266,7 @@ public class Dev_WeatherSequenceController : MonoBehaviour
 
     private void ApplyRainSettings(float rateOverTimeMultiplier, float rateOverDistanceMultiplier, float startSpeedMultiplier)
     {
-        if (rainfallParticleSystem == null || rainfallParticleSystem.name != "Rainfall")
+        if (rainfallParticleSystem == null)
             return;
 
         ParticleSystem.EmissionModule emission = rainfallParticleSystem.emission;
@@ -215,11 +280,12 @@ public class Dev_WeatherSequenceController : MonoBehaviour
     private void CaptureRainDefaults()
     {
         if (_capturedRainDefaults)
-            return;
+        {
+            if (_boundRain == rainfallParticleSystem) return;
+            _capturedRainDefaults = false;
+        }
 
-        ResolveSceneReferences();
-
-        if (rainfallParticleSystem == null || rainfallParticleSystem.name != "Rainfall")
+        if (rainfallParticleSystem == null)
             return;
 
         ParticleSystem.EmissionModule emission = rainfallParticleSystem.emission;
@@ -228,6 +294,7 @@ public class Dev_WeatherSequenceController : MonoBehaviour
         _authoredRateOverTimeMultiplier = emission.rateOverTimeMultiplier;
         _authoredRateOverDistanceMultiplier = emission.rateOverDistanceMultiplier;
         _authoredStartSpeedMultiplier = main.startSpeedMultiplier;
+        _boundRain = rainfallParticleSystem;
         _capturedRainDefaults = true;
     }
 
@@ -279,38 +346,4 @@ public class Dev_WeatherSequenceController : MonoBehaviour
         _lightningDelayRoutine = null;
     }
 
-    private static ParticleSystem FindRainfallParticleSystem()
-    {
-#if UNITY_2023_1_OR_NEWER
-        ParticleSystem[] particleSystems = UnityEngine.Object.FindObjectsByType<ParticleSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-#else
-#pragma warning disable CS0618
-        ParticleSystem[] particleSystems = UnityEngine.Object.FindObjectsOfType<ParticleSystem>(true);
-#pragma warning restore CS0618
-#endif
-
-        ParticleSystem match = null;
-
-        for (int i = 0; i < particleSystems.Length; i++)
-        {
-            ParticleSystem candidate = particleSystems[i];
-
-            if (candidate == null)
-                continue;
-
-            if (candidate.name == "Rainfall")
-            {
-                if (match != null)
-                {
-                    Debug.LogError("[WeatherSequenceController] Multiple Rainfall particle systems found; assign the intended one explicitly.");
-                    return null;
-                }
-                match = candidate;
-            }
-        }
-
-        if (match == null)
-            Debug.LogError("[WeatherSequenceController] No Rainfall particle system found; assign it explicitly.");
-        return match;
-    }
 }
