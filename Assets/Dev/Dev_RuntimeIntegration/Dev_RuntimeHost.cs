@@ -177,6 +177,10 @@ public sealed class Dev_RuntimeHost : MonoBehaviour
                 "Shelter placement is unavailable.")
             : mountedMap.TryActivateShelter();
 
+    public void ToggleZoneInfo() => mountedMap?.ZoneTooltip?.ToggleZoneInfoFromUI();
+
+    public void ToggleRiskOverlay() => mountedMap?.RiskOverlay?.ToggleBaselineRiskOverlay();
+
     public Dev_LedgerResult TryApplyDrill() =>
         transactions.TryApplyPreparationAction(
             $"drill-{++nextActionId}", PreparationActionSource, DrillEffect, DrillCost);

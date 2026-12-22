@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 [DisallowMultipleComponent]
 public sealed class ZoneHoverInputController : MonoBehaviour
@@ -19,6 +21,14 @@ public sealed class ZoneHoverInputController : MonoBehaviour
     internal bool IsHoverInputAvailable =>
         isActiveAndEnabled && outliningEnabled && mainCamera != null;
 
+    private Func<Vector2?> getUnblockedPointer;
+
+    public void BindSharedPointer(Func<Vector2?> getPointer)
+    {
+        getUnblockedPointer = getPointer;
+        InvalidateHoverCache();
+    }
+
     private void Awake()
     {
         if (mainCamera == null)
@@ -32,6 +42,19 @@ public sealed class ZoneHoverInputController : MonoBehaviour
         ZoneController resolvedController,
         bool suppressed)
     {
+        Vector2? pointer = getUnblockedPointer != null
+            ? getUnblockedPointer()
+            : Pointer.current?.position.ReadValue();
+        ProcessHover(source, resolvedController, suppressed, pointer.GetValueOrDefault(), pointer.HasValue);
+    }
+
+    internal void ProcessHover(
+        ZoneOutlineVisibilityController source,
+        ZoneController resolvedController,
+        bool suppressed,
+        Vector2 screenPosition,
+        bool pointerAvailable)
+    {
         if (source == null || source != visibilityPolicy ||
             !source.isActiveAndEnabled || !isActiveAndEnabled)
             return;
@@ -41,7 +64,7 @@ public sealed class ZoneHoverInputController : MonoBehaviour
         if (zoneController == null)
             zoneController = resolvedController;
 
-        if (suppressed || !outliningEnabled || mainCamera == null ||
+        if (suppressed || !pointerAvailable || !outliningEnabled || mainCamera == null ||
             zoneController == null || zoneController != resolvedController ||
             !zoneController.IsOutlineRenderingAvailable ||
             !zoneController.IsZoneLoaderReady())
@@ -50,7 +73,7 @@ public sealed class ZoneHoverInputController : MonoBehaviour
             return;
         }
 
-        Vector3 world = mainCamera.ScreenToWorldPoint(Input.mousePosition);
+        Vector3 world = mainCamera.ScreenToWorldPoint(screenPosition);
         world.z = 0f;
 
         string geoid;

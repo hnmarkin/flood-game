@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Reflection;
 using FloodGame.Dev.GameState;
 using FloodGame.Dev.InputSystem;
 using NUnit.Framework;
@@ -13,6 +14,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
+using UIToolkit = UnityEngine.UIElements;
 
 public sealed class Dev_RuntimeIntegrationTests
 {
@@ -22,6 +24,116 @@ public sealed class Dev_RuntimeIntegrationTests
     private InputSettings originalInputSettings;
     private InputSettings testInputSettings;
     private Mouse syntheticMouse;
+
+    [UnityTest]
+    public IEnumerator AuthoredZonePresentationFollowsSharedPointerAndClears()
+    {
+        yield return new EnterPlayMode();
+        yield return ExerciseAuthoredZonePresentation();
+    }
+
+    private IEnumerator ExerciseAuthoredZonePresentation()
+    {
+        ResetCleanupState();
+        yield return LoadEntryScene();
+        ConfigureManualMouse();
+
+        Dev_RuntimeHost host = Object.FindFirstObjectByType<Dev_RuntimeHost>();
+        Dev_RuntimeHud hud = Object.FindFirstObjectByType<Dev_RuntimeHud>();
+        Assert.That(host, Is.Not.Null);
+        Assert.That(hud, Is.Not.Null);
+        Click(hud.EnterCampaignSelectButton);
+        yield return null;
+        Click(hud.StartScenarioButton);
+        yield return WaitForGameplay(host);
+        yield return null;
+
+        Assert.That(host, Is.Not.Null, "The entry host must survive scenario loading.");
+        Dev_RuntimeMap map = host.MountedMap;
+        Assert.That(map, Is.Not.Null);
+        ZoneController zones = map.GetComponentInChildren<ZoneController>();
+        Assert.That(zones, Is.Not.Null);
+        BaselineRiskOverlayManager overlay = map.RiskOverlay;
+        HoverTileTooltip tooltip = map.ZoneTooltip;
+        Assert.That(overlay, Is.Not.Null);
+        Assert.That(tooltip, Is.Not.Null);
+
+        Button inspectionButton = hud.ZoneInfoButton;
+        Button overlayButton = hud.RiskOverlayButton;
+        Click(overlayButton);
+        Assert.That(overlay.IsBaselineRiskOverlayVisible, Is.True);
+        Assert.That(map.GetComponentsInChildren<TMPro.TextMeshPro>(), Has.Length.EqualTo(zones.ZoneCount));
+        Click(overlayButton);
+        yield return null;
+        Assert.That(overlay.IsBaselineRiskOverlayVisible, Is.False);
+        Assert.That(map.GetComponentsInChildren<TMPro.TextMeshPro>(), Is.Empty);
+
+        Vector2 pointer = FindUnblockedZoneScreenPosition(map, zones, hud);
+        SendMouse(syntheticMouse, pointer);
+        yield return WaitUntil(() => map.GetComponentsInChildren<LineRenderer>().Length > 0,
+            "An unblocked shared pointer should show a Zone hover outline.");
+
+        MethodInfo commitTool = typeof(Dev_GameStateController).GetMethod(
+            "TrySetToolState", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.That(commitTool, Is.Not.Null);
+        GameStateResult barrierMode = (GameStateResult)commitTool.Invoke(host.GameState, new object[] { ToolState.BarrierPlacement });
+        Assert.That(barrierMode.Succeeded, Is.True);
+        yield return WaitUntil(() => map.GetComponentsInChildren<LineRenderer>().Length == 0,
+            "Committed Barrier placement should suppress hover without a legacy BarrierController.");
+        GameStateResult normalMode = (GameStateResult)commitTool.Invoke(host.GameState, new object[] { ToolState.Normal });
+        Assert.That(normalMode.Succeeded, Is.True);
+        yield return WaitUntil(() => map.GetComponentsInChildren<LineRenderer>().Length > 0,
+            "Leaving committed Barrier placement should restore hover.");
+
+        UIToolkit.UIDocument document = tooltip.GetComponent<UIToolkit.UIDocument>();
+        Assert.That(document, Is.Not.Null);
+        UIToolkit.VisualElement panel = UIToolkit.UQueryExtensions.Q(document.rootVisualElement, "zone_info_panel");
+        Assert.That(panel, Is.Not.Null);
+        bool IsTooltipVisible() => panel.style.display.value == UIToolkit.DisplayStyle.Flex;
+        Click(inspectionButton);
+        Assert.That(IsTooltipVisible(), Is.False, "The inspection tooltip must wait for pointer dwell.");
+        yield return WaitUntil(IsTooltipVisible, "The enabled inspection should show tile data after pointer dwell.");
+
+        GameObject blocker = CreateModalBlocker(hud);
+        yield return WaitUntil(() => !IsTooltipVisible() && map.GetComponentsInChildren<LineRenderer>().Length == 0,
+            "Blocking UI must clear the tooltip and Zone hover.");
+        blocker.SetActive(false);
+        yield return WaitUntil(() => map.GetComponentsInChildren<LineRenderer>().Length > 0,
+            "Removing blocking UI must restore Zone hover.");
+
+        map.MapInput.Disable();
+        yield return WaitUntil(() => !IsTooltipVisible() && map.GetComponentsInChildren<LineRenderer>().Length == 0,
+            "Losing the shared pointer must clear both presentations.");
+        map.MapInput.Enable();
+        SendMouse(syntheticMouse, pointer + Vector2.one);
+        SendMouse(syntheticMouse, pointer);
+        yield return WaitUntil(IsTooltipVisible, "Re-enabled shared input should restore tooltip dwell.");
+        Click(inspectionButton);
+        Assert.That(IsTooltipVisible(), Is.False);
+
+        Click(overlayButton);
+        zones.ClearScenarioZones();
+        yield return null;
+        Assert.That(overlay.IsBaselineRiskOverlayVisible, Is.False);
+        Assert.That(map.GetComponentsInChildren<TMPro.TextMeshPro>(), Is.Empty);
+    }
+
+    private static Vector2 FindUnblockedZoneScreenPosition(Dev_RuntimeMap map, ZoneController zones, Dev_RuntimeHud hud)
+    {
+        Camera camera = map.Shelter.MainCamera;
+        foreach (var tiles in zones.GetAllZoneTiles().Values)
+        {
+            foreach (Vector2Int tile in tiles)
+            {
+                Vector3 world = zones.TerrainTilemap.GetCellCenterWorld(zones.NormalizedTileToCell(tile));
+                Vector2 screen = camera.WorldToScreenPoint(world);
+                if (camera.pixelRect.Contains(screen) && !hud.BlocksMapAt(screen))
+                    return screen;
+            }
+        }
+
+        throw new AssertionException("No Zone tile was visible outside the authored HUD.");
+    }
 
     [UnityTest]
     public IEnumerator EntryUiRunsWaterShelterAndRestartWithoutStaleState()
@@ -58,6 +170,53 @@ public sealed class Dev_RuntimeIntegrationTests
             Assert.That(initializedCount, Is.EqualTo(1));
             Dev_RuntimeMap firstMap = host.MountedMap;
             Dev_MapInputController firstInput = firstMap.MapInput;
+            ZoneController firstZones = firstMap.GetComponentInChildren<ZoneController>(true);
+            Assert.That(firstZones, Is.Not.Null);
+            Assert.That(firstZones.IsInitialized, Is.True);
+            Assert.That(firstZones.TryGetCommittedBaselineRiskResults(out var firstRiskResults), Is.True);
+            Assert.That(firstRiskResults, Has.Count.EqualTo(firstZones.ZoneCount));
+            Assert.That(firstZones.ZoneCount, Is.EqualTo(7),
+                "The MapDef adapter must preserve the census GEOIDs instead of replacing them with one runtime zone.");
+            Assert.That(firstZones.TryGetCommittedPopulation("01097000702", out int firstZonePopulation), Is.True);
+            JsonMapLoader runtimeCensusLoader = firstMap.GetComponentInChildren<JsonMapLoader>(true);
+            ZoneBaselineRiskController runtimeRisk = firstZones.GetComponent<ZoneBaselineRiskController>();
+            TileMapData runtimeTileData = (TileMapData)typeof(ZoneBaselineRiskController)
+                .GetField("tileMapData", BindingFlags.Instance | BindingFlags.NonPublic)
+                .GetValue(runtimeRisk);
+            Assert.That(firstZones.TryGetZoneTiles("01097000702", out var censusZoneTiles), Is.True);
+            int loaderPopulation = 0;
+            System.Collections.Generic.List<string> censusAlignment = new();
+            foreach (Vector2Int normalizedTile in censusZoneTiles)
+            {
+                Vector3Int absoluteCell = firstZones.NormalizedTileToCell(normalizedTile);
+                if (!runtimeCensusLoader.cellToRC.TryGetValue(absoluteCell, out Vector2Int rc))
+                    continue;
+
+                int loaderValue = runtimeCensusLoader.popGrid[rc.x, rc.y];
+                int tileDataValue = runtimeTileData.Get(normalizedTile).population;
+                Assert.That(tileDataValue, Is.EqualTo(loaderValue),
+                    $"TileMapData population must match the census loader at {absoluteCell}.");
+                loaderPopulation = Mathf.Max(loaderPopulation, loaderValue);
+                censusAlignment.Add($"{absoluteCell} rc={rc} geoid={runtimeCensusLoader.geoidGrid[rc.x, rc.y]}: loader={loaderValue}, tileData={tileDataValue}");
+            }
+            Assert.That(firstZonePopulation, Is.EqualTo(loaderPopulation),
+                "The committed population must come from the authored census source aligned to the selected MapDef.");
+            JsonMapLoader.TileCell firstMappedCell = runtimeCensusLoader.payload.tiles[0];
+            Assert.That(loaderPopulation, Is.EqualTo(2366),
+                $"{runtimeCensusLoader.fileName}; payload00={firstMappedCell.GEOID}/{firstMappedCell.pop_total}; " +
+                string.Join("; ", censusAlignment));
+            bool populationLookupMatchesRisk = false;
+            for (int i = 0; i < firstRiskResults.Count; i++)
+            {
+                if (firstRiskResults[i].geoid != "01097000702")
+                    continue;
+
+                Assert.That(firstRiskResults[i].rawPopulation, Is.EqualTo(firstZonePopulation));
+                populationLookupMatchesRisk = true;
+                break;
+            }
+            Assert.That(populationLookupMatchesRisk, Is.True,
+                "The risk completion event must publish lookup and ranking data from the same committed assessment.");
             int startingMoney = host.Resources.GetResourceAmount(Dev_ResourceKey.Money);
             float startingPacing = host.Modifiers.GetModifierValue(Dev_ModifierKey.EventPacing);
             int waterSteps = 0;
@@ -165,6 +324,8 @@ public sealed class Dev_RuntimeIntegrationTests
 
             Assert.That(host.TryEndScenario().Succeeded, Is.True);
             Assert.That(host.MountedMap, Is.Null);
+            Assert.That(firstZones.IsInitialized, Is.False,
+                "Zone state from the ended run must be cleared before the map unloads.");
             Assert.That(firstInput.IsMapInputEnabled(), Is.False);
             Assert.Throws<ObjectDisposedException>(() => firstInput.Enable());
 
@@ -443,7 +604,8 @@ public sealed class Dev_RuntimeIntegrationTests
         Assert.That(host.MountedMap.WaterLifecycle, Is.Not.Null);
         Assert.That(host.MountedMap.Water.IsInitialized, Is.True);
         Assert.That(host.MountedMap.Shelter, Is.Not.Null);
-        Assert.That(host.MountedMap.Shelter.GetShelterCandidates(), Has.Count.EqualTo(1));
+        Assert.That(host.MountedMap.Shelter.GetShelterCandidates(), Has.Count.EqualTo(7),
+            "Runtime candidate groups should retain the seven authored census GEOIDs in the MapDef area.");
         Assert.That(host.MountedMap.Shelter.CanEnterShelterPlacementMode(out string reason), Is.True, reason);
         Assert.That(host.MountedMap.MapInput, Is.Not.Null);
         Assert.That(host.MountedMap.MapInput.IsMapInputEnabled(), Is.True);

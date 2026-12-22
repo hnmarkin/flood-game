@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 using System;
 
-public class HighRiskManager : MonoBehaviour
+public class BaselineRiskOverlayManager : MonoBehaviour
 {
     public event Action BaselineRiskInspectionShown;
 
@@ -22,6 +22,11 @@ public class HighRiskManager : MonoBehaviour
 
     [Header("Display Settings")]
     [SerializeField, Min(1)] private int maxRiskZonesToShow = 3;
+    [SerializeField, Min(1)] private int maxStartupHighlights = 10;
+    [SerializeField] private Color criticalRiskOutlineColor = new(0.9f, 0.2f, 0.2f, 1f);
+    [SerializeField] private Color highRiskOutlineColor = new(1f, 0.85f, 0.15f, 1f);
+    [SerializeField] private Color mediumRiskOutlineColor = new(1f, 0.95f, 0.2f, 1f);
+    [SerializeField] private Color lowRiskOutlineColor = new(0.25f, 0.85f, 0.35f, 1f);
     [SerializeField] private float markerHeightOffset = 1.25f;
     [SerializeField] private bool showWarningMarkersForTopZones;
     [SerializeField] private bool showLabelsForAllZones = true;
@@ -45,10 +50,15 @@ public class HighRiskManager : MonoBehaviour
     private bool _isBound;
     private bool _isShowingRiskZones;
     private TMP_Text _labelTemplate;
+    private bool _usesLegacyStartupSettingsBridge;
+    private bool _startupHighlightHandled;
 
     public bool IsBaselineRiskOverlayVisible => _isShowingRiskZones;
+    public bool AcceptsLegacyStartupSettings => UsesLegacyStartupSettings;
 
-    private void Awake()
+    protected virtual bool UsesLegacyStartupSettings => _usesLegacyStartupSettingsBridge;
+
+    protected virtual void Awake()
     {
         if (baselineRiskController == null)
             baselineRiskController = FindFirstObjectByType<ZoneBaselineRiskController>();
@@ -99,16 +109,28 @@ public class HighRiskManager : MonoBehaviour
             Debug.LogWarning("[HighRiskManager] ZoneController could not be resolved during initialization. Baseline outlines will be skipped, but labels and markers remain available.", this);
     }
 
-    private void OnEnable()
+    protected virtual void OnEnable()
     {
+        if (baselineRiskController != null)
+        {
+            baselineRiskController.BaselineRiskCleared += OnBaselineRiskCleared;
+            baselineRiskController.BaselineRiskCalculated += OnBaselineRiskCalculated;
+            if (AcceptsLegacyStartupSettings)
+                baselineRiskController.ApplyLegacyPresentationSettings(this);
+        }
         TryBindInspectButton();
 
         if (!_isBound && _bindButtonRoutine == null)
             _bindButtonRoutine = StartCoroutine(BindInspectButtonWhenReady());
     }
 
-    private void OnDisable()
+    protected virtual void OnDisable()
     {
+        if (baselineRiskController != null)
+        {
+            baselineRiskController.BaselineRiskCleared -= OnBaselineRiskCleared;
+            baselineRiskController.BaselineRiskCalculated -= OnBaselineRiskCalculated;
+        }
         if (_bindButtonRoutine != null)
         {
             StopCoroutine(_bindButtonRoutine);
@@ -119,11 +141,154 @@ public class HighRiskManager : MonoBehaviour
         ClearShownRiskZones();
     }
 
-    private void OnValidate()
+    public void ConfigureScenarioSources(ZoneController zones, ZoneBaselineRiskController risk)
+    {
+        if (isActiveAndEnabled && baselineRiskController != null)
+        {
+            baselineRiskController.BaselineRiskCleared -= OnBaselineRiskCleared;
+            baselineRiskController.BaselineRiskCalculated -= OnBaselineRiskCalculated;
+        }
+        zoneController = zones;
+        baselineRiskController = risk;
+        _startupHighlightHandled = false;
+        if (risk != null && AcceptsLegacyStartupSettings)
+            risk.ApplyLegacyPresentationSettings(this);
+        if (isActiveAndEnabled && risk != null)
+        {
+            risk.BaselineRiskCleared += OnBaselineRiskCleared;
+            risk.BaselineRiskCalculated += OnBaselineRiskCalculated;
+        }
+    }
+
+    private void OnBaselineRiskCalculated()
+    {
+        if (!_startupHighlightHandled && baselineRiskController != null && baselineRiskController.AutoHighlightHighRiskOnStart)
+        {
+            _startupHighlightHandled = true;
+            ShowStartupRiskHighlights(baselineRiskController.GetHighRiskZones());
+        }
+    }
+
+    private void OnBaselineRiskCleared()
+    {
+        _startupHighlightHandled = false;
+        ClearShownRiskZones();
+    }
+
+    protected virtual void OnValidate()
     {
         maxRiskZonesToShow = Mathf.Max(1, maxRiskZonesToShow);
+        maxStartupHighlights = Mathf.Max(1, maxStartupHighlights);
         maxLabelsToShow = Mathf.Max(1, maxLabelsToShow);
         labelFontSize = Mathf.Max(0.1f, labelFontSize);
+    }
+
+    /// <summary>
+    /// Copies serialized settings from the legacy risk component before the
+    /// presentation manager renders startup highlights.
+    /// </summary>
+    public void ConfigureStartupHighlightSettings(
+        int maximum,
+        Color criticalColor,
+        Color highColor,
+        Color mediumColor,
+        Color lowColor)
+    {
+        maxStartupHighlights = Mathf.Max(1, maximum);
+        criticalRiskOutlineColor = criticalColor;
+        highRiskOutlineColor = highColor;
+        mediumRiskOutlineColor = mediumColor;
+        lowRiskOutlineColor = lowColor;
+    }
+
+    internal static BaselineRiskOverlayManager ShowLegacyHighlights(
+        ZoneBaselineRiskController risk, ZoneController zones, BaselineRiskOverlayManager assigned)
+    {
+        if (assigned == null && zones == null)
+            return null;
+
+        BaselineRiskOverlayManager overlay = assigned;
+        if (overlay == null)
+        {
+            foreach (BaselineRiskOverlayManager candidate in FindObjectsByType<BaselineRiskOverlayManager>(
+                         FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (candidate.gameObject.scene != zones.gameObject.scene ||
+                    (candidate.zoneController != null && candidate.zoneController != zones))
+                    continue;
+
+                if (overlay != null)
+                {
+                    Debug.LogWarning("Assign the baseline overlay for this Zone controller before requesting highlights.", risk);
+                    return null;
+                }
+
+                overlay = candidate;
+            }
+
+            if (overlay == null)
+            {
+                overlay = zones.gameObject.AddComponent<BaselineRiskOverlayManager>();
+                overlay._usesLegacyStartupSettingsBridge = true;
+                overlay.ConfigureScenarioSources(zones, risk);
+            }
+        }
+
+        if (overlay.AcceptsLegacyStartupSettings)
+            risk.ApplyLegacyPresentationSettings(overlay);
+        overlay.ShowStartupRiskHighlights(risk.GetHighRiskZones());
+        return overlay;
+    }
+
+    internal static void ClearLegacyHighlights(ZoneController zones, BaselineRiskOverlayManager assigned)
+    {
+        if (assigned != null)
+            assigned.ClearStartupRiskHighlights();
+        else if (zones != null)
+            zones.ClearOutlines(ZoneOutlineChannel.BaselineRisk);
+    }
+
+    public bool ShowStartupRiskHighlights(IReadOnlyList<ZoneBaselineRiskData> rankedHighRiskZones)
+    {
+        if (zoneController == null)
+            ResolveZoneController();
+
+        if (zoneController == null)
+            return false;
+
+        int count = rankedHighRiskZones != null
+            ? Mathf.Min(maxStartupHighlights, rankedHighRiskZones.Count)
+            : 0;
+        List<ZoneRiskOutlineRequest> outlineRequests = new(count);
+
+        for (int i = 0; i < count; i++)
+        {
+            ZoneBaselineRiskData riskData = rankedHighRiskZones[i];
+            if (string.IsNullOrWhiteSpace(riskData.geoid))
+                continue;
+
+            outlineRequests.Add(new ZoneRiskOutlineRequest(
+                riskData.geoid,
+                GetRiskColorForLevel(riskData.riskLevel)));
+        }
+
+        bool accepted = zoneController.SetZoneOutlines(ZoneOutlineChannel.BaselineRisk, outlineRequests);
+        if (!accepted)
+        {
+            Debug.LogWarning("[BaselineRiskOverlayManager] Startup baseline highlights could not be shown because the zone map or renderer is unavailable.", this);
+            return false;
+        }
+
+        if (debugLogs)
+            Debug.Log($"[BaselineRiskOverlayManager] Highlighted {outlineRequests.Count} startup baseline risk zones.");
+
+        return true;
+    }
+
+    public void ClearStartupRiskHighlights()
+    {
+        if (zoneController != null)
+            zoneController.ClearOutlines(ZoneOutlineChannel.BaselineRisk);
     }
 
     public void ShowTopBaselineRiskZones()
@@ -157,13 +322,11 @@ public class HighRiskManager : MonoBehaviour
 
         ClearShownRiskZones();
 
-        if (!baselineRiskController.EnsureBaselineRiskCalculated())
+        if (!zoneController.TryGetCommittedBaselineRiskResults(out IReadOnlyList<ZoneBaselineRiskData> allRiskZones))
         {
             Debug.LogWarning("[HighRiskManager] Baseline risk is not ready yet, so no risk markers were shown.");
             return false;
         }
-
-        IReadOnlyList<ZoneBaselineRiskData> allRiskZones = baselineRiskController.GetAllRiskResults();
 
         if (allRiskZones == null || allRiskZones.Count == 0)
         {
@@ -278,7 +441,7 @@ public class HighRiskManager : MonoBehaviour
                 if (string.IsNullOrWhiteSpace(riskData.geoid))
                     continue;
 
-                Color outlineColor = baselineRiskController.GetRiskColorForLevel(riskData.riskLevel);
+                Color outlineColor = GetRiskColorForLevel(riskData.riskLevel);
                 outlineRequests.Add(new ZoneRiskOutlineRequest(riskData.geoid, outlineColor));
             }
         }
@@ -481,20 +644,33 @@ public class HighRiskManager : MonoBehaviour
         ClearShownRiskZones();
     }
 
-    public Color GetRiskColorForLevel(RiskLevel riskLevel)
+    public Color GetRiskColorForLevel(RiskLevel riskLevel) =>
+        GetRiskColor(riskLevel, criticalRiskOutlineColor, highRiskOutlineColor, mediumRiskOutlineColor, lowRiskOutlineColor);
+
+    internal static Color GetRiskColor(RiskLevel riskLevel, Color critical, Color high, Color medium, Color low)
     {
-        return baselineRiskController != null
-            ? baselineRiskController.GetRiskColorForLevel(riskLevel)
-            : Color.white;
+        return riskLevel switch
+        {
+            RiskLevel.Critical => critical,
+            RiskLevel.High => high,
+            RiskLevel.Medium => medium,
+            _ => low,
+        };
     }
 
     private bool ValidateReferences()
     {
         bool isValid = true;
 
-        if (baselineRiskController == null)
+        if (zoneController == null && baselineRiskController != null)
+            zoneController = baselineRiskController.GetComponent<ZoneController>();
+
+        if (baselineRiskController == null && zoneController != null)
+            baselineRiskController = zoneController.GetComponent<ZoneBaselineRiskController>();
+
+        if (zoneController == null)
         {
-            Debug.LogError("[HighRiskManager] ZoneBaselineRiskController is not assigned.");
+            Debug.LogError("[HighRiskManager] ZoneController is not assigned.");
             isValid = false;
         }
 

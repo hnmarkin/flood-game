@@ -1,16 +1,20 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.Tilemaps;
 using UnityEngine.UIElements;
+using System;
 
 public class HoverTileTooltip : MonoBehaviour
 {
     [Header("References")]
     [SerializeField] private Camera sceneCamera;
+    [SerializeField] private ZoneController zoneController;
     [SerializeField] private JsonMapLoader jsonMapLoader;
     [SerializeField] private TileMapData tileMapData;
 
     [Header("UI Toolkit Document")]
     [SerializeField] private UIDocument zoneInfoDocument;
+    [SerializeField] private ZoneInfoHoverToggle inspectionToggle;
 
     [Header("UI Element Names")]
     [SerializeField] private string panelName = "zone_info_panel";
@@ -44,6 +48,9 @@ public class HoverTileTooltip : MonoBehaviour
     private bool _tooltipVisible = false;
 
     private Vector2Int _tileOrigin = Vector2Int.zero;
+    private Func<Vector2?> getUnblockedPointer;
+
+    public bool IsInspectionEnabled => inspectionToggle != null ? inspectionToggle.IsEnabled : zoneInfoMode;
 
     private void Awake()
     {
@@ -61,8 +68,47 @@ public class HoverTileTooltip : MonoBehaviour
 
     private void OnEnable()
     {
+        if (inspectionToggle == null)
+            inspectionToggle = GetComponent<ZoneInfoHoverToggle>();
+        if (inspectionToggle != null)
+            inspectionToggle.EnabledChanged += OnInspectionEnabledChanged;
         BindUI();
         HideTooltip();
+        if (inspectionToggle != null)
+            OnInspectionEnabledChanged(inspectionToggle.IsEnabled);
+    }
+
+    private void OnDisable()
+    {
+        if (inspectionToggle != null)
+            inspectionToggle.EnabledChanged -= OnInspectionEnabledChanged;
+        zoneInfoMode = false;
+        HideTooltip();
+        GlobalHUDController.Instance?.ClearHoveredZoneInfo();
+    }
+
+    public void BindSharedPointer(Func<Vector2?> getPointer)
+    {
+        getUnblockedPointer = getPointer;
+        ResetHover();
+    }
+
+    public void ConfigureZoneSource(ZoneController zones, Camera camera)
+    {
+        zoneController = zones;
+        sceneCamera = camera;
+        ResetHover();
+    }
+
+    private void OnInspectionEnabledChanged(bool enabled)
+    {
+        if (zoneInfoMode == enabled)
+            return;
+        zoneInfoMode = enabled;
+        if (enabled)
+            EnableZoneInfoFromUI();
+        else
+            DisableZoneInfoFromUI();
     }
 
     private void Update()
@@ -75,6 +121,12 @@ public class HoverTileTooltip : MonoBehaviour
 
     public void ToggleZoneInfoFromUI()
     {
+        if (inspectionToggle != null)
+        {
+            inspectionToggle.SetEnabled(!inspectionToggle.IsEnabled);
+            return;
+        }
+
         if (zoneInfoMode)
         {
             DisableZoneInfoFromUI();
@@ -87,9 +139,14 @@ public class HoverTileTooltip : MonoBehaviour
 
     public void EnableZoneInfoFromUI()
     {
+        if (inspectionToggle != null && !inspectionToggle.IsEnabled)
+        {
+            inspectionToggle.SetEnabled(true);
+            return;
+        }
         zoneInfoMode = true;
 
-        _lastMouseScreenPosition = Input.mousePosition;
+        _lastMouseScreenPosition = GetPointerPosition().GetValueOrDefault();
         _hoverTimer = 0f;
         _hasCell = false;
 
@@ -100,6 +157,11 @@ public class HoverTileTooltip : MonoBehaviour
 
     public void DisableZoneInfoFromUI()
     {
+        if (inspectionToggle != null && inspectionToggle.IsEnabled)
+        {
+            inspectionToggle.SetEnabled(false);
+            return;
+        }
         zoneInfoMode = false;
 
         _hoverTimer = 0f;
@@ -163,12 +225,20 @@ public class HoverTileTooltip : MonoBehaviour
         if (!ValidateReferences())
             return;
 
-        Tilemap groundTilemap = jsonMapLoader.groundTilemap;
+        Tilemap groundTilemap = jsonMapLoader != null ? jsonMapLoader.groundTilemap : null;
 
-        if (groundTilemap == null)
+        if (groundTilemap == null && zoneController == null)
             return;
 
-        Vector2 mouseScreen = Input.mousePosition;
+        Vector2? pointerPosition = GetPointerPosition();
+        if (!pointerPosition.HasValue)
+        {
+            GlobalHUDController.Instance?.ClearHoveredZoneInfo();
+            ResetHover();
+            return;
+        }
+
+        Vector2 mouseScreen = pointerPosition.Value;
         float movement = Vector2.Distance(mouseScreen, _lastMouseScreenPosition);
 
         if (movement > stationaryPixelThreshold)
@@ -179,7 +249,7 @@ public class HoverTileTooltip : MonoBehaviour
         }
 
         Vector3 world = ScreenToWorld(mouseScreen);
-        Vector3Int cell = groundTilemap.WorldToCell(world);
+        Vector3Int cell = groundTilemap != null ? groundTilemap.WorldToCell(world) : Vector3Int.FloorToInt(world);
 
         if (!_hasCell || cell != _currentCell)
         {
@@ -221,6 +291,9 @@ public class HoverTileTooltip : MonoBehaviour
         population = 0;
         elevation = 0;
         zone = "N/A";
+
+        if (zoneController != null)
+            return zoneController.TryGetTileInfoAtWorld(world, out zone, out category, out population, out elevation);
 
         int r;
         int c;
@@ -317,7 +390,7 @@ public class HoverTileTooltip : MonoBehaviour
         Vector2 panelPosition;
 
         // Correct way for UI Toolkit runtime panels.
-        // Converts Input.mousePosition screen pixels into UI Toolkit panel coordinates.
+        // Convert screen pixels to UI Toolkit panel coordinates.
         if (_root.panel != null)
         {
             panelPosition = RuntimePanelUtils.ScreenToPanel(_root.panel, mouseScreen);
@@ -386,10 +459,10 @@ public class HoverTileTooltip : MonoBehaviour
         if (sceneCamera == null)
             return false;
 
-        if (jsonMapLoader == null)
+        if (jsonMapLoader == null && zoneController == null)
             return false;
 
-        if (jsonMapLoader.groundTilemap == null)
+        if (zoneController == null && jsonMapLoader.groundTilemap == null)
             return false;
 
         if (zoneInfoDocument == null)
@@ -400,4 +473,7 @@ public class HoverTileTooltip : MonoBehaviour
 
         return true;
     }
+
+    private Vector2? GetPointerPosition() => getUnblockedPointer != null
+        ? getUnblockedPointer() : Pointer.current?.position.ReadValue();
 }

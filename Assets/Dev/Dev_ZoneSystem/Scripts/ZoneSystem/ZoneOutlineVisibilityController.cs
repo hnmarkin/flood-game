@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 [DisallowMultipleComponent]
@@ -13,6 +14,13 @@ public sealed class ZoneOutlineVisibilityController : MonoBehaviour
     [SerializeField] private bool hidePersistentWhileBarrierModeIsActive = true;
 
     private ZoneController _policyController;
+    private Func<bool> _isBarrierToolActive;
+
+    public void BindCommittedToolState(Func<bool> isBarrierToolActive)
+    {
+        _isBarrierToolActive = isBarrierToolActive;
+        RefreshOutlineSettings();
+    }
 
     private void Awake()
     {
@@ -31,16 +39,9 @@ public sealed class ZoneOutlineVisibilityController : MonoBehaviour
 
     private void Update()
     {
-        RefreshOutlineSettings();
-
-        if (barrierController == null)
-        {
-            ProcessHover(true);
-            SetPersistentOutlineVisibility(false);
-            return;
-        }
-
-        if (hideWhileBarrierModeIsActive && barrierController.IsZoneBoundaryModeActive)
+        bool barrierActive = IsBarrierActive();
+        RefreshOutlineSettings(barrierActive);
+        if (hideWhileBarrierModeIsActive && barrierActive)
         {
             ProcessHover(true);
 
@@ -59,7 +60,13 @@ public sealed class ZoneOutlineVisibilityController : MonoBehaviour
 
     // Compatibility requests may ask the active policy owner to refresh its
     // decision before a show, without becoming another policy writer.
-    internal void RefreshOutlineSettings()
+    internal void RefreshOutlineSettings() => RefreshOutlineSettings(IsBarrierActive());
+
+    private bool IsBarrierActive() => _isBarrierToolActive != null
+        ? _isBarrierToolActive()
+        : barrierController != null && barrierController.IsZoneBoundaryModeActive;
+
+    private void RefreshOutlineSettings(bool barrierModeActive)
     {
         if (!isActiveAndEnabled)
             return;
@@ -71,11 +78,10 @@ public sealed class ZoneOutlineVisibilityController : MonoBehaviour
             return;
 
         _policyController = zoneController;
-        bool barrierModeActive = barrierController != null && barrierController.IsZoneBoundaryModeActive;
         zoneController.SetOutlineVisibilityPolicy(
-            hoverInput == null || !hoverInput.IsHoverInputAvailable || barrierController == null ||
+            hoverInput == null || !hoverInput.IsHoverInputAvailable ||
                 (hideWhileBarrierModeIsActive && barrierModeActive),
-            barrierController == null || (hidePersistentWhileBarrierModeIsActive && barrierModeActive));
+            hidePersistentWhileBarrierModeIsActive && barrierModeActive);
     }
 
     private void ProcessHover(bool suppressed)
