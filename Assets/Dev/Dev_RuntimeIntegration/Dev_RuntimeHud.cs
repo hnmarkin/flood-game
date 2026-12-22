@@ -27,6 +27,10 @@ public sealed class Dev_RuntimeHud : MonoBehaviour
     private Button retryPreparationButton;
     private Button acknowledgeCrisisButton;
     private Button activateShelterButton;
+    private Button zoneInfoButton;
+    private Button riskOverlayButton;
+    private Text zoneInfoButtonText;
+    private Text riskOverlayButtonText;
     private Button pauseButton;
     private Button pauseCrisisButton;
     private Button resumeButton;
@@ -47,6 +51,8 @@ public sealed class Dev_RuntimeHud : MonoBehaviour
     public Button PauseButton => pauseButton;
     public Button ResumeButton => resumeButton;
     public Button EndScenarioButton => endScenarioButton;
+    public Button ZoneInfoButton => zoneInfoButton;
+    public Button RiskOverlayButton => riskOverlayButton;
 
     public void Bind(Dev_RuntimeHost runtimeHost)
     {
@@ -188,6 +194,14 @@ public sealed class Dev_RuntimeHud : MonoBehaviour
         retryPreparationButton.interactable = inPreparation && host.CanRetry;
         activateShelterButton.interactable = inGameplay && !awaitingCrisis &&
             (snapshot.GamePhase == GamePhase.Preparation || crisisActive);
+        HoverTileTooltip tooltip = host.MountedMap?.ZoneTooltip;
+        BaselineRiskOverlayManager overlay = host.MountedMap?.RiskOverlay;
+        zoneInfoButton.interactable = inGameplay && !awaitingCrisis && tooltip != null;
+        riskOverlayButton.interactable = inGameplay && !awaitingCrisis && overlay != null;
+        zoneInfoButtonText.text = tooltip != null && tooltip.IsInspectionEnabled ? "Zone Info On" : "Zone Info Off";
+        riskOverlayButtonText.text = overlay != null && overlay.IsBaselineRiskOverlayVisible
+            ? "Hide Risk Overlay"
+            : "Show Risk Overlay";
         pauseButton.interactable = inGameplay;
         resumeButton.interactable = inPause;
         endScenarioButton.interactable = inGameplay || inPause;
@@ -213,7 +227,7 @@ public sealed class Dev_RuntimeHud : MonoBehaviour
 
         GameObject panel = CreateUiObject("RuntimeControlPanel", canvasObject.transform, typeof(Image));
         RectTransform panelRect = panel.GetComponent<RectTransform>();
-        SetTopLeft(panelRect, new Vector2(16f, -16f), new Vector2(440f, 610f));
+        SetTopLeft(panelRect, new Vector2(16f, -16f), new Vector2(440f, 650f));
         panelRect.anchorMin = panelRect.anchorMax = new Vector2(1f, 1f);
         panelRect.pivot = new Vector2(1f, 1f);
         panelRect.anchoredPosition = new Vector2(-16f, -16f);
@@ -249,6 +263,19 @@ public sealed class Dev_RuntimeHud : MonoBehaviour
             panel.transform, 4, 0, () => Run(host.TryResume()));
         endScenarioButton = CreateButton("EndScenarioButton", "End Scenario",
             panel.transform, 4, 1, () => Run(host.TryEndScenario()));
+
+        zoneInfoButton = CreateButton("ZoneInfoButton", "Zone Info Off", panel.transform, 5, 0, () =>
+        {
+            host.ToggleZoneInfo();
+            RefreshNow();
+        });
+        zoneInfoButtonText = zoneInfoButton.GetComponentInChildren<Text>();
+        riskOverlayButton = CreateButton("RiskOverlayButton", "Show Risk Overlay", panel.transform, 5, 1, () =>
+        {
+            host.ToggleRiskOverlay();
+            RefreshNow();
+        });
+        riskOverlayButtonText = riskOverlayButton.GetComponentInChildren<Text>();
 
         BuildCrisisModal(canvasObject.transform);
         built = true;

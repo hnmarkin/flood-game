@@ -15,7 +15,7 @@ public sealed class ZoneIndex
     public Vector2Int TileOrigin { get; private set; }
     public int GridSize { get; private set; }
     public int ZoneCount => _geoidToTiles.Count;
-    public Vector2Int MapSize => new Vector2Int(GridSize, GridSize);
+    public Vector2Int MapSize { get; private set; }
     public IReadOnlyDictionary<string, HashSet<Vector2Int>> AllZoneTiles => _geoidToTiles;
 
     public static bool IsLoaderReady(JsonMapLoader jsonMapLoader)
@@ -41,6 +41,7 @@ public sealed class ZoneIndex
         _tileToGeoid.Clear();
         TileOrigin = Vector2Int.zero;
         GridSize = 0;
+        MapSize = Vector2Int.zero;
         IsInitialized = false;
     }
 
@@ -48,7 +49,8 @@ public sealed class ZoneIndex
         JsonMapLoader jsonMapLoader,
         TileMapData tileMapData,
         Tilemap terrainTilemap,
-        bool debugLogs)
+        bool debugLogs,
+        RectInt? mapBounds = null)
     {
         Clear();
 
@@ -90,7 +92,8 @@ public sealed class ZoneIndex
 
         terrainTilemap.CompressBounds();
         BoundsInt bounds = terrainTilemap.cellBounds;
-        TileOrigin = new Vector2Int(bounds.xMin, bounds.yMin);
+        TileOrigin = mapBounds.HasValue ? mapBounds.Value.position : new Vector2Int(bounds.xMin, bounds.yMin);
+        MapSize = mapBounds.HasValue ? mapBounds.Value.size : new Vector2Int(tileMapData.N, tileMapData.N);
         GridSize = tileMapData.N;
 
         foreach (KeyValuePair<Vector3Int, Vector2Int> kvp in jsonMapLoader.cellToRC)
@@ -101,6 +104,9 @@ public sealed class ZoneIndex
             int r = rc.x;
             int c = rc.y;
 
+            if (r < 0 || c < 0 || r >= jsonMapLoader.geoidGrid.GetLength(0) || c >= jsonMapLoader.geoidGrid.GetLength(1))
+                continue;
+
             string geoid = jsonMapLoader.geoidGrid[r, c];
 
             if (string.IsNullOrEmpty(geoid))
@@ -109,7 +115,7 @@ public sealed class ZoneIndex
             int tx = cell.x - TileOrigin.x;
             int ty = cell.y - TileOrigin.y;
 
-            if (tx < 0 || ty < 0 || tx >= GridSize || ty >= GridSize)
+            if (tx < 0 || ty < 0 || tx >= MapSize.x || ty >= MapSize.y)
                 continue;
 
             if (!_geoidToTiles.TryGetValue(geoid, out HashSet<Vector2Int> zoneTiles))

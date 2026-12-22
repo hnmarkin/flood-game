@@ -14,16 +14,23 @@ requests. `ZoneOutlineVisibilityController` coordinates hover processing and
 visibility policy, including optional suppression during Barrier boundary
 placement. `BarrierController` remains the owner of Barrier interaction state.
 
-`ZoneBaselineRiskController` owns the existing baseline calculation and
+`ZoneBaselineRiskController` owns the unmitigated calculation and the
 mitigation-adjusted result fields for compatibility. `ZoneController` exposes
 explicit `InitializeScenarioZones` / `ClearScenarioZones` lifecycle methods and
 passive committed-result and population queries. Reads do not trigger a risk
-calculation. `HighRiskManager` remains the serialized compatibility component;
-new map HUD scene wiring may use `GlobalMapHUDController`, while older scenes
-retain `GlobalHUDController`.
+calculation. `BaselineRiskOverlayManager` owns startup highlights and the full
+inspection overlay, including its palette, display limits, labels, and optional
+markers. It sends colored outlines through `ZoneController`; rendering
+availability does not gate the completed assessment. Existing scenes retain
+their serialized startup palette and limit on `ZoneBaselineRiskController`,
+which the legacy `HighRiskManager` component copies into the presentation
+manager. The authored Dev runtime prefab provides its own overlay settings
+and uses the shared pointer and tool state for Zone interaction.
 
-`ZoneActionToast` is retained here as an unused timed message presenter. It has
-no current callers or matching template and may be removed in a later cleanup.
+`GlobalHUDController` keeps its serialized identity and public API after
+relocation. Reevaluate its singleton and additive-scene lifetime in the broader
+UI refactor, including overlap with Resource and Time presenters and its
+dependencies from Barrier progress and route/tower tooltip document lookup.
 
 ## Scene setup
 
@@ -51,8 +58,9 @@ no current callers or matching template and may be removed in a later cleanup.
    **Hover Input**. Assign **Barrier Controller** when Barrier mode should
    coordinate outline visibility. Configure **Hide While Barrier Mode Is
    Active** and **Hide Persistent While Barrier Mode Is Active** for the desired
-   policy. Without a BarrierController, hover is suppressed and persistent
-   outlines are hidden by the current policy.
+   policy. The shared Tool State callback can provide Barrier placement state
+   without a `BarrierController`; leaving that state restores persistent outline
+   visibility.
 
 The hover and visibility components coordinate through serialized references;
 they need not be attached to the same GameObject. Ensure references point to the

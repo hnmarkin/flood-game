@@ -48,6 +48,8 @@ public sealed class Dev_RuntimeMap : MonoBehaviour
     public ShelterController Shelter => shelterController;
     public WaterLifecycleCoordinator WaterLifecycle => waterLifecycle;
     public Dev_MapInputController MapInput => _mapInput;
+    public BaselineRiskOverlayManager RiskOverlay { get; private set; }
+    public HoverTileTooltip ZoneTooltip { get; private set; }
 
     public void Bind(
         Dev_GameStateController game,
@@ -122,7 +124,8 @@ public sealed class Dev_RuntimeMap : MonoBehaviour
                     "Water initialized, but Shelter candidate data could not be prepared: " + error);
             }
 
-            if (!shelterController.ConfigureCandidateData(_candidateMapData, PopulateLegacyCandidateMap))
+            if (!shelterController.ConfigureCandidateData(_candidateMapData,
+                    loader => Dev_ZoneCensusLoader.Load(loader, _map, _candidateMapData)))
             {
                 return GameStateResult.Failure(
                     GameStateFailureCode.InitializerFailed,
@@ -131,35 +134,40 @@ public sealed class Dev_RuntimeMap : MonoBehaviour
 
             _zoneController = GetComponentInChildren<ZoneController>(true);
             _zoneLoader = GetComponentInChildren<JsonMapLoader>(true);
-            if (_zoneController != null && _zoneLoader != null)
-            {
-                PopulateLegacyCandidateMap(_zoneLoader);
-                _zoneController.Configure(
-                    _candidateMapData,
-                    shelterController.PlacementTilemap,
-                    _zoneLoader,
-                    true);
-                _baselineRiskController = _zoneController.GetComponent<ZoneBaselineRiskController>();
-                if (_baselineRiskController == null)
-                    _baselineRiskController = _zoneController.gameObject.AddComponent<ZoneBaselineRiskController>();
-                _baselineRiskController.ConfigureScenarioSources(
-                    _zoneController,
-                    _zoneLoader,
-                    _candidateMapData,
-                    shelterController.PlacementTilemap);
-                if (!_zoneController.InitializeScenarioZones())
-                    return GameStateResult.Failure(
-                        GameStateFailureCode.InitializerFailed,
-                        "Zone data could not be initialized for the selected map.");
-            }
+            if (_zoneController == null || _zoneLoader == null)
+                return GameStateResult.Failure(
+                    GameStateFailureCode.InitializerFailed,
+                    "The selected map is missing its required Zone controller or census loader.");
+
+            _zoneController.Configure(
+                _candidateMapData,
+                shelterController.PlacementTilemap,
+                _zoneLoader,
+                true,
+                new RectInt(_map.Origin, new Vector2Int(_map.Width, _map.Height)));
+            _baselineRiskController = _zoneController.GetComponent<ZoneBaselineRiskController>();
+            if (_baselineRiskController == null)
+                _baselineRiskController = _zoneController.gameObject.AddComponent<ZoneBaselineRiskController>();
+            _baselineRiskController.ConfigureScenarioSources(
+                _zoneController,
+                _zoneLoader,
+                _candidateMapData,
+                shelterController.PlacementTilemap);
+            RiskOverlay = GetComponentInChildren<BaselineRiskOverlayManager>(true);
+            RiskOverlay?.ConfigureScenarioSources(_zoneController, _baselineRiskController);
+            ZoneTooltip = GetComponentInChildren<HoverTileTooltip>(true);
+            ZoneTooltip?.ConfigureZoneSource(_zoneController, mapCamera);
+            if (!_zoneController.InitializeScenarioZones())
+                return GameStateResult.Failure(
+                    GameStateFailureCode.InitializerFailed,
+                    "Zone data could not be initialized for the selected map.");
 
             FrameMap();
 
             _mapInput = new Dev_MapInputController(_mapActions, _game, () => mapCamera.pixelRect);
             ZoneHoverInputController zoneHover = GetComponentInChildren<ZoneHoverInputController>(true);
-            zoneHover?.BindSharedPointer(GetMapPointerPosition, HasMapPointerPosition, _blocksMapAt);
-            HoverTileTooltip tileTooltip = GetComponentInChildren<HoverTileTooltip>(true);
-            tileTooltip?.BindSharedPointer(GetMapPointerPosition, HasMapPointerPosition, _blocksMapAt);
+            zoneHover?.BindSharedPointer(GetUnblockedMapPointer);
+            ZoneTooltip?.BindSharedPointer(GetUnblockedMapPointer);
             ZoneOutlineVisibilityController outlinePolicy = GetComponentInChildren<ZoneOutlineVisibilityController>(true);
             outlinePolicy?.BindCommittedToolState(() => _game != null &&
                 _game.GetToolState() == ToolState.BarrierPlacement);
@@ -237,9 +245,11 @@ public sealed class Dev_RuntimeMap : MonoBehaviour
             _game.OnGamePhaseChanged -= OnGamePhaseChanged;
         }
 
-        ClearRunOwnedMapData();
         if (_zoneController != null)
             _zoneController.ClearScenarioZones();
+        ClearRunOwnedMapData();
+        RiskOverlay = null;
+        ZoneTooltip = null;
         _zoneController = null;
         _baselineRiskController = null;
         _zoneLoader = null;
@@ -352,6 +362,13 @@ public sealed class Dev_RuntimeMap : MonoBehaviour
             return false;
         }
 
+        Tilemap terrainTilemap = shelterController.PlacementTilemap;
+        if (terrainTilemap == null)
+        {
+            error = "The runtime Shelter terrain Tilemap is unavailable.";
+            return false;
+        }
+
         mapData = ScriptableObject.CreateInstance<TileMapData>();
         mapData.name = "Runtime Shelter Map Data";
         mapData.N = Mathf.Max(map.Width, map.Height);
@@ -381,39 +398,6 @@ public sealed class Dev_RuntimeMap : MonoBehaviour
         return true;
     }
 
-    private void PopulateLegacyCandidateMap(JsonMapLoader loader)
-    {
-        if (loader == null || _map == null)
-            throw new InvalidOperationException("Shelter legacy map fixture is unavailable.");
-
-        int width = _map.Width;
-        int height = _map.Height;
-        loader.payload = new JsonMapLoader.TilemapDoc { rows = height, cols = width };
-        loader.rows = height;
-        loader.cols = width;
-        loader.popGrid = new int[height, width];
-        loader.geoidGrid = new string[height, width];
-        loader.catGrid = new string[height, width];
-        loader.cellToRC ??= new Dictionary<Vector3Int, Vector2Int>();
-        loader.cellToRC.Clear();
-
-        for (int y = 0; y < height; y++)
-        {
-            for (int x = 0; x < width; x++)
-            {
-                Vector2Int mapPosition = _map.Origin + new Vector2Int(x, y);
-                if (!_map.TryGetCell(mapPosition, out MapCellDef cell))
-                    continue;
-
-                loader.geoidGrid[y, x] = RuntimeShelterZone;
-                loader.catGrid[y, x] = cell.IsInitialWaterBody || cell.InitialWaterDepth > 0f
-                    ? "water"
-                    : cell.Terrain != null ? cell.Terrain.TerrainId : "land";
-                loader.cellToRC[new Vector3Int(mapPosition.x, mapPosition.y, 0)] = new Vector2Int(y, x);
-            }
-        }
-    }
-
     private void ClearRunOwnedMapData()
     {
         shelterController?.ClearCandidateData();
@@ -428,9 +412,9 @@ public sealed class Dev_RuntimeMap : MonoBehaviour
         }
     }
 
-    private Vector2 GetMapPointerPosition() => _mapInput != null &&
-        _mapInput.TryGetPointerPosition(out Vector2 position) ? position : Vector2.zero;
-
-    private bool HasMapPointerPosition() => _mapInput != null &&
-        _mapInput.TryGetPointerPosition(out _);
+    private Vector2? GetUnblockedMapPointer() =>
+        _mapInput != null && _mapInput.TryGetPointerPosition(out Vector2 position) &&
+        mapCamera.pixelRect.Contains(position) && !_blocksMapAt(position)
+            ? position
+            : null;
 }

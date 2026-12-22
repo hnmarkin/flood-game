@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 [DisallowMultipleComponent]
 public sealed class ZoneHoverInputController : MonoBehaviour
@@ -20,18 +21,11 @@ public sealed class ZoneHoverInputController : MonoBehaviour
     internal bool IsHoverInputAvailable =>
         isActiveAndEnabled && outliningEnabled && mainCamera != null;
 
-    private Func<Vector2> getPointerPosition;
-    private Func<bool> hasPointerPosition;
-    private Func<Vector2, bool> blocksPointerPosition;
+    private Func<Vector2?> getUnblockedPointer;
 
-    public void BindSharedPointer(
-        Func<Vector2> getPosition,
-        Func<bool> hasPosition,
-        Func<Vector2, bool> blocksPosition = null)
+    public void BindSharedPointer(Func<Vector2?> getPointer)
     {
-        getPointerPosition = getPosition;
-        hasPointerPosition = hasPosition;
-        blocksPointerPosition = blocksPosition;
+        getUnblockedPointer = getPointer;
         InvalidateHoverCache();
     }
 
@@ -48,11 +42,10 @@ public sealed class ZoneHoverInputController : MonoBehaviour
         ZoneController resolvedController,
         bool suppressed)
     {
-        Vector2 pointer = getPointerPosition != null ? getPointerPosition() : Input.mousePosition;
-        bool available = hasPointerPosition == null || hasPointerPosition();
-        if (available && blocksPointerPosition != null && blocksPointerPosition(pointer))
-            available = false;
-        ProcessHover(source, resolvedController, suppressed, pointer, available);
+        Vector2? pointer = getUnblockedPointer != null
+            ? getUnblockedPointer()
+            : Pointer.current?.position.ReadValue();
+        ProcessHover(source, resolvedController, suppressed, pointer.GetValueOrDefault(), pointer.HasValue);
     }
 
     internal void ProcessHover(

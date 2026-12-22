@@ -31,6 +31,7 @@ public class ZoneController : MonoBehaviour
     private bool _loggedMissingOutlineRenderer;
     private bool _isDestroying;
     private ZoneBaselineRiskController _subscribedRiskController;
+    private RectInt? _mapBounds;
 
     public bool IsInitialized => _zoneIndex.IsInitialized;
     public int ZoneCount => _zoneIndex.ZoneCount;
@@ -52,6 +53,8 @@ public class ZoneController : MonoBehaviour
 
     private void BindRiskController()
     {
+        if (!isActiveAndEnabled)
+            return;
         ZoneBaselineRiskController candidate = baselineRiskController != null
             ? baselineRiskController : GetComponent<ZoneBaselineRiskController>();
         if (candidate == _subscribedRiskController)
@@ -97,42 +100,38 @@ public class ZoneController : MonoBehaviour
             ConfigureOutlineRenderer();
     }
 
-    public Vector2Int TileOrigin
+    public Vector2Int TileOrigin => _zoneIndex.IsInitialized ? _zoneIndex.TileOrigin : Vector2Int.zero;
+
+    internal void RegisterRiskController(ZoneBaselineRiskController candidate)
     {
-        get
-        {
-            if (_zoneIndex.IsInitialized)
-                return _zoneIndex.TileOrigin;
+        if (baselineRiskController == null)
+            baselineRiskController = candidate;
 
-            if (terrainTilemap == null)
-                return Vector2Int.zero;
-
-            terrainTilemap.CompressBounds();
-            BoundsInt bounds = terrainTilemap.cellBounds;
-            return new Vector2Int(bounds.xMin, bounds.yMin);
-        }
+        BindRiskController();
     }
 
     public void Configure(
         TileMapData mapData,
         Tilemap terrain,
         JsonMapLoader loader,
-        bool enableDebugLogs)
+        bool enableDebugLogs,
+        RectInt? mapBounds = null)
     {
         bool referencesChanged =
             tileMapData != mapData ||
             terrainTilemap != terrain ||
-            jsonMapLoader != loader;
+            jsonMapLoader != loader || _mapBounds != mapBounds;
 
         tileMapData = mapData;
         terrainTilemap = terrain;
         jsonMapLoader = loader;
         debugLogs = enableDebugLogs;
+        _mapBounds = mapBounds;
 
         if (referencesChanged)
         {
-            baselineRiskController?.ClearBaselineRisk();
             _zoneIndex.Clear();
+            baselineRiskController?.ClearBaselineRisk();
         }
     }
 
@@ -162,7 +161,7 @@ public class ZoneController : MonoBehaviour
             baselineRiskController = GetComponent<ZoneBaselineRiskController>();
 
         BindRiskController();
-        return baselineRiskController != null && baselineRiskController.RecalculateBaselineRiskNow();
+        return baselineRiskController != null && baselineRiskController.InitializeForScenario();
     }
 
     /// <summary>Clears all run-owned zone and risk data. Reads remain passive until initialized again.</summary>
@@ -171,17 +170,14 @@ public class ZoneController : MonoBehaviour
         if (baselineRiskController == null)
             baselineRiskController = GetComponent<ZoneBaselineRiskController>();
 
-        baselineRiskController?.ClearBaselineRisk();
         _zoneIndex.Clear();
         ClearOutlines(ZoneOutlineChannel.BaselineRisk);
         ClearOutlines(ZoneOutlineChannel.Hover);
+        baselineRiskController?.ClearBaselineRisk();
     }
 
     public bool TryGetCommittedBaselineRisk(string geoid, out ZoneBaselineRiskData data)
     {
-        if (baselineRiskController == null)
-            baselineRiskController = GetComponent<ZoneBaselineRiskController>();
-
         return baselineRiskController != null && baselineRiskController.TryGetCommittedRiskData(geoid, out data)
             ? true
             : SetDefaultRisk(out data);
@@ -189,8 +185,6 @@ public class ZoneController : MonoBehaviour
 
     public bool TryGetCommittedBaselineRiskResults(out IReadOnlyList<ZoneBaselineRiskData> results)
     {
-        if (baselineRiskController == null)
-            baselineRiskController = GetComponent<ZoneBaselineRiskController>();
 
         if (baselineRiskController != null)
             return baselineRiskController.TryGetCommittedResults(out results);
@@ -202,9 +196,13 @@ public class ZoneController : MonoBehaviour
     public bool TryGetCommittedPopulation(string geoid, out int population)
     {
         population = 0;
+        return baselineRiskController != null && baselineRiskController.TryGetCommittedPopulation(geoid, out population);
+    }
+
+    private void ResolveRiskController()
+    {
         if (baselineRiskController == null)
             baselineRiskController = GetComponent<ZoneBaselineRiskController>();
-        return baselineRiskController != null && baselineRiskController.TryGetCommittedPopulation(geoid, out population);
     }
 
     private static bool SetDefaultRisk(out ZoneBaselineRiskData data)
@@ -224,7 +222,7 @@ public class ZoneController : MonoBehaviour
             return false;
         }
 
-        bool built = _zoneIndex.TryBuild(jsonMapLoader, tileMapData, terrainTilemap, debugLogs);
+        bool built = _zoneIndex.TryBuild(jsonMapLoader, tileMapData, terrainTilemap, debugLogs, _mapBounds);
         return built && _zoneIndex.ZoneCount > 0;
     }
 
@@ -244,7 +242,7 @@ public class ZoneController : MonoBehaviour
         if (string.IsNullOrEmpty(geoid))
             return false;
 
-        if (!EnsureZoneIndexReadyForExternalUse())
+        if (!_zoneIndex.IsInitialized || _zoneIndex.ZoneCount == 0)
             return false;
 
         return _zoneIndex.TryGetZoneTiles(geoid, out zoneTiles);
@@ -271,26 +269,42 @@ public class ZoneController : MonoBehaviour
         geoid = null;
         zoneTiles = null;
 
-        if (!EnsureZoneIndexReadyForExternalUse())
+        if (!_zoneIndex.IsInitialized || _zoneIndex.ZoneCount == 0)
             return false;
 
-        if (jsonMapLoader == null)
+        if (terrainTilemap == null)
             return false;
 
-        world.z = 0f;
-
-        bool hit = jsonMapLoader.TryGetTileInfoAtWorld(
-            world,
-            out _,
-            out _,
-            out _,
-            out geoid,
-            out _);
-
-        if (!hit || string.IsNullOrEmpty(geoid))
+        Vector3Int cell = terrainTilemap.WorldToCell(world);
+        if (!_zoneIndex.TryGetGeoid(CellToNormalizedTile(cell), out geoid))
             return false;
 
         return _zoneIndex.TryGetZoneTiles(geoid, out zoneTiles);
+    }
+
+    public bool TryGetTileInfoAtWorld(Vector3 world, out string geoid, out string category, out int population, out int elevation)
+    {
+        geoid = null;
+        category = null;
+        population = 0;
+        elevation = 0;
+        if (!IsInitialized || terrainTilemap == null || jsonMapLoader == null ||
+            jsonMapLoader.cellToRC == null || jsonMapLoader.catGrid == null || jsonMapLoader.popGrid == null)
+            return false;
+        Vector3Int cell = terrainTilemap.WorldToCell(world);
+        Vector2Int tile = CellToNormalizedTile(cell);
+        if (!_zoneIndex.TryGetGeoid(tile, out geoid) || !jsonMapLoader.cellToRC.TryGetValue(cell, out Vector2Int rc) ||
+            rc.x < 0 || rc.y < 0 || rc.x >= jsonMapLoader.catGrid.GetLength(0) || rc.y >= jsonMapLoader.catGrid.GetLength(1) ||
+            rc.x >= jsonMapLoader.popGrid.GetLength(0) || rc.y >= jsonMapLoader.popGrid.GetLength(1))
+            return false;
+        category = jsonMapLoader.catGrid[rc.x, rc.y];
+        population = jsonMapLoader.popGrid[rc.x, rc.y];
+        if (tileMapData != null && tile.x >= 0 && tile.y >= 0 && tile.x < tileMapData.sizeX && tile.y < tileMapData.sizeY)
+        {
+            TileInstance instance = tileMapData.Get(tile);
+            if (instance != null) elevation = instance.elevation;
+        }
+        return true;
     }
 
     public Vector3Int NormalizedTileToCell(Vector2Int normalizedTile)
@@ -312,7 +326,7 @@ public class ZoneController : MonoBehaviour
     {
         geoid = null;
 
-        if (!EnsureZoneIndexReadyForExternalUse())
+        if (!_zoneIndex.IsInitialized || _zoneIndex.ZoneCount == 0)
             return false;
 
         return _zoneIndex.TryGetGeoid(normalizedTile, out geoid);
@@ -320,7 +334,7 @@ public class ZoneController : MonoBehaviour
 
     public bool ContainsTile(string geoid, Vector2Int normalizedTile)
     {
-        if (!EnsureZoneIndexReadyForExternalUse())
+        if (!_zoneIndex.IsInitialized || _zoneIndex.ZoneCount == 0)
             return false;
 
         return _zoneIndex.ContainsTile(geoid, normalizedTile);

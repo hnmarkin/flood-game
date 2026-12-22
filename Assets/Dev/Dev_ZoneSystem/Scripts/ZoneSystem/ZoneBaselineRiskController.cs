@@ -66,6 +66,7 @@ public class ZoneBaselineRiskController : MonoBehaviour
     [SerializeField] private TileMapData tileMapData;
     [SerializeField] private Tilemap terrainTilemap;
     [SerializeField] private ZoneController zoneController;
+    [SerializeField] private BaselineRiskOverlayManager baselineRiskOverlayManager;
     // Retained for existing Inspector assignments; outlines use ZoneController.
     [SerializeField] private ShelterController shelterController;
     [SerializeField] private EvacuationController evacuationController;
@@ -82,7 +83,7 @@ public class ZoneBaselineRiskController : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float highRiskThreshold = 0.60f;
     [SerializeField, Range(0f, 1f)] private float criticalRiskThreshold = 0.80f;
 
-    [Header("Highlight Settings")]
+    [Header("Legacy Startup Highlight Settings")]
     [SerializeField] private bool autoCalculateOnStart = true;
     [SerializeField] private bool autoHighlightHighRiskOnStart = true;
     [SerializeField, Min(1)] private int maxHighlightedZones = 10;
@@ -116,9 +117,9 @@ public class ZoneBaselineRiskController : MonoBehaviour
     private bool _loggedMissingWaterWarning;
     private bool _loggedMissingElevationWarning;
     private bool _isSubscribedToShelterController;
-    private bool _loggedOutlineRequestFailure;
 
     public bool HasCalculatedBaselineRisk => _hasCalculatedRisk;
+    public bool AutoHighlightHighRiskOnStart => autoHighlightHighRiskOnStart;
     public event Action BaselineRiskCalculated;
     public event Action ShelterAdjustedRiskRefreshed;
 
@@ -132,10 +133,10 @@ public class ZoneBaselineRiskController : MonoBehaviour
         jsonMapLoader = loader;
         tileMapData = mapData;
         terrainTilemap = terrain;
+        autoCalculateOnStart = false;
         _hasCalculatedRisk = false;
-        _riskByGeoid.Clear();
-        _sortedRiskData.Clear();
-        _riskResultsView = _sortedRiskData.AsReadOnly();
+        ClearRiskCache();
+        zoneController?.RegisterRiskController(this);
     }
 
     private void Awake()
@@ -146,6 +147,7 @@ public class ZoneBaselineRiskController : MonoBehaviour
             jsonMapLoader = FindFirstObjectByType<JsonMapLoader>();
 
         ResolveZoneController();
+        zoneController?.RegisterRiskController(this);
 
         if (shelterController == null)
             shelterController = FindFirstObjectByType<ShelterController>();
@@ -202,7 +204,7 @@ public class ZoneBaselineRiskController : MonoBehaviour
         if (!autoCalculateOnStart)
             return;
 
-        _startupRoutine = StartCoroutine(CalculateWhenReadyRoutine(autoHighlightHighRiskOnStart));
+        _startupRoutine = StartCoroutine(CalculateWhenReadyRoutine());
     }
 
     private void OnDisable()
@@ -222,7 +224,7 @@ public class ZoneBaselineRiskController : MonoBehaviour
 
     private void OnValidate()
     {
-        maxRiskDistanceCells = Mathf.Max(0.01f, maxRiskDistanceCells);
+        SanitizeRiskSettings();
         maxHighlightedZones = Mathf.Max(1, maxHighlightedZones);
         debugTopZoneCount = Mathf.Max(1, debugTopZoneCount);
 
@@ -239,13 +241,25 @@ public class ZoneBaselineRiskController : MonoBehaviour
 
     public bool RecalculateBaselineRiskNow() => TryCalculateBaselineRisk();
 
+    /// <summary>Builds this run's committed assessment and disables legacy automatic calculation.</summary>
+    public bool InitializeForScenario()
+    {
+        autoCalculateOnStart = false;
+        return TryCalculateBaselineRisk();
+    }
+
     public void ClearBaselineRisk()
     {
         _hasCalculatedRisk = false;
+        ClearRiskCache();
+        BaselineRiskCleared?.Invoke();
+    }
+
+    private void ClearRiskCache()
+    {
         _riskByGeoid.Clear();
         _sortedRiskData.Clear();
         _riskResultsView = _sortedRiskData.AsReadOnly();
-        BaselineRiskCleared?.Invoke();
     }
 
     public event Action BaselineRiskCleared;
@@ -259,32 +273,9 @@ public class ZoneBaselineRiskController : MonoBehaviour
     public bool TryGetCommittedPopulation(string geoid, out int population)
     {
         population = 0;
-        if (zoneController == null)
-            zoneController = GetComponent<ZoneController>();
-        IReadOnlyDictionary<string, HashSet<Vector2Int>> lookup = zoneController != null
-            ? zoneController.GetAllZoneTiles() : null;
-        geoid = NormalizeGeoid(geoid);
-        if (lookup == null || string.IsNullOrEmpty(geoid) || !lookup.TryGetValue(geoid, out HashSet<Vector2Int> tiles))
+        if (!_hasCalculatedRisk || !TryGetRiskData(geoid, out ZoneBaselineRiskData data))
             return false;
-
-        bool firstNonZero = false;
-        foreach (Vector2Int tile in tiles)
-        {
-            bool hasRow = TryGetRowColumn(tile, out Vector2Int rc);
-            int value = GetPopulationValue(tile, rc, hasRow);
-            switch (populationAggregationMode)
-            {
-                case PopulationAggregationMode.SumPerTile:
-                    population = value > int.MaxValue - population ? int.MaxValue : population + value;
-                    break;
-                case PopulationAggregationMode.MaxPerZone:
-                    population = Mathf.Max(population, value);
-                    break;
-                case PopulationAggregationMode.FirstNonZero:
-                    if (!firstNonZero && value > 0) { population = value; firstNonZero = true; }
-                    break;
-            }
-        }
+        population = data.rawPopulation;
         return true;
     }
 
@@ -297,38 +288,20 @@ public class ZoneBaselineRiskController : MonoBehaviour
 
     public void HighlightHighRiskZones()
     {
-        if (zoneController == null)
-            return;
+        baselineRiskOverlayManager = BaselineRiskOverlayManager.ShowLegacyHighlights(
+            this, zoneController, baselineRiskOverlayManager);
+    }
 
-        List<ZoneBaselineRiskData> highRiskZones = GetHighRiskZones();
-        int limit = Mathf.Min(maxHighlightedZones, highRiskZones.Count);
-        List<ZoneRiskOutlineRequest> outlineRequests = new(limit);
-
-        for (int i = 0; i < limit; i++)
-        {
-            ZoneBaselineRiskData riskData = highRiskZones[i];
-
-            if (string.IsNullOrWhiteSpace(riskData.geoid))
-                continue;
-
-            outlineRequests.Add(new ZoneRiskOutlineRequest(riskData.geoid, GetRiskColorForLevel(riskData.riskLevel)));
-        }
-
-        bool outlineRequestAccepted = zoneController.SetZoneOutlines(ZoneOutlineChannel.BaselineRisk, outlineRequests);
-
-        if (!outlineRequestAccepted && !_loggedOutlineRequestFailure)
-            Debug.LogWarning("[ZoneBaselineRiskController] Baseline outlines could not be shown because ZoneController's renderer or zone map is not ready. Risk calculations and events remain available.", this);
-
-        _loggedOutlineRequestFailure = !outlineRequestAccepted;
-
-        if (debugLogs)
-            Debug.Log($"[ZoneBaselineRiskController] Highlighted {outlineRequests.Count} high-risk zones.");
+    public void ApplyLegacyPresentationSettings(BaselineRiskOverlayManager overlay)
+    {
+        if (overlay != null)
+            overlay.ConfigureStartupHighlightSettings(maxHighlightedZones, criticalRiskOutlineColor,
+                highRiskOutlineColor, mediumRiskOutlineColor, lowRiskOutlineColor);
     }
 
     public void ClearRiskHighlights()
     {
-        if (zoneController != null)
-            zoneController.ClearOutlines(ZoneOutlineChannel.BaselineRisk);
+        BaselineRiskOverlayManager.ClearLegacyHighlights(zoneController, baselineRiskOverlayManager);
     }
 
     public List<ZoneBaselineRiskData> GetHighRiskZones()
@@ -461,32 +434,15 @@ public class ZoneBaselineRiskController : MonoBehaviour
             return true;
         }
 
-        if (!ValidateReferences())
-            return false;
-
-        if (!zoneController.TryGetZoneTiles(geoid, out HashSet<Vector2Int> zoneTiles) || zoneTiles == null || zoneTiles.Count == 0)
+        if (zoneController == null || terrainTilemap == null ||
+            !zoneController.TryGetZoneTiles(geoid, out HashSet<Vector2Int> zoneTiles))
             return false;
 
         return TryGetZoneCenterWorld(zoneTiles, out centerWorld);
     }
 
-    public Color GetRiskColorForLevel(RiskLevel level)
-    {
-        switch (level)
-        {
-            case RiskLevel.Critical:
-                return criticalRiskOutlineColor;
-
-            case RiskLevel.High:
-                return highRiskOutlineColor;
-
-            case RiskLevel.Medium:
-                return mediumRiskOutlineColor;
-
-            default:
-                return lowRiskOutlineColor;
-        }
-    }
+    public Color GetRiskColorForLevel(RiskLevel level) => BaselineRiskOverlayManager.GetRiskColor(
+        level, criticalRiskOutlineColor, highRiskOutlineColor, mediumRiskOutlineColor, lowRiskOutlineColor);
 
     public bool TryGetRiskColorForZone(string geoid, out Color riskColor)
     {
@@ -544,7 +500,7 @@ public class ZoneBaselineRiskController : MonoBehaviour
             float originalPopulationRisk = data.originalPopulationRisk > 0f
                 ? data.originalPopulationRisk
                 : data.populationRisk;
-            float adjustedPopulationRisk = Mathf.Clamp01(originalPopulationRisk * (1f - combinedPopulationMitigation));
+            float adjustedPopulationRisk = FiniteClamp01(originalPopulationRisk * (1f - combinedPopulationMitigation));
             float adjustedBaselineRisk =
                 (normalizedDistanceWeight * data.distanceRisk) +
                 (normalizedElevationWeight * data.elevationRisk) +
@@ -560,7 +516,7 @@ public class ZoneBaselineRiskController : MonoBehaviour
             data.combinedPopulationMitigation = Mathf.Clamp01(combinedPopulationMitigation);
             data.estimatedPeopleProtected = Mathf.Max(0, estimatedPeopleProtected);
             data.estimatedPeopleEvacuated = Mathf.Max(0, estimatedPeopleEvacuated);
-            data.adjustedBaselineRiskScore = Mathf.Clamp01(adjustedBaselineRisk);
+            data.adjustedBaselineRiskScore = FiniteClamp01(adjustedBaselineRisk);
             data.adjustedRiskLevel = GetRiskLevel(data.adjustedBaselineRiskScore);
 
             _sortedRiskData[i] = data;
@@ -574,7 +530,7 @@ public class ZoneBaselineRiskController : MonoBehaviour
             Debug.Log($"[ZoneBaselineRiskController] Population-adjusted baseline risk refreshed for {adjustedCount} zones.");
     }
 
-    private IEnumerator CalculateWhenReadyRoutine(bool highlightAfterCalculate)
+    private IEnumerator CalculateWhenReadyRoutine()
     {
         if (!ValidateReferences())
         {
@@ -587,15 +543,12 @@ public class ZoneBaselineRiskController : MonoBehaviour
 
         _startupRoutine = null;
 
-        if (!TryCalculateBaselineRisk())
-            yield break;
-
-        if (highlightAfterCalculate)
-            HighlightHighRiskZones();
+        TryCalculateBaselineRisk();
     }
 
     private bool TryCalculateBaselineRisk()
     {
+        SanitizeRiskSettings();
         if (!ValidateReferences())
             return false;
 
@@ -680,14 +633,14 @@ public class ZoneBaselineRiskController : MonoBehaviour
                 averageElevation = averageElevation,
                 minimumElevation = minimumElevation,
                 distanceToWaterCells = distanceToWaterCells,
-                distanceRisk = Mathf.Clamp01(distanceRisk),
-                elevationRisk = Mathf.Clamp01(elevationRisk),
-                populationRisk = Mathf.Clamp01(populationRisk),
-                baselineRiskScore = Mathf.Clamp01(baselineRiskScore),
-                originalBaselineRiskScore = Mathf.Clamp01(baselineRiskScore),
-                adjustedBaselineRiskScore = Mathf.Clamp01(baselineRiskScore),
-                originalPopulationRisk = Mathf.Clamp01(populationRisk),
-                adjustedPopulationRisk = Mathf.Clamp01(populationRisk),
+                distanceRisk = FiniteClamp01(distanceRisk),
+                elevationRisk = FiniteClamp01(elevationRisk),
+                populationRisk = FiniteClamp01(populationRisk),
+                baselineRiskScore = FiniteClamp01(baselineRiskScore),
+                originalBaselineRiskScore = FiniteClamp01(baselineRiskScore),
+                adjustedBaselineRiskScore = FiniteClamp01(baselineRiskScore),
+                originalPopulationRisk = FiniteClamp01(populationRisk),
+                adjustedPopulationRisk = FiniteClamp01(populationRisk),
                 shelterMitigationApplied = 0f,
                 estimatedPeopleProtected = 0,
                 riskLevel = GetRiskLevel(baselineRiskScore),
@@ -803,32 +756,8 @@ public class ZoneBaselineRiskController : MonoBehaviour
 
             int population = GetPopulationValue(normalizedTile, rc, hasRowColumn);
 
-            switch (populationAggregationMode)
-            {
-                case PopulationAggregationMode.SumPerTile:
-                    long sum = (long)state.rawPopulation + population;
-                    if (sum > int.MaxValue)
-                    {
-                        state.rawPopulation = int.MaxValue;
-                        state.populationOverflowed = true;
-                    }
-                    else
-                        state.rawPopulation = (int)sum;
-                    break;
-
-                case PopulationAggregationMode.MaxPerZone:
-                    if (population > state.rawPopulation)
-                        state.rawPopulation = population;
-                    break;
-
-                case PopulationAggregationMode.FirstNonZero:
-                    if (!firstNonZeroPopulationSet && population > 0)
-                    {
-                        state.rawPopulation = population;
-                        firstNonZeroPopulationSet = true;
-                    }
-                    break;
-            }
+            AccumulatePopulation(populationAggregationMode, population, ref state.rawPopulation,
+                ref firstNonZeroPopulationSet, ref state.populationOverflowed);
 
             if (TryGetElevation(normalizedTile, rc, out float elevation))
             {
@@ -1050,14 +979,46 @@ public class ZoneBaselineRiskController : MonoBehaviour
         return tileMapData.Get(normalizedTile);
     }
 
+    private static void AccumulatePopulation(
+        PopulationAggregationMode mode,
+        int value,
+        ref int population,
+        ref bool firstNonZeroSet,
+        ref bool overflowed)
+    {
+        switch (mode)
+        {
+            case PopulationAggregationMode.SumPerTile:
+                long sum = (long)population + Mathf.Max(0, value);
+                if (sum > int.MaxValue)
+                {
+                    population = int.MaxValue;
+                    overflowed = true;
+                }
+                else
+                    population = (int)sum;
+                break;
+            case PopulationAggregationMode.MaxPerZone:
+                population = Mathf.Max(population, value);
+                break;
+            case PopulationAggregationMode.FirstNonZero:
+                if (!firstNonZeroSet && value > 0)
+                {
+                    population = value;
+                    firstNonZeroSet = true;
+                }
+                break;
+        }
+    }
+
     private void GetNormalizedWeights(out float normalizedDistanceWeight, out float normalizedElevationWeight, out float normalizedPopulationWeight)
     {
-        float safeDistanceWeight = Mathf.Max(0f, distanceWeight);
-        float safeElevationWeight = Mathf.Max(0f, elevationWeight);
-        float safePopulationWeight = Mathf.Max(0f, populationWeight);
-        float total = safeDistanceWeight + safeElevationWeight + safePopulationWeight;
+        double safeDistanceWeight = FiniteNonNegative(distanceWeight);
+        double safeElevationWeight = FiniteNonNegative(elevationWeight);
+        double safePopulationWeight = FiniteNonNegative(populationWeight);
+        double total = safeDistanceWeight + safeElevationWeight + safePopulationWeight;
 
-        if (total <= Mathf.Epsilon)
+        if (total <= double.Epsilon)
         {
             normalizedDistanceWeight = 1f / 3f;
             normalizedElevationWeight = 1f / 3f;
@@ -1065,9 +1026,31 @@ public class ZoneBaselineRiskController : MonoBehaviour
             return;
         }
 
-        normalizedDistanceWeight = safeDistanceWeight / total;
-        normalizedElevationWeight = safeElevationWeight / total;
-        normalizedPopulationWeight = safePopulationWeight / total;
+        normalizedDistanceWeight = (float)(safeDistanceWeight / total);
+        normalizedElevationWeight = (float)(safeElevationWeight / total);
+        normalizedPopulationWeight = (float)(safePopulationWeight / total);
+    }
+
+    private static double FiniteNonNegative(float value) =>
+        float.IsNaN(value) || float.IsInfinity(value) || value < 0f ? 0d : value;
+
+    private static float FiniteClamp01(float value) =>
+        float.IsNaN(value) || float.IsInfinity(value) ? 0f : Mathf.Clamp01(value);
+
+    private void SanitizeRiskSettings()
+    {
+        maxRiskDistanceCells = float.IsNaN(maxRiskDistanceCells) || float.IsInfinity(maxRiskDistanceCells)
+            ? 12f : Mathf.Max(0.01f, maxRiskDistanceCells);
+        mediumRiskThreshold = float.IsNaN(mediumRiskThreshold) || float.IsInfinity(mediumRiskThreshold)
+            ? 0.30f : Mathf.Clamp01(mediumRiskThreshold);
+        highRiskThreshold = Mathf.Clamp(
+            float.IsNaN(highRiskThreshold) || float.IsInfinity(highRiskThreshold) ? 0.60f : highRiskThreshold,
+            mediumRiskThreshold,
+            1f);
+        criticalRiskThreshold = Mathf.Clamp(
+            float.IsNaN(criticalRiskThreshold) || float.IsInfinity(criticalRiskThreshold) ? 0.80f : criticalRiskThreshold,
+            highRiskThreshold,
+            1f);
     }
 
     private RiskLevel GetRiskLevel(float score)

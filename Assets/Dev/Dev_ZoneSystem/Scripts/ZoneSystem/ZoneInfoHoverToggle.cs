@@ -27,8 +27,20 @@ public class ZoneInfoHoverToggle : MonoBehaviour
 
     private void OnEnable()
     {
-        if (button != null)
+        if (button != null && !HasAuthoredToggle())
             button.onClick.AddListener(Toggle);
+    }
+
+    private bool HasAuthoredToggle()
+    {
+        for (int i = 0; i < button.onClick.GetPersistentEventCount(); i++)
+        {
+            if (button.onClick.GetPersistentTarget(i) is HoverTileTooltip &&
+                button.onClick.GetPersistentMethodName(i) == nameof(HoverTileTooltip.ToggleZoneInfoFromUI) &&
+                button.onClick.GetPersistentListenerState(i) != UnityEngine.Events.UnityEventCallState.Off)
+                return true;
+        }
+        return false;
     }
 
     private void OnDisable()
