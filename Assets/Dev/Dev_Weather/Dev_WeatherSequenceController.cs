@@ -32,8 +32,12 @@ public class Dev_WeatherSequenceController : MonoBehaviour
     private float _authoredRateOverDistanceMultiplier;
     private float _authoredStartSpeedMultiplier;
     private bool _ownsLightning;
+    private bool _lightningWasEnabled;
+    private bool _lightningWasActive;
 
     public WeatherSequenceState CurrentState { get; private set; } = WeatherSequenceState.Clear;
+    public int OwnedLightningStrikeCount => _ownsLightning && lightningController != null
+        ? lightningController.SpawnedStrikeCount : 0;
 
     private FloodGame.Dev.GameState.IDevGameState _gameState;
     private bool _inspectionAccepted;
@@ -48,7 +52,7 @@ public class Dev_WeatherSequenceController : MonoBehaviour
 
     private void OnDisable()
     {
-        UnbindGameState();
+        DetachGameState();
         StopRainTransition();
         StopLightningDelay();
         StopLightning();
@@ -58,6 +62,13 @@ public class Dev_WeatherSequenceController : MonoBehaviour
             ApplyRainSettings(_authoredRateOverTimeMultiplier, _authoredRateOverDistanceMultiplier, _authoredStartSpeedMultiplier);
         }
         CurrentState = WeatherSequenceState.Clear;
+    }
+
+    private void OnEnable()
+    {
+        if (_gameState == null) return;
+        AttachGameState();
+        ApplyCommittedState();
     }
 
     private void OnValidate()
@@ -75,24 +86,43 @@ public class Dev_WeatherSequenceController : MonoBehaviour
         CaptureRainDefaults();
     }
 
+    public void BindEffects(ParticleSystem dedicatedRainfall, Dev_LightningController dedicatedLightning)
+    {
+        if (CurrentState != WeatherSequenceState.Clear) ClearWeather();
+        rainfallParticleSystem = dedicatedRainfall;
+        lightningController = dedicatedLightning;
+        _capturedRainDefaults = false;
+        CaptureRainDefaults();
+    }
+
     public void BindGameState(FloodGame.Dev.GameState.IDevGameState gameState)
     {
         UnbindGameState();
         _gameState = gameState;
         if (_gameState == null || !isActiveAndEnabled) return;
+        AttachGameState();
+        ApplyCommittedState();
+    }
+
+    private void AttachGameState()
+    {
+        if (_gameState == null) return;
         _gameState.OnGamePhaseChanged += OnGamePhaseChanged;
         _gameState.OnGameFlowChanged += OnGameFlowChanged;
-        ApplyCommittedState();
+    }
+
+    private void DetachGameState()
+    {
+        if (_gameState == null) return;
+        _gameState.OnGamePhaseChanged -= OnGamePhaseChanged;
+        _gameState.OnGameFlowChanged -= OnGameFlowChanged;
     }
 
     public void UnbindGameState()
     {
-        if (_gameState != null)
-        {
-            _gameState.OnGamePhaseChanged -= OnGamePhaseChanged;
-            _gameState.OnGameFlowChanged -= OnGameFlowChanged;
-        }
+        DetachGameState();
         _gameState = null;
+        _inspectionAccepted = false;
         ClearWeather();
     }
 
@@ -108,6 +138,8 @@ public class Dev_WeatherSequenceController : MonoBehaviour
     {
         if (_paused == paused) return;
         _paused = paused;
+        if (_ownsLightning && lightningController != null)
+            lightningController.SetPaused(paused);
         if (rainfallParticleSystem == null) return;
         if (_paused) rainfallParticleSystem.Pause(true);
         else if (CurrentState != WeatherSequenceState.Clear) rainfallParticleSystem.Play(true);
@@ -119,12 +151,19 @@ public class Dev_WeatherSequenceController : MonoBehaviour
     private void ApplyCommittedState()
     {
         if (_gameState == null) return;
+        if (_gameState.GetGamePhase() == FloodGame.Dev.GameState.GamePhase.Scoring)
+        {
+            SetWeatherPaused(false);
+            ClearWeather();
+            return;
+        }
         bool paused = _gameState.GetGameFlow() == FloodGame.Dev.GameState.GameFlow.Pause;
         SetWeatherPaused(paused);
         if (paused) return;
-        if (_gameState.GetGameFlow() != FloodGame.Dev.GameState.GameFlow.Gameplay ||
-            _gameState.GetGamePhase() == FloodGame.Dev.GameState.GamePhase.Scoring)
+        if (_gameState.GetGameFlow() != FloodGame.Dev.GameState.GameFlow.Gameplay)
         {
+            if (_gameState.GetGameFlow() != FloodGame.Dev.GameState.GameFlow.Gameplay)
+                _inspectionAccepted = false;
             ClearWeather();
             return;
         }
@@ -304,7 +343,9 @@ public class Dev_WeatherSequenceController : MonoBehaviour
             return;
 
         lightningController.StopLightningSequence();
-        lightningController.enabled = false;
+        lightningController.SetPaused(false);
+        lightningController.enabled = _lightningWasEnabled;
+        lightningController.gameObject.SetActive(_lightningWasActive);
         _ownsLightning = false;
     }
 
@@ -316,15 +357,24 @@ public class Dev_WeatherSequenceController : MonoBehaviour
             return;
         }
 
-        if (!lightningController.gameObject.activeSelf)
+        _lightningWasActive = lightningController.gameObject.activeSelf;
+        _lightningWasEnabled = lightningController.enabled;
+        if (!_lightningWasActive)
             lightningController.gameObject.SetActive(true);
 
         lightningController.enabled = true;
 
-        if (!lightningController.IsSequenceRunning)
+        bool alreadyRunning = lightningController.IsSequenceRunning;
+        if (!alreadyRunning)
         {
             lightningController.StartLightningSequence();
             _ownsLightning = lightningController.IsSequenceRunning;
+            if (_ownsLightning) lightningController.SetPaused(_paused);
+            else
+            {
+                lightningController.enabled = _lightningWasEnabled;
+                lightningController.gameObject.SetActive(_lightningWasActive);
+            }
         }
     }
 

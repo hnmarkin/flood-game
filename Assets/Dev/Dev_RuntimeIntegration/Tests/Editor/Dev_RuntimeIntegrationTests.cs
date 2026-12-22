@@ -24,6 +24,160 @@ public sealed class Dev_RuntimeIntegrationTests
     private Mouse syntheticMouse;
 
     [UnityTest]
+    public IEnumerator ExplicitWeatherBindingTransitionsAndRestoresAuthoredRainValues()
+    {
+        var root = new GameObject("Weather test root");
+        var rainObject = new GameObject("Dedicated rain emitter");
+        rainObject.transform.SetParent(root.transform);
+        ParticleSystem rain = rainObject.AddComponent<ParticleSystem>();
+        var weather = root.AddComponent<Dev_WeatherSequenceController>();
+        var lightning = root.AddComponent<Dev_LightningController>();
+        var serializedWeather = new SerializedObject(weather);
+        serializedWeather.FindProperty("rainTransitionDuration").floatValue = 0f;
+        serializedWeather.FindProperty("lightningDelayAfterHeavyRainBegins").floatValue = 0f;
+        serializedWeather.ApplyModifiedPropertiesWithoutUndo();
+
+        ParticleSystem.EmissionModule emission = rain.emission;
+        emission.rateOverTimeMultiplier = 17f;
+        emission.rateOverDistanceMultiplier = 3f;
+        rain.main.startSpeedMultiplier = 4f;
+        weather.BindEffects(rain, lightning);
+        weather.BeginLightRain();
+        yield return null;
+
+        Assert.That(weather.CurrentState, Is.EqualTo(Dev_WeatherSequenceController.WeatherSequenceState.LightRain));
+        Assert.That(emission.rateOverTimeMultiplier, Is.EqualTo(4.25f).Within(0.01f));
+        weather.ClearWeather();
+        Assert.That(emission.rateOverTimeMultiplier, Is.EqualTo(17f));
+        Assert.That(emission.rateOverDistanceMultiplier, Is.EqualTo(3f));
+        Assert.That(rain.main.startSpeedMultiplier, Is.EqualTo(4f));
+        Object.Destroy(root);
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator HeavyStormWithoutPlayableLightningKeepsRainActive()
+    {
+        var root = new GameObject("Weather missing lightning fixture");
+        var rain = root.AddComponent<ParticleSystem>();
+        var weather = root.AddComponent<Dev_WeatherSequenceController>();
+        var serializedWeather = new SerializedObject(weather);
+        serializedWeather.FindProperty("rainTransitionDuration").floatValue = 0f;
+        serializedWeather.FindProperty("lightningDelayAfterHeavyRainBegins").floatValue = 0f;
+        serializedWeather.ApplyModifiedPropertiesWithoutUndo();
+        weather.BindEffects(rain, null);
+
+        LogAssert.Expect(LogType.Warning,
+            "[WeatherSequenceController] Cannot start lightning because LightningController was not found.");
+        weather.BeginHeavyStorm();
+        yield return null;
+
+        Assert.That(weather.CurrentState, Is.EqualTo(Dev_WeatherSequenceController.WeatherSequenceState.HeavyStorm));
+        Assert.That(rain.isPlaying, Is.True);
+        weather.ClearWeather();
+        Assert.That(rain.isPlaying, Is.False);
+        Object.Destroy(root);
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator MissingRainRejectsHeavyStormWithoutArmingLightning()
+    {
+        var root = new GameObject("Weather missing rain fixture");
+        var strikePrefab = new GameObject("Unarmed lightning strike");
+        var lightning = root.AddComponent<Dev_LightningController>();
+        lightning.ConfigureWeatherStrikes(strikePrefab);
+        var weather = root.AddComponent<Dev_WeatherSequenceController>();
+        weather.BindEffects(null, lightning);
+
+        LogAssert.Expect(LogType.Warning,
+            "[WeatherSequenceController] Cannot enter HeavyStorm: assign the dedicated rainfall ParticleSystem.");
+        weather.BeginHeavyStorm();
+        yield return null;
+
+        Assert.That(weather.CurrentState, Is.EqualTo(Dev_WeatherSequenceController.WeatherSequenceState.Clear));
+        Assert.That(lightning.IsSequenceRunning, Is.False);
+        Object.Destroy(root);
+        Object.Destroy(strikePrefab);
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator PauseHoldsRainBlendUntilResume()
+    {
+        var root = new GameObject("Weather paused blend fixture");
+        var rain = root.AddComponent<ParticleSystem>();
+        rain.main.playOnAwake = false;
+        rain.emission.rateOverTimeMultiplier = 20f;
+        var weather = root.AddComponent<Dev_WeatherSequenceController>();
+        var serializedWeather = new SerializedObject(weather);
+        serializedWeather.FindProperty("rainTransitionDuration").floatValue = 0.2f;
+        serializedWeather.ApplyModifiedPropertiesWithoutUndo();
+        weather.BindEffects(rain, null);
+
+        weather.BeginLightRain();
+        weather.SetWeatherPaused(true);
+        float pausedEmission = rain.emission.rateOverTimeMultiplier;
+        for (int frame = 0; frame < 5; frame++) yield return null;
+        Assert.That(rain.emission.rateOverTimeMultiplier, Is.EqualTo(pausedEmission));
+
+        weather.SetWeatherPaused(false);
+        for (int frame = 0; frame < 20 && rain.emission.rateOverTimeMultiplier > 5f; frame++)
+            yield return null;
+        Assert.That(rain.emission.rateOverTimeMultiplier, Is.EqualTo(5f).Within(0.01f));
+        weather.ClearWeather();
+        Object.Destroy(root);
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator HeavyStormOwnsAndCleansItsLightningStrikes()
+    {
+        var root = new GameObject("Weather strike ownership fixture");
+        var strikePrefab = new GameObject("Test owned lightning strike");
+        var independentRoot = new GameObject("Independent lightning fixture");
+        var independentPrefab = new GameObject("Independent lightning strike");
+        temporaryAssets ??= new System.Collections.Generic.List<Object>();
+        temporaryAssets.Add(strikePrefab);
+        temporaryAssets.Add(independentPrefab);
+        var rain = new GameObject("Owned rain emitter", typeof(ParticleSystem)).GetComponent<ParticleSystem>();
+        rain.transform.SetParent(root.transform);
+        var unrelatedRain = new GameObject("Unrelated rain emitter", typeof(ParticleSystem)).GetComponent<ParticleSystem>();
+        unrelatedRain.transform.SetParent(root.transform);
+        unrelatedRain.Play();
+        var independentLightning = independentRoot.AddComponent<Dev_LightningController>();
+        independentLightning.ConfigureWeatherStrikes(independentPrefab);
+        independentLightning.StartLightningSequence();
+        var lightning = root.AddComponent<Dev_LightningController>();
+        lightning.ConfigureWeatherStrikes(strikePrefab);
+        var weather = root.AddComponent<Dev_WeatherSequenceController>();
+        var serializedWeather = new SerializedObject(weather);
+        serializedWeather.FindProperty("rainTransitionDuration").floatValue = 0f;
+        serializedWeather.FindProperty("lightningDelayAfterHeavyRainBegins").floatValue = 0f;
+        serializedWeather.ApplyModifiedPropertiesWithoutUndo();
+        weather.BindEffects(rain, lightning);
+
+        weather.BeginHeavyStorm();
+        yield return null;
+        Assert.That(GameObject.Find("Test owned lightning strike(Clone)"), Is.Not.Null);
+        weather.SetWeatherPaused(true);
+        yield return null;
+        weather.SetWeatherPaused(false);
+        weather.ClearWeather();
+        yield return null;
+        Assert.That(GameObject.Find("Test owned lightning strike(Clone)"), Is.Null);
+        Assert.That(unrelatedRain.isPlaying, Is.True);
+        Assert.That(independentLightning.IsSequenceRunning, Is.True);
+        Assert.That(GameObject.Find("Independent lightning strike(Clone)"), Is.Not.Null);
+
+        Object.Destroy(root);
+        Object.Destroy(independentRoot);
+        Object.Destroy(strikePrefab);
+        Object.Destroy(independentPrefab);
+        yield return null;
+    }
+
+    [UnityTest]
     public IEnumerator EntryUiRunsWaterShelterAndRestartWithoutStaleState()
     {
         yield return new EnterPlayMode();
@@ -55,6 +209,16 @@ public sealed class Dev_RuntimeIntegrationTests
             yield return null;
 
             AssertRuntimeMapReady(host, hud);
+            Assert.That(host.Weather, Is.Not.Null);
+            Assert.That(host.Weather.CurrentState,
+                Is.EqualTo(Dev_WeatherSequenceController.WeatherSequenceState.Clear));
+            host.NotifyRiskInspectionAccepted();
+            Assert.That(host.Weather.CurrentState,
+                Is.EqualTo(Dev_WeatherSequenceController.WeatherSequenceState.LightRain));
+            host.NotifyRiskInspectionAccepted();
+            Assert.That(host.Weather.CurrentState,
+                Is.EqualTo(Dev_WeatherSequenceController.WeatherSequenceState.LightRain),
+                "A repeated accepted inspection must not restart the rain blend.");
             Assert.That(initializedCount, Is.EqualTo(1));
             Dev_RuntimeMap firstMap = host.MountedMap;
             Dev_MapInputController firstInput = firstMap.MapInput;
@@ -103,6 +267,8 @@ public sealed class Dev_RuntimeIntegrationTests
                     "The turn-two grant and preliminary flooding must not run again on turn three.");
 
                 Assert.That(host.GameState.GetGamePhase(), Is.EqualTo(GamePhase.Crisis));
+                Assert.That(host.Weather.CurrentState,
+                    Is.EqualTo(Dev_WeatherSequenceController.WeatherSequenceState.HeavyStorm));
                 Assert.That(firstMap.Water.ActiveProfileStage, Is.EqualTo(WaterProfileStage.Crisis));
                 Assert.That(firstMap.Water.IsSimulationRunning, Is.False,
                     "Water must wait for the crisis announcement acknowledgement.");
@@ -133,16 +299,22 @@ public sealed class Dev_RuntimeIntegrationTests
                     () => host.GameState.GetCrisisTime().Value.ElapsedHours > awaitingAcknowledgementTime &&
                           waterSteps > stepsBeforeAcknowledgement,
                     "acknowledged Crisis did not advance both the clock and Water on Play Mode frames");
+                yield return WaitUntil(() => host.Weather.OwnedLightningStrikeCount > 0,
+                    "HeavyStorm did not start its explicitly bound lightning sequence", 5f);
 
                 Click(hud.PauseButton);
                 Assert.That(host.GameState.GetGameFlow(), Is.EqualTo(GameFlow.Pause));
+                Assert.That(host.Weather.CurrentState,
+                    Is.EqualTo(Dev_WeatherSequenceController.WeatherSequenceState.HeavyStorm));
                 Assert.That(firstMap.Water.IsSimulationRunning, Is.False);
+                int pausedLightningStrikes = host.Weather.OwnedLightningStrikeCount;
                 double pausedClock = host.GameState.GetCrisisTime().Value.ElapsedHours;
                 int pausedWaterSteps = waterSteps;
                 for (int frame = 0; frame < 5; frame++)
                     yield return null;
                 Assert.That(host.GameState.GetCrisisTime().Value.ElapsedHours, Is.EqualTo(pausedClock));
                 Assert.That(waterSteps, Is.EqualTo(pausedWaterSteps));
+                Assert.That(host.Weather.OwnedLightningStrikeCount, Is.EqualTo(pausedLightningStrikes));
 
                 Click(hud.ResumeButton);
                 Assert.That(host.GameState.GetGameFlow(), Is.EqualTo(GameFlow.Gameplay));
@@ -154,6 +326,10 @@ public sealed class Dev_RuntimeIntegrationTests
                 Assert.That(host.GameState.TryAdvanceCrisisTime(100f).Succeeded, Is.True,
                     "The public deterministic time seam should complete the remaining Crisis duration.");
                 Assert.That(host.GameState.GetGamePhase(), Is.EqualTo(GamePhase.Scoring));
+                Assert.That(host.Weather.CurrentState,
+                    Is.EqualTo(Dev_WeatherSequenceController.WeatherSequenceState.Clear));
+                Assert.That(host.Weather.OwnedLightningStrikeCount, Is.Zero,
+                    "Scoring must remove lightning instances owned by the weather controller.");
                 Assert.That(host.GameState.IsCrisisTimeAdvancing(), Is.False);
                 Assert.That(firstMap.Water.IsSimulationRunning, Is.False);
             }
@@ -164,6 +340,8 @@ public sealed class Dev_RuntimeIntegrationTests
             }
 
             Assert.That(host.TryEndScenario().Succeeded, Is.True);
+            Assert.That(host.Weather.CurrentState,
+                Is.EqualTo(Dev_WeatherSequenceController.WeatherSequenceState.Clear));
             Assert.That(host.MountedMap, Is.Null);
             Assert.That(firstInput.IsMapInputEnabled(), Is.False);
             Assert.Throws<ObjectDisposedException>(() => firstInput.Enable());
@@ -176,6 +354,9 @@ public sealed class Dev_RuntimeIntegrationTests
             yield return WaitForGameplay(host);
 
             AssertRuntimeMapReady(host, hud);
+            Assert.That(host.Weather.CurrentState,
+                Is.EqualTo(Dev_WeatherSequenceController.WeatherSequenceState.Clear),
+                "A fresh scenario should start with clear weather.");
             Assert.That(host.MountedMap, Is.Not.SameAs(firstMap));
             Assert.That(host.MountedMap.MapInput, Is.Not.SameAs(firstInput));
             Assert.That(host.Resources.GetResourceAmount(Dev_ResourceKey.Money), Is.EqualTo(startingMoney));
