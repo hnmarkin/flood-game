@@ -21,6 +21,8 @@ public sealed class Dev_RuntimeHost : MonoBehaviour
     [SerializeField] private Dev_RuntimeScenario scenario;
     [SerializeField] private InputActionAsset mapActions;
     [SerializeField] private Dev_RuntimeHud hud;
+    [SerializeField] private Dev_WeatherSequenceController weather;
+    [SerializeField] private GameObject lightningStrikePrefab;
 
     private Dev_GameStateController game;
     private Dev_PreparationTransactionController transactions;
@@ -38,6 +40,21 @@ public sealed class Dev_RuntimeHost : MonoBehaviour
     public Dev_ResourceController Resources { get; private set; }
     public Dev_RuntimeScenario Scenario => selectedScenario != null ? selectedScenario : scenario;
     public Dev_RuntimeMap MountedMap => mountedMap;
+    public Dev_WeatherSequenceController Weather => weather;
+
+    public void BindWeatherEffects(ParticleSystem dedicatedRainfall, Dev_LightningController dedicatedLightning)
+    {
+        if (weather == null)
+            weather = GetComponent<Dev_WeatherSequenceController>();
+        if (weather == null)
+        {
+            Debug.LogWarning("[Dev_RuntimeHost] Assign a Dev_WeatherSequenceController before binding scenario effects.", this);
+            return;
+        }
+        weather.BindEffects(dedicatedRainfall, dedicatedLightning);
+        if (game != null)
+            weather.BindGameState(game);
+    }
 
     public bool CanStartScenario
     {
@@ -61,10 +78,41 @@ public sealed class Dev_RuntimeHost : MonoBehaviour
                 ? null : selectedScenario.Ledger.CreateResourceValues()),
             new PreparationInitializer(Resources),
             water: new MountedWater(() => mountedMap)));
+        EnsureWeatherFixture();
+        weather.BindGameState(game);
         transactions = new Dev_PreparationTransactionController(game, Modifiers, Resources);
         GetComponent<Dev_CrisisClockDriver>().Bind(game);
         if (hud != null)
             hud.Bind(this);
+    }
+
+    private void EnsureWeatherFixture()
+    {
+        if (weather != null) return;
+
+        var effectsRoot = new GameObject("Dev Runtime Weather Effects");
+        effectsRoot.transform.SetParent(transform, false);
+        var rainObject = new GameObject("Dedicated Scenario Rain Emitter");
+        rainObject.transform.SetParent(effectsRoot.transform, false);
+        ParticleSystem rain = rainObject.AddComponent<ParticleSystem>();
+        var main = rain.main;
+        main.playOnAwake = false;
+        main.loop = true;
+        main.startSpeedMultiplier = 4f;
+        var emission = rain.emission;
+        emission.enabled = true;
+        emission.rateOverTimeMultiplier = 17f;
+        emission.rateOverDistanceMultiplier = 3f;
+        rain.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+        var lightningObject = new GameObject("Dedicated Scenario Lightning");
+        lightningObject.transform.SetParent(effectsRoot.transform, false);
+        Dev_LightningController lightning = lightningObject.AddComponent<Dev_LightningController>();
+        lightning.ConfigureWeatherStrikes(lightningStrikePrefab);
+        lightning.enabled = false;
+
+        weather = effectsRoot.AddComponent<Dev_WeatherSequenceController>();
+        weather.BindEffects(rain, lightning);
     }
 
     public GameStateResult TryEnterCampaignSelect() => game.TryEnterCampaignSelect();
@@ -72,6 +120,8 @@ public sealed class Dev_RuntimeHost : MonoBehaviour
     public GameStateResult TryPause() => game.TryPause();
 
     public GameStateResult TryResume() => game.TryResume();
+
+    public void NotifyRiskInspectionAccepted() => weather?.AcceptRiskInspection();
 
     public void RequestStartScenario() => StartCoroutine(StartDefaultScenario());
 

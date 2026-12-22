@@ -244,6 +244,8 @@ MonoBehaviour:
   scenario: {fileID: 11400000, guid: 589086c11480af14495f98263c0208a2, type: 2}
   mapActions: {fileID: -944628639613478452, guid: 278234db85e473f43800c8898f1c997e, type: 3}
   hud: {fileID: 1721350851}
+  weather: {fileID: 0}
+  lightningStrikePrefab: {fileID: 2283901466602381496, guid: b2a95e1165462413e88df10e0b3f55d0, type: 3}
 --- !u!114 &1721350853
 MonoBehaviour:
   m_ObjectHideFlags: 0

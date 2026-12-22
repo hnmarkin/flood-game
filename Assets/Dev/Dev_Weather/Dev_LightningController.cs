@@ -40,8 +40,10 @@ public class Dev_LightningController : MonoBehaviour
 
     private Coroutine lightningSequenceCoroutine;
     private readonly List<GameObject> spawnedStrikes = new List<GameObject>();
+    private bool paused;
 
     public bool IsSequenceRunning { get; private set; }
+    public int SpawnedStrikeCount => spawnedStrikes.FindAll(strike => strike != null).Count;
 
     private void Start()
     {
@@ -75,11 +77,7 @@ public class Dev_LightningController : MonoBehaviour
         }
     }
 
-    // Future scripts can keep a reference to this controller and call:
-    // lightningController.StartLightningSequence();
-    // lightningController.StopLightningSequence();
-    // lightningController.PlaySingleRandomStrike();
-    // Starts a looping lightning sequence that keeps running until StopLightningSequence is called.
+    // Starts the configured looping sequence until StopLightningSequence is called.
     public void StartLightningSequence()
     {
         if (IsSequenceRunning)
@@ -99,43 +97,40 @@ public class Dev_LightningController : MonoBehaviour
         StopSequenceInternal(true);
     }
 
-    public void PlaySingleRandomStrike()
+    public void SetPaused(bool value)
     {
-        LightningPrefabEntry randomEntry = GetRandomPlayableEntry();
-        if (randomEntry == null)
+        if (paused == value) return;
+        paused = value;
+        foreach (GameObject strike in spawnedStrikes)
         {
-            Debug.LogWarning("LightningController: No enabled lightning prefab entries are ready to spawn.");
-            return;
+            if (strike == null) continue;
+            ParticleSystem[] effects = strike.GetComponentsInChildren<ParticleSystem>(true);
+            foreach (ParticleSystem effect in effects)
+            {
+                if (paused) effect.Pause(true);
+                else effect.Play(true);
+            }
         }
-
-        SpawnStrike(randomEntry);
     }
 
-    // Plays the configured list one time, which is useful for testing in the editor.
-    public void PlayConfiguredSequence()
+    public void ConfigureWeatherStrikes(GameObject strikePrefab)
     {
         if (IsSequenceRunning)
+            StopLightningSequence();
+        lightningPrefabs = new List<LightningPrefabEntry>();
+        if (strikePrefab == null) return;
+        lightningPrefabs.Add(new LightningPrefabEntry
         {
-            Debug.Log("LightningController: PlayConfiguredSequence was called, but a sequence is already running.");
-            return;
-        }
-
-        if (!HasPlayableEntries(true))
-            return;
-
-        lightningSequenceCoroutine = StartCoroutine(LightningSequenceRoutine(false));
-    }
-
-    [ContextMenu("Test Lightning Sequence")]
-    private void TestLightningSequence()
-    {
-        PlayConfiguredSequence();
-    }
-
-    [ContextMenu("Test Single Random Strike")]
-    private void TestSingleRandomStrike()
-    {
-        PlaySingleRandomStrike();
+            isEnabled = true,
+            displayName = strikePrefab.name,
+            lightningPrefab = strikePrefab,
+            strikeCount = 1,
+            spawnPosition = strikePrefab.transform.position,
+            spawnScale = strikePrefab.transform.localScale,
+            useCustomDelayRange = true,
+            minDelayBeforeNextStrike = 2f,
+            maxDelayBeforeNextStrike = 4f,
+        });
     }
 
     private IEnumerator LightningSequenceRoutine(bool loopSequence)
@@ -143,11 +138,8 @@ public class Dev_LightningController : MonoBehaviour
         IsSequenceRunning = true;
         Debug.Log("LightningController: Lightning sequence started.");
 
-        do
-        {
+        while (loopSequence && HasPlayableEntries(false))
             yield return PlayConfiguredPass(loopSequence);
-        }
-        while (loopSequence && HasPlayableEntries(false));
 
         IsSequenceRunning = false;
         lightningSequenceCoroutine = null;
@@ -173,10 +165,12 @@ public class Dev_LightningController : MonoBehaviour
                     continue;
 
                 float delay = GetDelayBeforeNextStrike(entry);
-                if (delay > 0f)
-                    yield return new WaitForSeconds(delay);
-                else
+                float elapsed = 0f;
+                while (elapsed < delay)
+                {
+                    if (!paused) elapsed += Time.unscaledDeltaTime;
                     yield return null;
+                }
             }
         }
     }
@@ -267,16 +261,6 @@ public class Dev_LightningController : MonoBehaviour
         }
 
         return playableEntries;
-    }
-
-    private LightningPrefabEntry GetRandomPlayableEntry()
-    {
-        List<LightningPrefabEntry> playableEntries = GetPlayableEntries();
-        if (playableEntries.Count == 0)
-            return null;
-
-        int randomIndex = UnityEngine.Random.Range(0, playableEntries.Count);
-        return playableEntries[randomIndex];
     }
 
     private int GetTotalStrikeCount(List<LightningPrefabEntry> playableEntries)
